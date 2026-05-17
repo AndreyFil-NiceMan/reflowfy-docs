@@ -1,0 +1,55 @@
+.heroBanner {
+  padding: 4rem 0;
+  text-align: center;
+  background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%);
+  overflow: hidden;
+}
+
+[data-theme='light'] .heroBanner {
+  background: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%);
+}
+
+.heroTitle {
+  font-size: 3.5rem;
+  color: #e0e7ff;
+  margin-bottom: 0.5rem;
+}
+
+[data-theme='light'] .heroTitle {
+  color: #312e81;
+}
+
+.heroSubtitle {
+  font-size: 1.25rem;
+  color: #c7d2fe;
+  max-width: 640px;
+  margin: 0 auto 2rem;
+}
+
+[data-theme='light'] .heroSubtitle {
+  color: #4338ca;
+}
+
+.buttons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.features {
+  padding: 3rem 0;
+}
+
+.featureGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 2rem;
+}
+
+.feature {
+  padding: 1.5rem;
+  border: 1px solid var(--ifm-color-emphasis-200);
+  border-radius: 8px;
+}
