@@ -1,22 +1,68 @@
 :root {
-  --ifm-color-primary: #4f46e5;
-  --ifm-color-primary-dark: #4338ca;
-  --ifm-color-primary-darker: #3730a3;
-  --ifm-color-primary-darkest: #312e81;
-  --ifm-color-primary-light: #6366f1;
-  --ifm-color-primary-lighter: #818cf8;
-  --ifm-color-primary-lightest: #a5b4fc;
+  --ifm-color-primary: #1a9e4a;
+  --ifm-color-primary-dark: #168a40;
+  --ifm-color-primary-darker: #13803b;
+  --ifm-color-primary-darkest: #0f6930;
+  --ifm-color-primary-light: #1eb254;
+  --ifm-color-primary-lighter: #22c55e;
+  --ifm-color-primary-lightest: #4ade80;
   --ifm-code-font-size: 95%;
-  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.1);
+  --docusaurus-highlighted-code-line-bg: rgba(0, 255, 128, 0.08);
+  --ifm-font-family-monospace: 'Courier New', 'Consolas', 'Monaco', monospace;
 }
 
 [data-theme='dark'] {
-  --ifm-color-primary: #818cf8;
-  --ifm-color-primary-dark: #6366f1;
-  --ifm-color-primary-darker: #4f46e5;
-  --ifm-color-primary-darkest: #4338ca;
-  --ifm-color-primary-light: #a5b4fc;
-  --ifm-color-primary-lighter: #c7d2fe;
-  --ifm-color-primary-lightest: #e0e7ff;
-  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.3);
+  --ifm-color-primary: #3fb950;
+  --ifm-color-primary-dark: #2ea043;
+  --ifm-color-primary-darker: #238636;
+  --ifm-color-primary-darkest: #196127;
+  --ifm-color-primary-light: #56d364;
+  --ifm-color-primary-lighter: #7ee787;
+  --ifm-color-primary-lightest: #aff5b4;
+  --docusaurus-highlighted-code-line-bg: rgba(63, 185, 80, 0.15);
+  --ifm-background-color: #0d1117;
+  --ifm-background-surface-color: #161b22;
+  --ifm-navbar-background-color: #161b22;
+  --ifm-footer-background-color: #0d1117;
+  --ifm-toc-border-color: #30363d;
+  --ifm-color-emphasis-300: #30363d;
+  --ifm-color-emphasis-200: #21262d;
+  --ifm-menu-color-background-active: rgba(63, 185, 80, 0.1);
+  --ifm-menu-color-active: #3fb950;
+}
+
+[data-theme='dark'] .navbar {
+  border-bottom: 1px solid #30363d;
+}
+
+[data-theme='dark'] .footer {
+  border-top: 1px solid #30363d;
+}
+
+[data-theme='dark'] code {
+  background-color: #161b22;
+  border: 1px solid #30363d;
+  color: #e6edf3;
+}
+
+[data-theme='dark'] .theme-code-block {
+  border: 1px solid #30363d;
+}
+
+[data-theme='dark'] ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+[data-theme='dark'] ::-webkit-scrollbar-track {
+  background: #0d1117;
+}
+
+[data-theme='dark'] ::-webkit-scrollbar-thumb {
+  background: #30363d;
+  border-radius: 4px;
+}
+
+[data-theme='dark'] ::-webkit-scrollbar-thumb:hover {
+  background: #3fb950;
 }

@@ -1,76 +1,244 @@
 import type {ReactNode} from 'react';
+import {useEffect, useState} from 'react';
 import Link from '@docusaurus/Link';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import Layout from '@theme/Layout';
 import Heading from '@theme/Heading';
 import styles from './index.module.css';
 
-function HeroBanner() {
+const TERMINAL_LINES = [
+  {text: '$ pip install reflowfy', delay: 0, color: 'cmd'},
+  {text: 'Successfully installed reflowfy-0.39.0', delay: 600, color: 'success'},
+  {text: '$ reflowfy init my_pipeline', delay: 1200, color: 'cmd'},
+  {text: '✅ Created pipelines/', delay: 1800, color: 'success'},
+  {text: '✅ Created sources/', delay: 2100, color: 'success'},
+  {text: '✅ Created destinations/', delay: 2400, color: 'success'},
+  {text: '✅ docker-compose.yml generated', delay: 2700, color: 'success'},
+  {text: '$ reflowfy run', delay: 3300, color: 'cmd'},
+  {text: 'Starting Kafka... Postgres... API...', delay: 3900, color: 'muted'},
+  {text: '▓▓▓▓▓▓▓▓▓▓ Ready on :8000', delay: 4500, color: 'green'},
+];
+
+function TerminalWindow() {
+  const [visibleLines, setVisibleLines] = useState<number>(0);
+
+  useEffect(() => {
+    const timers = TERMINAL_LINES.map((line, idx) =>
+      setTimeout(() => setVisibleLines(idx + 1), line.delay + 400),
+    );
+    return () => timers.forEach(clearTimeout);
+  }, []);
+
   return (
-    <div className={styles.heroBanner}>
-      <div className="container">
-        <Heading as="h1" className={styles.heroTitle}>
-          Reflowfy
-        </Heading>
-        <p className={styles.heroSubtitle}>
-          Horizontally scalable data movement and transformation framework.
-          Process millions of records with Kafka, KEDA autoscaling, and a modern decorator-driven API.
-        </p>
-        <div className={styles.buttons}>
-          <Link className="button button--primary button--lg" to="/getting-started/installation">
-            Get Started →
-          </Link>
-          <Link className="button button--secondary button--lg" to="/core-concepts/pipelines" style={{marginLeft: '1rem'}}>
-            Core Concepts
-          </Link>
-        </div>
+    <div className={styles.terminal}>
+      <div className={styles.terminalBar}>
+        <span className={styles.dot} style={{background: '#ff5f57'}} />
+        <span className={styles.dot} style={{background: '#febc2e'}} />
+        <span className={styles.dot} style={{background: '#28c840'}} />
+        <span className={styles.terminalTitle}>reflowfy — bash</span>
+      </div>
+      <div className={styles.terminalBody}>
+        {TERMINAL_LINES.slice(0, visibleLines).map((line, idx) => (
+          <div key={idx} className={styles[`line_${line.color}`] ?? styles.line_muted}>
+            {line.text}
+          </div>
+        ))}
+        {visibleLines < TERMINAL_LINES.length && (
+          <span className={styles.cursor}>▊</span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function StatsRow() {
+  return (
+    <div className={styles.statsRow}>
+      <div className={styles.stat}>
+        <span className={styles.statValue}>0→N</span>
+        <span className={styles.statLabel}>Workers (KEDA)</span>
+      </div>
+      <div className={styles.statDivider} />
+      <div className={styles.stat}>
+        <span className={styles.statValue}>∞</span>
+        <span className={styles.statLabel}>Records/run</span>
+      </div>
+      <div className={styles.statDivider} />
+      <div className={styles.stat}>
+        <span className={styles.statValue}>1 cmd</span>
+        <span className={styles.statLabel}>K8s deploy</span>
+      </div>
+      <div className={styles.statDivider} />
+      <div className={styles.stat}>
+        <span className={styles.statValue}>MIT</span>
+        <span className={styles.statLabel}>Open Source</span>
       </div>
     </div>
   );
 }
 
 type FeatureItem = {
+  icon: string;
   title: string;
   description: ReactNode;
 };
 
 const features: FeatureItem[] = [
   {
-    title: 'Modern DX',
+    icon: '⚡',
+    title: 'Decorator DX',
     description: (
       <>
-        Define reusable sources, destinations, and transformations with <code>@source</code>,{' '}
-        <code>@destination</code>, and <code>@transformation</code> decorators. Pipelines are
-        auto-registered — no manual imports or registry calls.
+        Define sources, destinations, and transformations with <code>@source</code>,{' '}
+        <code>@destination</code>, and <code>@transformation</code>. Pipelines are auto-registered
+        via metaclass — no manual imports, no registry boilerplate.
       </>
     ),
   },
   {
-    title: 'Horizontally Scalable',
+    icon: '📡',
+    title: 'Kafka-Native Scale',
     description: (
       <>
-        Process millions of records in parallel via Apache Kafka. Workers scale from 0 to N
-        automatically based on queue lag using KEDA — pay only for what you use.
+        Every pipeline run is a Kafka message. Workers consume and scale from 0 to N based on
+        queue lag using KEDA. Handle millions of records without rewriting your pipeline logic.
       </>
     ),
   },
   {
-    title: 'Kubernetes Native',
+    icon: '🔌',
+    title: 'Built-In Connectors',
     description: (
       <>
-        Deploy to OpenShift or Kubernetes with a single <code>reflowfy deploy</code> command.
-        Built-in Helm charts, KEDA autoscaling, and PostgreSQL state management included.
+        Sources: Elasticsearch, SQL, REST API, S3. Destinations: Kafka, HTTP webhooks, Console.
+        Or drop in your own — the framework handles the scaffolding.
+      </>
+    ),
+  },
+  {
+    icon: '☸️',
+    title: 'One-Command Deploy',
+    description: (
+      <>
+        <code>reflowfy deploy</code> builds Docker images, pushes to your registry, and applies
+        Kubernetes manifests with KEDA autoscaling — the full production stack in one step.
+      </>
+    ),
+  },
+  {
+    icon: '🔄',
+    title: 'ID-Based Pipelines',
+    description: (
+      <>
+        Extend <code>IdBasedPipeline</code> to process records incrementally. Checkpoint offsets
+        are persisted in PostgreSQL, so restarts pick up exactly where they left off.
+      </>
+    ),
+  },
+  {
+    icon: '🧪',
+    title: 'Local-First Dev',
+    description: (
+      <>
+        Run pipelines locally without Kafka or Kubernetes using <code>execution_mode=local</code>.
+        Docker Compose brings up the full stack in seconds for integration testing.
       </>
     ),
   },
 ];
 
-function Feature({title, description}: FeatureItem) {
+function Feature({icon, title, description}: FeatureItem) {
   return (
     <div className={styles.feature}>
-      <Heading as="h3">{title}</Heading>
-      <p>{description}</p>
+      <div className={styles.featureIcon}>{icon}</div>
+      <Heading as="h3" className={styles.featureTitle}>
+        {title}
+      </Heading>
+      <p className={styles.featureDesc}>{description}</p>
     </div>
+  );
+}
+
+function CodeExample() {
+  return (
+    <section className={styles.codeSection}>
+      <div className="container">
+        <div className={styles.codeSectionInner}>
+          <div className={styles.codeSectionText}>
+            <div className={styles.sectionBadge}>QUICK START</div>
+            <Heading as="h2" className={styles.sectionTitle}>
+              From source to destination in minutes
+            </Heading>
+            <p className={styles.sectionSubtitle}>
+              Define your pipeline class, attach a source and destination, and run. Reflowfy
+              handles Kafka, workers, and scaling automatically.
+            </p>
+            <div className={styles.codeLinks}>
+              <Link className={styles.linkPrimary} to="/getting-started/installation">
+                Full Tutorial →
+              </Link>
+              <Link className={styles.linkSecondary} to="/core-concepts/pipelines">
+                Core Concepts
+              </Link>
+            </div>
+          </div>
+          <div className={styles.codeBlock}>
+            <div className={styles.codeBlockBar}>
+              <span className={styles.dot} style={{background: '#ff5f57'}} />
+              <span className={styles.dot} style={{background: '#febc2e'}} />
+              <span className={styles.dot} style={{background: '#28c840'}} />
+              <span className={styles.codeBlockFile}>pipelines/user_sync.py</span>
+            </div>
+            <pre className={styles.codeBlockBody}>
+              <code>{`from reflowfy import AbstractPipeline
+from sources import elastic_source
+from destinations import kafka_dest
+
+class UserSync(AbstractPipeline):
+    name = "user_sync"
+    source = elastic_source
+    destination = kafka_dest
+
+    def transform(self, batch):
+        return [
+            {**record, "synced": True}
+            for record in batch
+        ]`}</code>
+            </pre>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function ArchFlow() {
+  return (
+    <section className={styles.archSection}>
+      <div className="container">
+        <div className={styles.sectionBadge} style={{textAlign: 'center', display: 'block', marginBottom: '1rem'}}>ARCHITECTURE</div>
+        <Heading as="h2" className={styles.sectionTitle} style={{textAlign: 'center'}}>
+          How it works
+        </Heading>
+        <div className={styles.archFlow}>
+          {[
+            {label: 'Source', sub: 'Elastic / SQL / API / S3'},
+            {label: 'API', sub: 'Pipeline trigger'},
+            {label: 'Kafka', sub: 'reflow.jobs topic'},
+            {label: 'Workers', sub: 'KEDA autoscaled'},
+            {label: 'Destination', sub: 'Kafka / HTTP / Console'},
+          ].map((node, idx, arr) => (
+            <div key={node.label} className={styles.archFlowRow}>
+              <div className={styles.archNode}>
+                <span className={styles.archNodeLabel}>{node.label}</span>
+                <span className={styles.archNodeSub}>{node.sub}</span>
+              </div>
+              {idx < arr.length - 1 && <span className={styles.archArrow}>→</span>}
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -78,8 +246,40 @@ export default function Home(): ReactNode {
   const {siteConfig} = useDocusaurusContext();
   return (
     <Layout title={siteConfig.title} description={siteConfig.tagline}>
-      <HeroBanner />
+      {/* Hero */}
+      <header className={styles.hero}>
+        <div className={styles.scanlines} />
+        <div className="container">
+          <div className={styles.heroInner}>
+            <div className={styles.heroText}>
+              <div className={styles.heroBadge}>OPEN SOURCE · KAFKA-NATIVE · v0.39</div>
+              <Heading as="h1" className={styles.heroTitle}>
+                Data pipelines.<br />
+                <span className={styles.heroGreen}>No boilerplate.</span>
+              </Heading>
+              <p className={styles.heroSubtitle}>
+                Horizontally scalable data movement framework. Define once, scale to millions —
+                powered by Apache Kafka and KEDA autoscaling.
+              </p>
+              <div className={styles.heroCtas}>
+                <Link className={styles.ctaPrimary} to="/getting-started/installation">
+                  Get Started →
+                </Link>
+                <Link className={styles.ctaSecondary} to="https://github.com/AndreyFil-NiceMan/reflowfy">
+                  <span className={styles.ghIcon}>⭐</span> GitHub
+                </Link>
+              </div>
+              <StatsRow />
+            </div>
+            <div className={styles.heroTerminal}>
+              <TerminalWindow />
+            </div>
+          </div>
+        </div>
+      </header>
+
       <main>
+        {/* Features */}
         <section className={styles.features}>
           <div className="container">
             <div className={styles.featureGrid}>
@@ -87,6 +287,27 @@ export default function Home(): ReactNode {
                 <Feature key={idx} {...props} />
               ))}
             </div>
+          </div>
+        </section>
+
+        <CodeExample />
+        <ArchFlow />
+
+        {/* CTA footer band */}
+        <section className={styles.ctaBand}>
+          <div className="container">
+            <Heading as="h2" className={styles.ctaBandTitle}>
+              Ready to move data at scale?
+            </Heading>
+            <p className={styles.ctaBandSub}>
+              Install in 30 seconds. First pipeline running in 5 minutes.
+            </p>
+            <div className={styles.ctaBandCmd}>
+              <code>pip install reflowfy &amp;&amp; reflowfy init my_project</code>
+            </div>
+            <Link className={styles.ctaPrimary} to="/getting-started/installation">
+              Read the Docs →
+            </Link>
           </div>
         </section>
       </main>
