@@ -19,7 +19,11 @@ const config: Config = {
 
   i18n: {
     defaultLocale: 'en',
-    locales: ['en'],
+    locales: ['en', 'he'],
+    localeConfigs: {
+      en: {label: 'English', direction: 'ltr'},
+      he: {label: 'עברית', direction: 'rtl'},
+    },
   },
 
   presets: [
@@ -62,6 +66,10 @@ const config: Config = {
         {
           href: 'https://github.com/AndreyFil-NiceMan/reflowfy',
           label: 'GitHub',
+          position: 'right',
+        },
+        {
+          type: 'localeDropdown',
           position: 'right',
         },
       ],
