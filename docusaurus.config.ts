@@ -49,7 +49,8 @@ const config: Config = {
       title: 'Reflowfy',
       logo: {
         alt: 'Reflowfy Logo',
-        src: 'img/logo.svg',
+        src: 'img/logo.png',
+        style: {borderRadius: '6px'},
       },
       items: [
         {
