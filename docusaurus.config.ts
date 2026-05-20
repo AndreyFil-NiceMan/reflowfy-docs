@@ -19,10 +19,9 @@ const config: Config = {
 
   i18n: {
     defaultLocale: 'en',
-    locales: ['en', 'he'],
+    locales: ['en'],
     localeConfigs: {
       en: {label: 'English', direction: 'ltr'},
-      he: {label: 'עברית', direction: 'rtl'},
     },
   },
 
@@ -34,6 +33,7 @@ const config: Config = {
           sidebarPath: './sidebars.ts',
           editUrl: 'https://github.com/AndreyFil-NiceMan/reflowfy/tree/dev/',
           routeBasePath: '/',
+          exclude: ['**/superpowers/**'],
         },
         blog: false,
         theme: {
@@ -66,10 +66,6 @@ const config: Config = {
         {
           href: 'https://github.com/AndreyFil-NiceMan/reflowfy',
           label: 'GitHub',
-          position: 'right',
-        },
-        {
-          type: 'localeDropdown',
           position: 'right',
         },
       ],
