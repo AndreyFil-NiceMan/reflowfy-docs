@@ -2,9 +2,7 @@
 sidebar_position: 1
 ---
 
-# Pipelines
-
-A pipeline connects a **source** to **transformations** to a **destination**. It is the top-level unit of work in Reflowfy.
+# AbstractPipeline
 
 ## Defining a Pipeline
 
@@ -12,9 +10,13 @@ Subclass `AbstractPipeline` and implement the four required methods:
 
 ```python
 from reflowfy import AbstractPipeline, PipelineParameter
+from sources.prod_elastic import prod_elastic
+from destinations.prod_kafka import prod_kafka
+from transformations.clean_names import clean_names
+from transformations.uppercase import uppercase
 
 class UserSyncPipeline(AbstractPipeline):
-    name = "user_sync"           # unique identifier — triggers auto-registration
+    name = "user_sync"           # unique identifier
     rate_limit = 50              # max jobs per second (optional)
 
     def define_parameters(self):
@@ -24,25 +26,22 @@ class UserSyncPipeline(AbstractPipeline):
         ]
 
     def define_source(self, runtime_params):
-        from sources.prod_elastic import prod_elastic
         return prod_elastic(base_query={"query": {"match": {"type": "user"}}})
 
     def define_transformations(self, records, runtime_params):
-        from transformations.clean_names import clean_names
         transforms = [clean_names()]
         if runtime_params.get("uppercase"):
-            from transformations.uppercase import uppercase
             transforms.append(uppercase())
         return transforms
 
     def define_destination(self, records, runtime_params):
-        from destinations.prod_kafka import prod_kafka
         return prod_kafka()
 ```
 
 ## Auto-Registration
 
-As soon as Python imports a file containing a class with `name = "..."`, the pipeline is registered. No manual registry calls needed.
+Your pipeline files should be placed in the `pipelines/` directory , 
+Reflowfy will automatically register any pipeline in this directory.
 
 The `reflowfy test` and `reflowfy run` commands auto-discover all files in your `pipelines/` directory.
 
@@ -86,27 +85,14 @@ class DailyReportPipeline(AbstractPipeline):
     schedule = "0 6 * * *"  # Every day at 6am UTC (5-field cron)
 ```
 
-## Triggering via HTTP
-
-```bash
-curl -X POST http://localhost:8001/run \
-  -H "Content-Type: application/json" \
-  -d '{
-    "pipeline_name": "user_sync",
-    "runtime_params": {"env": "prod", "uppercase": true}
-  }'
-```
-
 ## Dry Run
 
-Test without side effects — transformations run but the destination receives no data:
+dry_run is a default header parameter it gives you the ability to test without side effects — transformations run but the destination receives no data:
 
-```bash
-curl -X POST http://localhost:8001/run \
-  -d '{"pipeline_name": "user_sync", "runtime_params": {}, "dry_run": true}'
-```
+In reflowfy api, pick a pipeline and set `dry_run` to `true` to activate dry run mode.
+
 
 ## See Also
 
-- [IdBasedPipeline](/id-based-pipeline/overview) — for per-ID fan-out patterns
+- [IdBasedPipeline](./id-based-pipeline) — for per-ID fan-out patterns
 - [Execution Modes](/core-concepts/execution-modes) — local vs distributed

@@ -70,16 +70,3 @@ api_destination(
     health_check_enabled=True,  # default: True
 )
 ```
-
-## Custom Destinations
-
-Subclass `BaseDestination` and implement `send()`:
-
-```python
-from reflowfy.destinations.base import BaseDestination
-
-class MyDestination(BaseDestination):
-    async def send(self, records, metadata=None):
-        for record in records:
-            await my_client.write(record)
-```

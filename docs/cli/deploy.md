@@ -26,10 +26,13 @@ POSTGRES_URL=postgresql://user:pass@postgres:5432/reflowfy
 2. Be authenticated to your container registry:
 
 ```bash
-docker login ghcr.io
+docker login 
 ```
 
 3. Have `kubectl` or `oc` configured with cluster access.
+```bash
+oc login
+```
 
 ## What It Does
 

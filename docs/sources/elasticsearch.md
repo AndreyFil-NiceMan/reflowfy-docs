@@ -105,13 +105,6 @@ class FilteredLogsPipeline(AbstractPipeline):
         )
 ```
 
-Trigger with:
-
-```bash
-curl -X POST http://localhost:8001/run \
-  -d '{"pipeline_name": "filtered_logs", "runtime_params": {"env": "prod", "level": "WARN"}}'
-```
-
 ## Reusable Source
 
 ```python
@@ -120,10 +113,22 @@ import os
 from reflowfy import source, elastic_source
 
 @source("prod_elastic")
-def prod_elastic(**overrides):
+def prod_elastic(index, base_query):
     return elastic_source(
         url=os.getenv("ELASTIC_URL", "http://elasticsearch:9200"),
-        index="production-*",
-        **overrides,
+        index=index,
+        base_query=base_query,
+    )
+```
+
+Use it in a pipeline:
+
+```python
+from sources.prod_elastic import prod_elastic
+
+def define_source(self, runtime_params):
+    return prod_elastic(
+        index="orders-*",
+        base_query={"query": {"term": {"status": "pending"}}},
     )
 ```

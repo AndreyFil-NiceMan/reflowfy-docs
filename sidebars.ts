@@ -18,7 +18,15 @@ const fullSidebar = [
     type: 'category',
     label: 'Core Concepts',
     items: [
-      'core-concepts/pipelines',
+      {
+        type: 'category',
+        label: 'Pipelines',
+        items: [
+          'core-concepts/pipelines/pipeline-basics',
+          'core-concepts/pipelines/abstract-pipeline',
+          'core-concepts/pipelines/id-based-pipeline',
+        ],
+      },
       'core-concepts/sources',
       'core-concepts/destinations',
       'core-concepts/transformations',
@@ -42,14 +50,6 @@ const fullSidebar = [
       'destinations/kafka',
       'destinations/api',
       'destinations/console',
-    ],
-  },
-  {
-    type: 'category',
-    label: 'IdBasedPipeline',
-    items: [
-      'id-based-pipeline/overview',
-      'id-based-pipeline/examples',
     ],
   },
   {

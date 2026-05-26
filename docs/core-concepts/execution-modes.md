@@ -8,65 +8,94 @@ Reflowfy has two execution modes: **local** for development and **distributed** 
 
 ## Local Mode
 
-In local mode, the pipeline runs in a single Python process with no Kafka or Kubernetes.
+There are two ways to run locally:
 
-Use `reflowfy test` to run locally:
+### `reflowfy test` — CLI testing
+
+Runs a single pipeline directly in the terminal without Docker. The fastest way to verify logic during development.
 
 ```bash
-reflowfy test my_pipeline --params '{"env": "dev"}'
+reflowfy test my_pipeline.py
 ```
 
-**What happens:**
-1. Source `fetch()` is called directly — returns records as a list
-2. Transformations apply in order
-3. Destination `send()` is called with the final records
-4. Results print to console (if using `ConsoleDestination`)
+Best for: development iteration, CI, unit testing, dry runs.
 
-Best for: development, CI, unit testing, dry runs.
+### `reflowfy run` — local stack
 
-## Distributed Mode
-
-In distributed mode, the full Kafka-backed stack processes millions of records in parallel.
+Starts the local stack via Docker Compose: Reflowfy API, ReflowManager, and PostgreSQL. ReflowManager executes jobs directly — no Kafka, no workers.
 
 ```
-POST /run
-  ↓
-ReflowManager (port 8001)
-  ↓ rate-limited dispatch
-Kafka Topic (reflow.jobs)
-  ↓
-Worker Pool (KEDA-autoscaled)
-  ↓ results written to PostgreSQL
+┌─────────────┐
+│  POST /run  │
+└──────┬──────┘
+       │
+┌──────▼──────┐
+│ Reflowfy API│
+└──────┬──────┘
+       │
+┌──────▼──────────────┐
+│    ReflowManager    │
+│  (executes directly)│
+└──────┬──────────────┘
+       │
+┌──────▼──────┐
+│  PostgreSQL │
+│   (state)   │
+└─────────────┘
 ```
-
-**What happens:**
-1. Source `split_jobs()` is called — yields `SourceJob` objects
-2. Each job is rate-limited and dispatched to the `reflow.jobs` Kafka topic
-3. Workers consume jobs, apply transformations, send to destination
-4. Execution state is tracked in PostgreSQL
-5. KEDA scales workers from 0 to N based on Kafka lag
-
-Start the full stack:
 
 ```bash
 reflowfy run --build   # first time (builds images)
 reflowfy run -d        # subsequent starts (background)
 ```
 
-Trigger a pipeline:
+Once running, trigger pipelines via API (Swagger UI):
+
+**What happens:**
+1. Reflowfy API receives the run request
+2. ReflowManager executes the job directly (source → transformations → destination)
+3. Execution state is saved to PostgreSQL
+
+Best for: full local E2E testing before deploying.
+
+## Distributed Mode
+
+In distributed mode, jobs are dispatched to Kafka and processed by an autoscaled worker pool.
+
+```
+POST /run
+  ↓
+Reflowfy API
+  ↓
+ReflowManager — rate-limited dispatch
+  ↓
+Kafka Topic (reflow.jobs)
+  ↓
+Worker Pool (KEDA-autoscaled)
+  ↓
+PostgreSQL (execution state)
+```
+
+Use `reflowfy deploy` to deploy:
 
 ```bash
-curl -X POST http://localhost:8001/run \
-  -H "Content-Type: application/json" \
-  -d '{"pipeline_name": "my_pipeline", "runtime_params": {}}'
+reflowfy deploy --env prod
 ```
+
+**What happens:**
+1. ReflowManager dispatches jobs to the `reflow.jobs` Kafka topic
+2. Workers consume jobs, apply transformations, send to destination
+3. KEDA autoscales workers from 0 to N based on Kafka lag
+4. Execution state tracked in PostgreSQL
+
+Best for: production, large datasets, parallel processing at scale.
 
 ## Choosing a Mode
 
-| | Local | Distributed |
-|---|---|---|
-| Kafka required | No | Yes |
-| Docker required | No | Yes |
-| Scale | Single process | Unlimited workers |
-| Use for | Dev, testing, CI | Production, large datasets |
-| Command | `reflowfy test` | `reflowfy run` + HTTP |
+| | `reflowfy test` | `reflowfy run` | `reflowfy deploy` |
+|---|---|---|---|
+| Docker required | No | Yes | Yes (remote) |
+| Kafka required | No | No | Yes |
+| Job execution | In-process | ReflowManager | Kafka workers |
+| Scale | Single process | Single node | Autoscaled (KEDA) |
+| Use for | Dev, CI, dry runs | Local E2E testing | Production |

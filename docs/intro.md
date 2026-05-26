@@ -6,14 +6,14 @@ sidebar_position: 1
 
 **Reflowfy** is a horizontally scalable data movement and transformation framework.
 
-It enables you to build pipelines that fetch data from sources (Elasticsearch, SQL, REST APIs, S3), apply custom transformations, and send results to destinations (Kafka, HTTP webhooks, console) — with millions+ record scalability powered by Apache Kafka and KEDA autoscaling.
+It enables you to build pipelines that fetch data from sources (Elasticsearch, SQL, REST APIs, S3), apply custom transformations, and send results to destinations (Kafka, HTTP webhooks and MQ) — with millions+ record scalability powered by Apache Kafka and KEDA autoscaling.
 
 ## Why Reflowfy?
 
 | Problem | Reflowfy Solution |
 |---|---|
-| Custom ETL scripts don't scale | Kafka-backed workers scale from 0 to N automatically |
-| Boilerplate `__init__.py` registry management | Auto-registration via metaclass — define `name`, done |
+| Custom scripts don't scale | Kafka-backed workers scale from 0 to N automatically |
+| external services integration complexity | handling external services for you |
 | Hard to test pipelines locally | Local execution mode needs no Kafka or Kubernetes |
 | K8s deployment is complex | `reflowfy deploy` handles the full stack |
 

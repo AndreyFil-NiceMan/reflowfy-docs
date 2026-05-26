@@ -8,23 +8,25 @@ After running `reflowfy init my_project`, you get:
 
 ```
 my_project/
-├── pipelines/          # Pipeline definitions (auto-registered)
-├── sources/            # Reusable @source factory functions
-├── destinations/       # Reusable @destination factory functions
-├── transformations/    # Reusable @transformation factory functions
-├── queries/            # Jinja2 query templates (e.g., Elasticsearch DSL)
+├── pipelines/          # Pipeline definitions
+├── sources/            # Reusable @source
+├── destinations/       # Reusable @destination
+├── transformations/    # Reusable @transformation
+├── queries/            # Jinja2 query templates
 ├── .env                # Environment variables
 └── docker-compose.yml  # Local dev stack
 ```
 
 ## pipelines/
 
-Every Python file in this directory that defines a class with `name = "..."` is automatically discovered and registered. No `__init__.py` imports needed.
+Every Python file in this directory that defines a class of `AbstractPipeline` or `IdbasedPipeline` is automatically discovered and registered.
 
 ```python
 # pipelines/user_sync.py
 class UserSyncPipeline(AbstractPipeline):
-    name = "user_sync"  # ← this triggers auto-registration
+    ...
+
+class UserSyncPipeline(IdbasedPipeline):
     ...
 ```
 
@@ -37,8 +39,8 @@ Reusable pre-configured source factories decorated with `@source`. Import and ca
 from reflowfy import source, elastic_source
 
 @source("prod_elastic")
-def prod_elastic(**overrides):
-    return elastic_source(url="http://es:9200", index="users", **overrides)
+def prod_elastic(selected_index, **overrides):
+    return elastic_source(url="http://es:9200", index=selected_index, **overrides)
 ```
 
 ## destinations/
@@ -50,8 +52,8 @@ Same pattern as sources but using the `@destination` decorator.
 from reflowfy import destination, kafka_destination
 
 @destination("prod_kafka")
-def prod_kafka(**overrides):
-    return kafka_destination(bootstrap_servers="kafka:9092", topic="output", **overrides)
+def prod_kafka(selected_topic, **overrides):
+    return kafka_destination(bootstrap_servers="kafka:9092", topic=selected_topic, **overrides)
 ```
 
 ## transformations/
@@ -59,12 +61,15 @@ def prod_kafka(**overrides):
 Reusable transformation factories decorated with `@transformation`.
 
 ```python
-# transformations/clean_names.py
 from reflowfy import transformation
 
-@transformation("clean_names")
-def clean_names(**overrides):
-    return CleanNamesTransformation(**overrides)
+@transformation("add_display_name")
+def add_display_name(records, runtime_params):
+    for record in records:
+        name = record.get("name", "")
+        email = record.get("email", "")
+        record["display_name"] = f"{name} <{email}>"
+    return records
 ```
 
 ## queries/
@@ -73,11 +78,11 @@ Jinja2 template files (`.json` or `.j2`) for parameterized queries. Referenced i
 
 ## .env
 
-All environment variables for the stack. Never commit secrets — use Docker secrets or a secrets manager in production.
+All environment variables for the stack. 
 
 ```bash
 # .env
-ELASTIC_URL=http://localhost:9200
 KAFKA_BOOTSTRAP_SERVERS=kafka:9092
 POSTGRES_URL=postgresql://postgres:postgres@localhost:5432/reflowfy
+...
 ```

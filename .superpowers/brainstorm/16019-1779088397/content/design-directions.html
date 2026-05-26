@@ -1,0 +1,570 @@
+<h2>Landing Page Design Direction</h2>
+<p class="subtitle">Pick the vibe that feels right for Reflowfy</p>
+
+<div class="cards">
+    <div class="card" data-choice="bold" onclick="toggleSelect(this)">
+        <div
+            class="card-image"
+            style="
+                background: #0a0a0f;
+                padding: 20px;
+                border-radius: 8px;
+                font-family: sans-serif;
+                min-height: 240px;
+                position: relative;
+                overflow: hidden;
+            "
+        >
+            <!-- Background glow -->
+            <div
+                style="
+                    position: absolute;
+                    top: -40px;
+                    left: 50%;
+                    transform: translateX(-50%);
+                    width: 300px;
+                    height: 200px;
+                    background: radial-gradient(
+                        ellipse,
+                        rgba(99, 102, 241, 0.35) 0%,
+                        transparent 70%
+                    );
+                    pointer-events: none;
+                "
+            ></div>
+            <!-- Nav -->
+            <div
+                style="
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    margin-bottom: 28px;
+                "
+            >
+                <span
+                    style="
+                        color: #818cf8;
+                        font-weight: 700;
+                        font-size: 14px;
+                        letter-spacing: 2px;
+                        text-transform: uppercase;
+                    "
+                    >REFLOWFY</span
+                >
+                <div style="display: flex; gap: 16px">
+                    <span style="color: #6b7280; font-size: 12px">Docs</span>
+                    <span style="color: #6b7280; font-size: 12px">GitHub</span>
+                </div>
+            </div>
+            <!-- Badge -->
+            <div
+                style="
+                    display: inline-block;
+                    background: rgba(99, 102, 241, 0.15);
+                    border: 1px solid rgba(99, 102, 241, 0.4);
+                    border-radius: 20px;
+                    padding: 3px 12px;
+                    margin-bottom: 14px;
+                "
+            >
+                <span
+                    style="
+                        color: #a5b4fc;
+                        font-size: 10px;
+                        font-weight: 600;
+                        letter-spacing: 1px;
+                    "
+                    >OPEN SOURCE · KAFKA-NATIVE</span
+                >
+            </div>
+            <!-- Headline -->
+            <div
+                style="
+                    font-size: 22px;
+                    font-weight: 800;
+                    color: #f1f5f9;
+                    line-height: 1.2;
+                    margin-bottom: 10px;
+                    position: relative;
+                "
+            >
+                Move data at
+                <span
+                    style="
+                        background: linear-gradient(90deg, #818cf8, #c084fc);
+                        -webkit-background-clip: text;
+                        -webkit-text-fill-color: transparent;
+                    "
+                    >any scale</span
+                >
+            </div>
+            <div
+                style="
+                    font-size: 11px;
+                    color: #6b7280;
+                    margin-bottom: 16px;
+                    max-width: 260px;
+                    line-height: 1.5;
+                "
+            >
+                Kafka-backed pipelines that scale from zero to millions of
+                records. Define once, run anywhere.
+            </div>
+            <!-- CTAs -->
+            <div style="display: flex; gap: 8px; margin-bottom: 18px">
+                <div
+                    style="
+                        background: linear-gradient(135deg, #4f46e5, #7c3aed);
+                        color: #fff;
+                        padding: 7px 14px;
+                        border-radius: 6px;
+                        font-size: 11px;
+                        font-weight: 600;
+                    "
+                >
+                    Get Started →
+                </div>
+                <div
+                    style="
+                        background: rgba(255, 255, 255, 0.05);
+                        border: 1px solid rgba(255, 255, 255, 0.1);
+                        color: #9ca3af;
+                        padding: 7px 14px;
+                        border-radius: 6px;
+                        font-size: 11px;
+                    "
+                >
+                    View on GitHub
+                </div>
+            </div>
+            <!-- Code snippet -->
+            <div
+                style="
+                    background: #111827;
+                    border: 1px solid #1f2937;
+                    border-radius: 8px;
+                    padding: 10px;
+                    font-family: monospace;
+                    font-size: 9px;
+                    line-height: 1.7;
+                "
+            >
+                <span style="color: #6b7280"># pip install reflowfy</span><br />
+                <span style="color: #60a5fa">class</span>
+                <span style="color: #f0abfc">UserSync</span
+                ><span style="color: #e2e8f0">(AbstractPipeline):</span><br />
+                <span style="color: #6b7280"> </span
+                ><span style="color: #34d399">name</span>
+                <span style="color: #e2e8f0">= </span
+                ><span style="color: #fbbf24">"user_sync"</span>
+            </div>
+        </div>
+        <div class="card-body">
+            <h3>A — Bold & Gradient</h3>
+            <p>
+                Purple gradients, glowing hero, floating code snippet. Feels
+                like Vercel or Supabase. High energy, modern SaaS look.
+            </p>
+        </div>
+    </div>
+
+    <div class="card" data-choice="terminal" onclick="toggleSelect(this)">
+        <div
+            class="card-image"
+            style="
+                background: #0d1117;
+                padding: 20px;
+                border-radius: 8px;
+                font-family: &quot;Courier New&quot;, monospace;
+                min-height: 240px;
+                position: relative;
+                overflow: hidden;
+            "
+        >
+            <!-- Scanline texture -->
+            <div
+                style="
+                    position: absolute;
+                    inset: 0;
+                    background: repeating-linear-gradient(
+                        0deg,
+                        transparent,
+                        transparent 2px,
+                        rgba(0, 255, 128, 0.015) 2px,
+                        rgba(0, 255, 128, 0.015) 4px
+                    );
+                    pointer-events: none;
+                "
+            ></div>
+            <!-- Nav -->
+            <div
+                style="
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    margin-bottom: 22px;
+                "
+            >
+                <span
+                    style="
+                        color: #00ff80;
+                        font-weight: 700;
+                        font-size: 12px;
+                        letter-spacing: 3px;
+                    "
+                    >REFLOWFY</span
+                >
+                <span style="color: #30363d; font-size: 10px">v0.39</span>
+            </div>
+            <!-- Terminal box -->
+            <div
+                style="
+                    background: #161b22;
+                    border: 1px solid #30363d;
+                    border-radius: 6px;
+                    padding: 12px;
+                    margin-bottom: 14px;
+                "
+            >
+                <div style="display: flex; gap: 6px; margin-bottom: 8px">
+                    <div
+                        style="
+                            width: 8px;
+                            height: 8px;
+                            border-radius: 50%;
+                            background: #ff5f57;
+                        "
+                    ></div>
+                    <div
+                        style="
+                            width: 8px;
+                            height: 8px;
+                            border-radius: 50%;
+                            background: #febc2e;
+                        "
+                    ></div>
+                    <div
+                        style="
+                            width: 8px;
+                            height: 8px;
+                            border-radius: 50%;
+                            background: #28c840;
+                        "
+                    ></div>
+                </div>
+                <div style="font-size: 9px; line-height: 1.9; color: #8b949e">
+                    <span style="color: #00ff80">$</span>
+                    <span style="color: #e6edf3">reflowfy init my_project</span
+                    ><br />
+                    <span style="color: #3fb950">✅ Created pipelines/</span
+                    ><br />
+                    <span style="color: #3fb950">✅ Created sources/</span
+                    ><br />
+                    <span style="color: #e6edf3">Starting stack...</span><br />
+                    <span style="color: #00ff80">▓▓▓▓▓▓▓▓▓▓ 100%</span>
+                </div>
+            </div>
+            <!-- Headline -->
+            <div
+                style="
+                    font-size: 18px;
+                    font-weight: 700;
+                    color: #e6edf3;
+                    margin-bottom: 8px;
+                    line-height: 1.3;
+                "
+            >
+                Reflowfy<br /><span style="color: #00ff80"
+                    >No boilerplate.</span
+                >
+            </div>
+            <div
+                style="
+                    font-size: 10px;
+                    color: #6e7681;
+                    margin-bottom: 14px;
+                    line-height: 1.5;
+                "
+            >
+                Horizontally scalable · Kafka-native · Kubernetes-ready
+            </div>
+            <!-- Stats row -->
+            <div style="display: flex; gap: 16px">
+                <div style="text-align: center">
+                    <div
+                        style="
+                            color: #00ff80;
+                            font-size: 14px;
+                            font-weight: 700;
+                        "
+                    >
+                        0→N
+                    </div>
+                    <div style="color: #6e7681; font-size: 8px">Workers</div>
+                </div>
+                <div style="text-align: center">
+                    <div
+                        style="
+                            color: #00ff80;
+                            font-size: 14px;
+                            font-weight: 700;
+                        "
+                    >
+                        ∞
+                    </div>
+                    <div style="color: #6e7681; font-size: 8px">Records</div>
+                </div>
+                <div style="text-align: center">
+                    <div
+                        style="
+                            color: #00ff80;
+                            font-size: 14px;
+                            font-weight: 700;
+                        "
+                    >
+                        1 cmd
+                    </div>
+                    <div style="color: #6e7681; font-size: 8px">Deploy</div>
+                </div>
+            </div>
+        </div>
+        <div class="card-body">
+            <h3>B — Terminal / Hacker</h3>
+            <p>
+                Dark GitHub-style, green accents, animated terminal. Feels like
+                a developer tool built by engineers for engineers.
+            </p>
+        </div>
+    </div>
+
+    <div class="card" data-choice="clean" onclick="toggleSelect(this)">
+        <div
+            class="card-image"
+            style="
+                background: linear-gradient(
+                    160deg,
+                    #0f172a 0%,
+                    #1e1b4b 50%,
+                    #0f172a 100%
+                );
+                padding: 20px;
+                border-radius: 8px;
+                font-family: sans-serif;
+                min-height: 240px;
+                position: relative;
+                overflow: hidden;
+            "
+        >
+            <!-- Dot grid -->
+            <div
+                style="
+                    position: absolute;
+                    inset: 0;
+                    background-image: radial-gradient(
+                        rgba(99, 102, 241, 0.2) 1px,
+                        transparent 1px
+                    );
+                    background-size: 20px 20px;
+                    pointer-events: none;
+                "
+            ></div>
+            <!-- Nav -->
+            <div
+                style="
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    margin-bottom: 24px;
+                    position: relative;
+                "
+            >
+                <div style="display: flex; align-items: center; gap: 8px">
+                    <div
+                        style="
+                            width: 22px;
+                            height: 22px;
+                            background: linear-gradient(
+                                135deg,
+                                #6366f1,
+                                #8b5cf6
+                            );
+                            border-radius: 5px;
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            font-size: 10px;
+                            color: white;
+                            font-weight: 800;
+                        "
+                    >
+                        R
+                    </div>
+                    <span
+                        style="
+                            color: #e2e8f0;
+                            font-weight: 700;
+                            font-size: 13px;
+                        "
+                        >Reflowfy</span
+                    >
+                </div>
+                <div style="display: flex; gap: 12px; align-items: center">
+                    <span style="color: #94a3b8; font-size: 11px">Docs</span>
+                    <span style="color: #94a3b8; font-size: 11px">GitHub</span>
+                    <span
+                        style="
+                            background: #4f46e5;
+                            color: #fff;
+                            padding: 4px 10px;
+                            border-radius: 5px;
+                            font-size: 10px;
+                            font-weight: 600;
+                        "
+                        >Get Started</span
+                    >
+                </div>
+            </div>
+            <!-- Hero -->
+            <div style="position: relative; text-align: center">
+                <div
+                    style="
+                        font-size: 11px;
+                        color: #818cf8;
+                        letter-spacing: 2px;
+                        text-transform: uppercase;
+                        margin-bottom: 10px;
+                        font-weight: 600;
+                    "
+                >
+                    Data Movement Framework
+                </div>
+                <div
+                    style="
+                        font-size: 20px;
+                        font-weight: 800;
+                        color: #f1f5f9;
+                        line-height: 1.25;
+                        margin-bottom: 10px;
+                    "
+                >
+                    From source to destination<br />at
+                    <span style="color: #818cf8">millions</span> of records
+                </div>
+                <div
+                    style="
+                        font-size: 10px;
+                        color: #64748b;
+                        margin-bottom: 16px;
+                        max-width: 240px;
+                        margin-left: auto;
+                        margin-right: auto;
+                        line-height: 1.6;
+                    "
+                >
+                    Kafka-powered pipelines with auto-scaling, decorator DX, and
+                    one-command Kubernetes deployment.
+                </div>
+                <div
+                    style="
+                        display: flex;
+                        gap: 8px;
+                        justify-content: center;
+                        margin-bottom: 16px;
+                    "
+                >
+                    <div
+                        style="
+                            background: #4f46e5;
+                            color: #fff;
+                            padding: 7px 16px;
+                            border-radius: 6px;
+                            font-size: 10px;
+                            font-weight: 700;
+                        "
+                    >
+                        Quick Start
+                    </div>
+                    <div
+                        style="
+                            border: 1px solid rgba(99, 102, 241, 0.4);
+                            color: #818cf8;
+                            padding: 7px 16px;
+                            border-radius: 6px;
+                            font-size: 10px;
+                            font-weight: 600;
+                        "
+                    >
+                        View Docs
+                    </div>
+                </div>
+                <!-- Architecture flow -->
+                <div
+                    style="
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        gap: 6px;
+                        font-size: 8px;
+                        color: #475569;
+                    "
+                >
+                    <div
+                        style="
+                            background: rgba(99, 102, 241, 0.15);
+                            border: 1px solid rgba(99, 102, 241, 0.3);
+                            border-radius: 4px;
+                            padding: 4px 8px;
+                            color: #818cf8;
+                        "
+                    >
+                        Source
+                    </div>
+                    <span style="color: #334155">→</span>
+                    <div
+                        style="
+                            background: rgba(99, 102, 241, 0.15);
+                            border: 1px solid rgba(99, 102, 241, 0.3);
+                            border-radius: 4px;
+                            padding: 4px 8px;
+                            color: #818cf8;
+                        "
+                    >
+                        Kafka
+                    </div>
+                    <span style="color: #334155">→</span>
+                    <div
+                        style="
+                            background: rgba(99, 102, 241, 0.15);
+                            border: 1px solid rgba(99, 102, 241, 0.3);
+                            border-radius: 4px;
+                            padding: 4px 8px;
+                            color: #818cf8;
+                        "
+                    >
+                        Workers
+                    </div>
+                    <span style="color: #334155">→</span>
+                    <div
+                        style="
+                            background: rgba(99, 102, 241, 0.15);
+                            border: 1px solid rgba(99, 102, 241, 0.3);
+                            border-radius: 4px;
+                            padding: 4px 8px;
+                            color: #818cf8;
+                        "
+                    >
+                        Destination
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="card-body">
+            <h3>C — Polished / Indigo</h3>
+            <p>
+                Dot-grid background, centered layout with architecture flow
+                diagram, logo badge, indigo palette. Feels like Linear or Resend
+                — polished and professional.
+            </p>
+        </div>
+    </div>
+</div>

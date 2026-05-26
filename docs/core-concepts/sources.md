@@ -12,6 +12,7 @@ A source defines **where data comes from**. It is responsible for fetching recor
 |---|---|---|
 | Elasticsearch | `ElasticSource` | Scroll-based pagination |
 | SQL | `SqlSource` | ID-range or offset pagination |
+| REST API (Idbased) | `IDBasedAPISource` | Default api , able to send body , header and params |
 | REST API (paginated) | `PaginatedAPISource` | Offset, page, cursor, or Link pagination |
 | S3 | `S3Source` | Bucket object listing and content reading |
 
@@ -68,25 +69,4 @@ elastic_source(
     index="users",
     health_check_enabled=True,  # default: True
 )
-```
-
-## Custom Sources
-
-Subclass `BaseSource` and implement three methods:
-
-```python
-from reflowfy.sources.base import BaseSource, SourceJob
-
-class MySource(BaseSource):
-    def fetch(self, runtime_params, limit=None):
-        # Local mode: return a list of records
-        return [{"id": 1}, {"id": 2}]
-
-    def split_jobs(self, runtime_params, batch_size=1000):
-        # Distributed mode: yield SourceJob instances
-        for chunk in self._get_chunks():
-            yield SourceJob(data=chunk, metadata={})
-
-    def fetch_jobs(self, runtime_params):
-        return self.fetch(runtime_params)
 ```

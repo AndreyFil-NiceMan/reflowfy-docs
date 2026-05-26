@@ -22,6 +22,7 @@ my_project/
 ├── sources/
 ├── destinations/
 ├── transformations/
+├── queries/
 ├── .env
 └── docker-compose.yml
 ```
@@ -83,27 +84,8 @@ Start the full distributed stack (requires Docker):
 reflowfy run --build
 ```
 
-This starts: API, ReflowManager, Kafka, PostgreSQL, and Workers via Docker Compose.
+This starts: API, ReflowManager, PostgreSQL, via Docker Compose.
 
-## 5. Trigger a Pipeline via HTTP
-
-```bash
-curl -X POST http://localhost:8001/run \
-  -H "Content-Type: application/json" \
-  -d '{
-    "pipeline_name": "my_pipeline",
-    "runtime_params": {}
-  }'
-```
-
-Response:
-
-```json
-{
-  "execution_id": "abc123",
-  "status": "dispatched"
-}
-```
 
 ## Next Steps
 

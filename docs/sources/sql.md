@@ -4,6 +4,10 @@ sidebar_position: 2
 
 # SQL Source
 
+:::caution Under Development
+SQL Source is not yet available. This page documents the planned API and is about to change.
+:::
+
 The `SqlSource` fetches data from SQL databases using **ID-range or offset pagination**. Supports any database supported by SQLAlchemy (PostgreSQL, MySQL, SQLite, etc.).
 
 ## Import
