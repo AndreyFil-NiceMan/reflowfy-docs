@@ -203,11 +203,12 @@ function CodeExample() {
           <div className={styles.codeSectionText}>
             <div className={styles.sectionBadge}>QUICK START</div>
             <Heading as="h2" className={styles.sectionTitle}>
-              From source to destination in minutes
+              One class. Source, transform, destination.
             </Heading>
             <p className={styles.sectionSubtitle}>
-              Define your pipeline class, attach a source and destination, and
-              run. Reflowfy handles Kafka, workers, and scaling automatically.
+              Subclass <code>AbstractPipeline</code>, implement three methods,
+              and Reflowfy handles Kafka, workers, pagination, and scaling for
+              you. Add a <code>schedule</code> and it runs itself.
             </p>
             <div className={styles.codeLinks}>
               <Link
@@ -234,20 +235,20 @@ function CodeExample() {
               </span>
             </div>
             <pre className={styles.codeBlockBody}>
-              <code>{`from reflowfy import AbstractPipeline
-from sources import elastic_source
-from destinations import kafka_dest
-
-class UserSync(AbstractPipeline):
+              <code>{`class UserSync(AbstractPipeline):
     name = "user_sync"
-    source = elastic_source
-    destination = kafka_dest
+    schedule = "0 6 * * *"   # runs daily — no external scheduler
 
-    def transform(self, batch):
-        return [
-            {**record, "synced": True}
-            for record in batch
-        ]`}</code>
+    def define_source(self, runtime_params):
+        return prod_elastic(
+            base_query={"query": {"match": {"type": "user"}}}
+        )
+
+    def define_transformations(self, records, runtime_params):
+        return [clean_names(), change_id()]
+
+    def define_destination(self, records, runtime_params):
+        return prod_kafka()`}</code>
             </pre>
           </div>
         </div>
@@ -366,6 +367,163 @@ function WaysToRun() {
   );
 }
 
+type RoadmapItem = { icon: string; label: string; sub: string };
+type RoadmapColumn = {
+  status: string;
+  tag: string;
+  accent: "shipped" | "next" | "planned";
+  items: RoadmapItem[];
+};
+
+const roadmap: RoadmapColumn[] = [
+  {
+    status: "Shipped",
+    tag: "v1.0",
+    accent: "shipped",
+    items: [
+      {
+        icon: "📡",
+        label: "Kafka-native scale",
+        sub: "KEDA autoscaling from 0 → N workers",
+      },
+      {
+        icon: "🔌",
+        label: "Built-in connectors",
+        sub: "Elastic / SQL / REST / S3 → Kafka / HTTP / Console",
+      },
+      {
+        icon: "☸️",
+        label: "One-command deploy",
+        sub: "Docker build + K8s apply in a single step",
+      },
+      {
+        icon: "🔄",
+        label: "ID-based pipelines",
+        sub: "Incremental runs with Postgres checkpoints",
+      },
+      {
+        icon: "🛡️",
+        label: "DLQ + backpressure",
+        sub: "Managed retries and destination health checks",
+      },
+    ],
+  },
+  {
+    status: "Next",
+    tag: "in progress",
+    accent: "next",
+    items: [
+      {
+        icon: "🖥️",
+        label: "Web UI",
+        sub: "Investigate failed pipelines, trigger runs, configure on the go",
+      },
+      {
+        icon: "🐇",
+        label: "RabbitMQ destination",
+        sub: "Destination connector support",
+      },
+      {
+        icon: "📬",
+        label: "WebSphere MQ destination",
+        sub: "Enterprise WMQ destination connector",
+      },
+      {
+        icon: "🪣",
+        label: "S3 connector",
+        sub: "Finishing and polishing S3 support",
+      },
+      {
+        icon: "🗄️",
+        label: "SQL connector",
+        sub: "Finishing and polishing SQL support",
+      },
+    ],
+  },
+  {
+    status: "Planned",
+    tag: "later",
+    accent: "planned",
+    items: [
+      {
+        icon: "📊",
+        label: "Prometheus / Grafana",
+        sub: "Export throughput, lag, and success/fail metrics",
+      },
+      {
+        icon: "➕",
+        label: "More sources & destinations",
+        sub: "Growing the connector catalog — and more",
+      },
+    ],
+  },
+];
+
+function Roadmap() {
+  return (
+    <section className={styles.roadmapSection}>
+      <div className="container">
+        <div
+          className={styles.sectionBadge}
+          style={{
+            textAlign: "center",
+            display: "block",
+            marginBottom: "1rem",
+          }}
+        >
+          ROADMAP
+        </div>
+        <Heading
+          as="h2"
+          className={styles.sectionTitle}
+          style={{ textAlign: "center" }}
+        >
+          Where Reflowfy is headed
+        </Heading>
+        <p
+          className={styles.sectionSubtitle}
+          style={{
+            textAlign: "center",
+            maxWidth: "560px",
+            margin: "0.75rem auto 0",
+          }}
+        >
+          What's shipped today, what we're building next, and what's on the
+          horizon.
+        </p>
+        <div className={styles.roadmapGrid}>
+          {roadmap.map((col) => (
+            <div key={col.status} className={styles.roadmapColumn}>
+              <div className={styles.roadmapColumnHeader}>
+                <span className={styles.roadmapStatus}>{col.status}</span>
+                <span
+                  className={`${styles.roadmapTag} ${styles[`roadmapTag_${col.accent}`]}`}
+                >
+                  {col.tag}
+                </span>
+              </div>
+              {col.items.map((item) => (
+                <div key={item.label} className={styles.roadmapItem}>
+                  <span className={styles.roadmapItemIcon}>{item.icon}</span>
+                  <div>
+                    <div className={styles.roadmapItemLabel}>{item.label}</div>
+                    <div className={styles.roadmapItemSub}>{item.sub}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+        <div style={{ textAlign: "center", marginTop: "2rem" }}>
+          <Link className={styles.linkPrimary} to="/roadmap">
+            Full roadmap →
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function Home(): ReactNode {
   const { siteConfig } = useDocusaurusContext();
   return (
@@ -427,29 +585,7 @@ export default function Home(): ReactNode {
         <CodeExample />
         <ArchFlow />
         <WaysToRun />
-
-        {/* CTA footer band */}
-        <section className={styles.ctaBand}>
-          <div className="container">
-            <Heading as="h2" className={styles.ctaBandTitle}>
-              Ready to move data at scale?
-            </Heading>
-            <p className={styles.ctaBandSub}>
-              Install in 30 seconds. First pipeline running in 5 minutes.
-            </p>
-            <div className={styles.ctaBandCmd}>
-              <code>
-                pip install reflowfy &amp;&amp; reflowfy init my_project
-              </code>
-            </div>
-            <Link
-              className={styles.ctaPrimary}
-              to="/getting-started/installation"
-            >
-              Read the Docs →
-            </Link>
-          </div>
-        </section>
+        <Roadmap />
       </main>
     </Layout>
   );

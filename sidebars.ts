@@ -2,6 +2,7 @@ import type {SidebarsConfig} from '@docusaurus/plugin-content-docs';
 
 const mainSidebar = [
   'intro',
+  'roadmap',
   {
     type: 'category',
     label: 'Getting Started',
