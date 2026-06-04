@@ -23,6 +23,14 @@ uv add reflowfy
 
 ## Verify
 
+Confirm the install by printing the version:
+
 ```bash
-reflowfy --help
+reflowfy --version
+# or the short flag
+reflowfy -v
+```
+
+```
+reflowfy 1.0
 ```

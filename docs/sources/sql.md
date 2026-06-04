@@ -14,8 +14,6 @@ The `SqlSource` fetches data from SQL databases using **ID-range or offset pagin
 
 ```python
 from reflowfy import sql_source
-# or
-from reflowfy.sources.sql import SqlSource
 ```
 
 ## Configuration

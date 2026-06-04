@@ -10,8 +10,6 @@ The `ConsoleDestination` prints records to stdout. It is designed for **local te
 
 ```python
 from reflowfy import console_destination
-# or
-from reflowfy.destinations.console import ConsoleDestination
 ```
 
 ## Configuration

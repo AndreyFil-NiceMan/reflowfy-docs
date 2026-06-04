@@ -9,7 +9,7 @@ import styles from "./index.module.css";
 const TERMINAL_LINES = [
   { text: "$ pip install reflowfy", delay: 0, color: "cmd" },
   {
-    text: "Successfully installed reflowfy-0.39.0",
+    text: "Successfully installed reflowfy-1.0",
     delay: 600,
     color: "success",
   },
@@ -158,6 +158,29 @@ const features: FeatureItem[] = [
       </>
     ),
   },
+  {
+    icon: "🛡️",
+    title: "Destination Health Check",
+    description: (
+      <>
+        Measures downstream consumer lag before dispatch. When it exceeds your{" "}
+        <code>lag_threshold</code>, the run reschedules — backpressure that
+        keeps overloaded destinations safe.
+      </>
+    ),
+  },
+  {
+    icon: "📨",
+    title: "Reflowfy as a DLQ",
+    description: (
+      <>
+        External services <code>POST</code> failed jobs to the ReflowManager.
+        Reflowfy persists them, retries on a delay up to{" "}
+        <code>max_retries</code>, then archives — a managed dead-letter queue
+        with no infra of your own.
+      </>
+    ),
+  },
 ];
 
 function Feature({ icon, title, description }: FeatureItem) {
@@ -195,7 +218,7 @@ function CodeExample() {
               </Link>
               <Link
                 className={styles.linkSecondary}
-                to="/core-concepts/pipelines"
+                to="/core-concepts/pipelines/pipeline-basics"
               >
                 Core Concepts
               </Link>
@@ -278,6 +301,71 @@ function ArchFlow() {
   );
 }
 
+const runModes: FeatureItem[] = [
+  {
+    icon: "🎯",
+    title: "Manual / On-Demand",
+    description: (
+      <>
+        Trigger an ETL run via the API with typed parameters or IDs — declared
+        with <code>define_parameters()</code> and validated into{" "}
+        <code>runtime_params</code>.
+      </>
+    ),
+  },
+  {
+    icon: "⏰",
+    title: "Scheduled (Cron)",
+    description: (
+      <>
+        Give a pipeline a <code>schedule = "*/5 * * * *"</code> and the manager
+        runs it automatically on a 5-field cron — no external scheduler.
+      </>
+    ),
+  },
+  {
+    icon: "📨",
+    title: "External via DLQ",
+    description: (
+      <>
+        External services <code>POST /dlq/schedule</code> to trigger a pipeline
+        run, with delayed retries handled for them.
+      </>
+    ),
+  },
+];
+
+function WaysToRun() {
+  return (
+    <section className={styles.codeSection}>
+      <div className="container">
+        <div
+          className={styles.sectionBadge}
+          style={{
+            textAlign: "center",
+            display: "block",
+            marginBottom: "1rem",
+          }}
+        >
+          WAYS TO RUN
+        </div>
+        <Heading
+          as="h2"
+          className={styles.sectionTitle}
+          style={{ textAlign: "center" }}
+        >
+          Three ways to run a pipeline
+        </Heading>
+        <div className={styles.featureGrid} style={{ marginTop: "2rem" }}>
+          {runModes.map((props, idx) => (
+            <Feature key={idx} {...props} />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function Home(): ReactNode {
   const { siteConfig } = useDocusaurusContext();
   return (
@@ -289,7 +377,7 @@ export default function Home(): ReactNode {
           <div className={styles.heroInner}>
             <div className={styles.heroText}>
               <div className={styles.heroBadge}>
-                OPEN SOURCE · KAFKA-NATIVE · v0.39
+                OPEN SOURCE · KAFKA-NATIVE · v1.0
               </div>
               <Heading as="h1" className={styles.heroTitle}>
                 Reflowfy.
@@ -338,6 +426,7 @@ export default function Home(): ReactNode {
 
         <CodeExample />
         <ArchFlow />
+        <WaysToRun />
 
         {/* CTA footer band */}
         <section className={styles.ctaBand}>

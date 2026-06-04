@@ -44,11 +44,3 @@ docker compose down
 | Kafka | 9092 | Job queue |
 | PostgreSQL | 5432 | State storage |
 | Workers | — | KEDA-autoscaled consumers |
-
-## Trigger a Pipeline After Starting
-
-```bash
-curl -X POST http://localhost:8001/run \
-  -H "Content-Type: application/json" \
-  -d '{"pipeline_name": "my_pipeline", "runtime_params": {}}'
-```

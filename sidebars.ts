@@ -1,8 +1,6 @@
 import type {SidebarsConfig} from '@docusaurus/plugin-content-docs';
 
-const isHebrew = process.env.DOCUSAURUS_CURRENT_LOCALE === 'he';
-
-const fullSidebar = [
+const mainSidebar = [
   'intro',
   {
     type: 'category',
@@ -12,6 +10,7 @@ const fullSidebar = [
       'getting-started/installation',
       'getting-started/quick-start',
       'getting-started/project-structure',
+      'getting-started/configuration',
     ],
   },
   {
@@ -25,6 +24,7 @@ const fullSidebar = [
           'core-concepts/pipelines/pipeline-basics',
           'core-concepts/pipelines/abstract-pipeline',
           'core-concepts/pipelines/id-based-pipeline',
+          'core-concepts/pipelines/pipeline-parameters',
         ],
       },
       'core-concepts/sources',
@@ -75,19 +75,8 @@ const fullSidebar = [
   },
 ];
 
-const heSidebar = [
-  {
-    type: 'category',
-    label: 'Getting Started',
-    collapsed: false,
-    items: [
-      'getting-started/installation',
-    ],
-  },
-];
-
 const sidebars: SidebarsConfig = {
-  mainSidebar: isHebrew ? heSidebar : fullSidebar,
+  mainSidebar,
 };
 
 export default sidebars;

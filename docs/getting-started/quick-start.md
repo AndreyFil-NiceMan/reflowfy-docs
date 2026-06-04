@@ -90,5 +90,5 @@ This starts: API, ReflowManager, PostgreSQL, via Docker Compose.
 ## Next Steps
 
 - [Project Structure](/getting-started/project-structure) — understand what each folder is for
-- [Core Concepts: Pipelines](/core-concepts/pipelines) — learn the full pipeline API
+- [Core Concepts: Pipelines](/core-concepts/pipelines/pipeline-basics) — learn the full pipeline API
 - [Sources Reference](/sources/elasticsearch) — connect to real data

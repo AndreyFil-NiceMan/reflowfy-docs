@@ -12,10 +12,12 @@ const config: Config = {
   projectName: 'reflowfy',
   onBrokenLinks: 'throw',
   markdown: {
+    mermaid: true,
     hooks: {
       onBrokenMarkdownLinks: 'warn',
     },
   },
+  themes: ['@docusaurus/theme-mermaid'],
 
   i18n: {
     defaultLocale: 'en',
@@ -77,7 +79,7 @@ const config: Config = {
           title: 'Docs',
           items: [
             {label: 'Getting Started', to: '/getting-started/installation'},
-            {label: 'Core Concepts', to: '/core-concepts/pipelines'},
+            {label: 'Core Concepts', to: '/core-concepts/pipelines/pipeline-basics'},
             {label: 'CLI Reference', to: '/cli/init'},
           ],
         },

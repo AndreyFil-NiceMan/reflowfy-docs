@@ -4,7 +4,12 @@ sidebar_position: 5
 
 # reflowfy deploy
 
-Deploy the Reflowfy stack to OpenShift or Kubernetes.
+Deploy the Reflowfy stack to OpenShift or Kubernetes using Helm.
+
+:::warning
+`reflowfy deploy` does **not** build images. Run [`reflowfy build --push`](./build) first to
+build and push the images to your registry — deploy just pulls and deploys them.
+:::
 
 ## Usage
 
@@ -17,29 +22,23 @@ reflowfy deploy
 1. Configure `.env` with your registry and cluster details:
 
 ```bash
-REGISTRY=ghcr.io/myname
-dataset=my-project
+REGISTRY=registry.lab.local
+PROJECT=my-project
 KAFKA_BOOTSTRAP_SERVERS=prod-kafka:9092
-POSTGRES_URL=postgresql://user:pass@postgres:5432/reflowfy
+KAFKA_SASL_PASSWORD=...
 ```
 
 2. Be authenticated to your container registry:
 
 ```bash
-docker login 
+docker login registry.lab.local
 ```
 
-3. Have `kubectl` or `oc` configured with cluster access.
+3. Have `kubectl` or `oc` configured with cluster access:
+
 ```bash
 oc login
 ```
-
-## What It Does
-
-1. Builds Docker images
-2. Pushes images to the configured registry
-3. Applies Kubernetes/OpenShift manifests (Deployment, Service, KEDA ScaledObject)
-4. Dynamically injects your `pipelines/`, `sources/`, `destinations/`, `transformations/` code into the containers
 
 ## Example
 

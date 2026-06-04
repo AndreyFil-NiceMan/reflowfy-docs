@@ -43,35 +43,3 @@ reflowfy new destination data_warehouse
 reflowfy new transformation flatten_json
 # → creates transformations/flatten_json.py
 ```
-
-## Generated Pipeline
-
-Running `reflowfy new pipeline user_sync` creates:
-
-```python
-# pipelines/user_sync.py
-from reflowfy import AbstractPipeline, PipelineParameter
-
-class UserSyncPipeline(AbstractPipeline):
-    """UserSyncPipeline pipeline."""
-    name = "user_sync"
-    rate_limit = 50
-
-    def define_parameters(self):
-        return [
-            # PipelineParameter(name="param", required=True, description="..."),
-        ]
-
-    def define_source(self, runtime_params):
-        # from reflowfy import elastic_source
-        # return elastic_source(url="http://elasticsearch:9200", index="my-index")
-        pass
-
-    def define_transformations(self, records, runtime_params):
-        return []
-
-    def define_destination(self, records, runtime_params):
-        # from reflowfy import kafka_destination
-        # return kafka_destination(bootstrap_servers="kafka:9092", topic="output")
-        pass
-```

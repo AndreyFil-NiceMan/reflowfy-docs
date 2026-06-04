@@ -47,16 +47,9 @@ The `reflowfy test` and `reflowfy run` commands auto-discover all files in your 
 
 ## PipelineParameter
 
-`PipelineParameter` describes what runtime values the pipeline accepts.
-
-| Field | Type | Description |
-|---|---|---|
-| `name` | `str` | Parameter key used in API requests |
-| `description` | `str` | Human-readable description |
-| `required` | `bool` | Whether it must be provided (default: `False`) |
-| `param_type` | `type` | Python type: `str`, `int`, `float`, `bool`, `list`, `dict` |
-| `default` | `Any` | Default value if not provided |
-| `choices` | `list` | Valid values (optional) |
+`PipelineParameter` describes what runtime values the pipeline accepts, returned from
+`define_parameters()`. See [Pipeline Parameters](./pipeline-parameters) for the full
+reference — fields, type coercion, validation rules, and how parameters surface in the API.
 
 ## Rate Limiting
 

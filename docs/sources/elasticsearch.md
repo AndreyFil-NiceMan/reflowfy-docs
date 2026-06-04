@@ -10,8 +10,6 @@ The `ElasticSource` fetches data from Elasticsearch using the **Scroll API** for
 
 ```python
 from reflowfy import elastic_source
-# or
-from reflowfy.sources.elastic import ElasticSource
 ```
 
 ## Configuration

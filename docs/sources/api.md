@@ -19,8 +19,6 @@ The `IDBasedAPISource` fetches records by ID. The operating mode is **auto-detec
 
 ```python
 from reflowfy import id_based_api_source
-# or
-from reflowfy.sources.api import IDBasedAPISource
 ```
 
 ## Configuration

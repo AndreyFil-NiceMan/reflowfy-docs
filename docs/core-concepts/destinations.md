@@ -70,3 +70,21 @@ api_destination(
     health_check_enabled=True,  # default: True
 )
 ```
+
+The Kafka destination additionally supports an opt-in **consumer-lag guard**: before
+dispatch, it measures how far behind a downstream consumer group is and blocks the run
+(rescheduling it via the DLQ) when the lag exceeds a threshold.
+
+```python
+from reflowfy import kafka_destination
+
+kafka_destination(
+    bootstrap_servers="kafka:9092",
+    topic="processed-logs",
+    lag_health_check_enabled=True,        # default: False
+    consumer_group_id="downstream-consumers",
+    lag_threshold=5000,
+)
+```
+
+See the [Kafka destination reference](../destinations/kafka.md#consumer-lag-health-check) for details.

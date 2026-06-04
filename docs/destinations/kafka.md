@@ -4,14 +4,12 @@ sidebar_position: 1
 
 # Kafka Destination
 
-The `KafkaDestination` sends records to Apache Kafka using an async `aiokafka` producer. Supports SASL authentication, compression, and configurable retry.
+The `KafkaDestination` sends records to Apache Kafka using an async `aiokafka` producer. Supports SASL authentication, compression, configurable retry, and an opt-in consumer-lag health check that guards the destination topic.
 
 ## Import
 
 ```python
 from reflowfy import kafka_destination
-# or
-from reflowfy.destinations.kafka import KafkaDestination
 ```
 
 ## Configuration
@@ -26,6 +24,10 @@ from reflowfy.destinations.kafka import KafkaDestination
 | `sasl_username` | `str` | `None` | SASL username |
 | `sasl_password` | `str` | `None` | SASL password |
 | `retry_config` | `RetryConfig` | `None` | Retry policy |
+| `lag_health_check_enabled` | `bool` | `False` | Enable the consumer-lag health check before dispatch |
+| `consumer_group_id` | `str` | `None` | Consumer group to monitor for lag (**required** when the check is enabled) |
+| `lag_threshold` | `int` | `10000` | Max consumer lag (records) allowed before dispatch is blocked |
+| `lag_check_timeout` | `float` | `10.0` | Timeout in seconds for the lag measurement |
 
 ## Example
 
@@ -77,6 +79,34 @@ kafka_destination(
     retry_config=RetryConfig(max_attempts=5, wait_seconds=3.0),
 )
 ```
+
+## Consumer Lag Health Check
+
+When `lag_health_check_enabled=True`, Reflowfy measures the **consumer lag** on the
+destination topic before dispatching a pipeline's jobs. Lag is the number of records
+that have been written to the topic but not yet consumed by `consumer_group_id` (summed
+across all partitions). If the lag exceeds `lag_threshold`, dispatch is blocked — this
+guards the destination by preventing Reflowfy from piling more records onto a topic whose
+downstream consumers are already falling behind.
+
+```python
+kafka_destination(
+    bootstrap_servers="kafka:9092",
+    topic="processed-logs",
+    lag_health_check_enabled=True,
+    consumer_group_id="downstream-consumers",
+    lag_threshold=5000,
+    lag_check_timeout=10.0,
+)
+```
+
+**Behavior:**
+
+- **Off by default.** Set `lag_health_check_enabled=True` to opt in.
+- `consumer_group_id` is **required** when the check is enabled — configuration validation fails otherwise.
+- The check runs **before dispatch** in both local and distributed execution modes.
+- **Fails open.** Any error while measuring lag (broker unreachable for the check, the group has no committed offsets yet, timeout) is treated as healthy, so a broken check never blocks the pipeline. Only a lag value strictly above `lag_threshold` blocks dispatch.
+- When lag exceeds the threshold, the execution is marked **failed** and the run is automatically rescheduled through the Dead Letter Queue (DLQ) — retried after ~5 minutes, up to 5 times.
 
 ## Reusable Destination
 
