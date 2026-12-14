@@ -32,6 +32,7 @@ my_project/
 ├── Dockerfile.worker
 ├── docker-compose.yml              # local stack (reflowfy run)
 ├── .dockerignore
+├── .gitignore                      # keeps .env, .venv/ and caches out of git
 ├── .env                            # deployment configuration (mode 600)
 ├── AGENTS.md                       # coding-agent context
 ├── CLAUDE.md                       # "@AGENTS.md"
@@ -42,9 +43,8 @@ my_project/
 Running `reflowfy init` again in an existing project only adds what is missing: it never
 overwrites a file you already have.
 
-:::note No `.gitignore`
-The scaffold does not write a `.gitignore`. Add one (at least `.env`, `.venv/`, `__pycache__/`)
-before your first commit: `.env` can hold credentials. Do commit `pyproject.toml` and `uv.lock`.
+:::note `.gitignore`
+The scaffold writes a `.gitignore` (when there is none) that keeps `.env`, which can hold credentials, `.venv/` and the caches out of git. Do commit `pyproject.toml` and `uv.lock`.
 :::
 
 ## `src/`

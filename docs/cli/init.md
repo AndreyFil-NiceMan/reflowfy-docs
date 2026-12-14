@@ -62,6 +62,7 @@ my_project/
 ├── Dockerfile.worker
 ├── docker-compose.yml
 ├── .dockerignore
+├── .gitignore                  (.env, .venv/, caches)
 ├── .env                        (mode 600, random POSTGRES_PASSWORD)
 ├── AGENTS.md                   (with --agent)
 ├── CLAUDE.md                   (claude or both)
