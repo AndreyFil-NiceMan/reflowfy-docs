@@ -14,8 +14,8 @@ Writes, under ``<out>``:
   to pages not bundled turned into URLs. Links between pages stay relative (the layout is
   the site's);
 - ``agent/<version>/search.json`` — the pages cut at their ``##``/``###`` headings, for search;
-- ``agent/<version>/bundle.tar.gz`` — ``manifest.json`` + ``pages/``, byte-for-byte
-  reproducible, for a CLI that keeps a copy;
+- ``agent/<version>/bundle.tar.gz`` — ``manifest.json``, ``search.json`` + ``pages/``, byte-for-byte
+  reproducible, for a CLI that keeps a copy (``reflowfy docs update``);
 - ``agent/latest/`` — the same files, unless ``--version latest``; ``agent/versions.json``;
 - ``llms.txt`` (an index, llmstxt.org) and ``llms-full.txt`` (every page) at the root.
 
@@ -291,8 +291,8 @@ def render(pages: List[Page], *, site: str, version: str, commit: str) -> Dict[s
     }
     files: Dict[str, bytes] = {f"pages/{p.id}.md": p.text.encode("utf-8") for p in pages}
     files["manifest.json"] = _json(manifest)
-    files["bundle.tar.gz"] = _tarball(files)
     files["search.json"] = _json([chunk for p in pages for chunk in sections(p)])
+    files["bundle.tar.gz"] = _tarball(files)
     return files
 
 

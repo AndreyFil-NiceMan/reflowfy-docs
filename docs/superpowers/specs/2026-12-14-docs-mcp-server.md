@@ -1,7 +1,8 @@
 # Reflowfy docs over MCP
 
-Date: 2026-12-14. Status: steps 1–3 built (reflowfy-docs `agent/`, `Dockerfile`,
-`deploy/openshift/`); steps 4–5 proposed.
+Date: 2026-12-14. Status: steps 1–4 built (reflowfy-docs `agent/`, `Dockerfile`,
+`deploy/openshift/`; reflowfy `reflowfy/agent/library.py`, `mcp_server.py`, `reflowfy mcp`);
+step 5 proposed.
 
 ## Problem
 
@@ -68,10 +69,14 @@ tools cover it and page ids contain `/`. `MCP_ALLOWED_HOSTS` turns on the SDK's 
 bundle on disk, found in this order:
 
 1. `REFLOWFY_DOCS` (a folder or a `bundle.tar.gz`), e.g. baked into the image;
-2. the cache `~/.cache/reflowfy/docs/<version>/`, filled by `reflowfy docs update`;
+2. the cache `$XDG_CACHE_HOME/reflowfy/docs` (default `~/.cache/reflowfy/docs`), filled by
+   `reflowfy docs update [--from URL]` (`--reset` clears it); one bundle, with a `source.txt`
+   naming the server it came from;
 3. a fallback bundle in the wheel, refreshed only at framework releases.
 
 `reflowfy docs [page]` reads the same way, so the CLI and the local server never differ.
+The server is written by hand (newline-delimited JSON-RPC 2.0: `initialize`, `ping`,
+`tools/list`, `tools/call`), so the wheel gains no `mcp` dependency. Step 5:
 `Dockerfile.base` downloads `bundle.tar.gz` for the release at build time into
 `/opt/reflowfy/docs` and sets `REFLOWFY_DOCS`.
 
@@ -80,9 +85,10 @@ bundle on disk, found in this order:
 - `SKILL.md` only (workflow and rules, still hand-written in reflowfy), telling the agent to
   read pages through the `reflowfy-docs` MCP tools. No `docs/` folder in the project.
 - The MCP config, by `--docs remote|local`. Since there is no public server, `remote` needs
-  the address (`--mcp-url` or `REFLOWFY_DOCS_MCP_URL`); without one the default is `local`:
-  - Claude Code `.mcp.json`: `{"reflowfy-docs": {"type": "http", "url": "$MCP_URL/mcp?version=<installed>"}}`,
-    or `{"command": "reflowfy", "args": ["mcp"]}` for `local`;
+  the address (`--docs-url` or `REFLOWFY_DOCS_URL`); without one the default is `local`:
+  - Claude Code `.mcp.json`: `{"reflowfy-docs": {"type": "http", "url": "$URL/mcp"}}`,
+    or `{"type": "stdio", "command": "uv", "args": ["run", "--quiet", "reflowfy", "mcp"]}`
+    for `local` (`reflowfy mcp` outside a uv project);
   - OpenCode `opencode.json`: the matching remote or local entry.
   An existing entry is kept unless `--force` (as `AGENTS.md` is). Not named `memory`: Claude
   Code reserves that server name.
@@ -102,14 +108,15 @@ bundle on disk, found in this order:
 1. ~~Site deploy~~: one image on OpenShift (`deploy/openshift/`). Done.
 2. ~~Bundle and `llms.txt`~~. Done.
 3. ~~MCP server~~, in the same image. Done.
-4. reflowfy: `reflowfy mcp`, the bundle resolution order, `docs update`, init/install writing
-   the MCP config, `SKILL.md` only. PR #148 is reworked: its wheel copy becomes the fallback
-   bundle and `sync_agent_docs.py` moves to the docs repo.
+4. ~~reflowfy~~: `reflowfy mcp`, the bundle resolution order, `docs update`, init/install
+   writing the MCP config, `SKILL.md` only. PR #148 reworked: its wheel copy is the fallback
+   bundle, and `sync_agent_docs.py` only runs this repo's `bundle.py` and unpacks the result.
+   Built.
 5. Image: bundle in `Dockerfile.base`.
 
 ## Open decisions
 
 - **Versions kept online.** Today the image serves the version it was built with. Keeping
   past releases means fetching their bundles (from earlier images or tags) at build time.
-- **Where reflowfy finds the server.** `REFLOWFY_DOCS_MCP_URL` / `--mcp-url` (step 4), since
-  the address is each installation's Route.
+- ~~Where reflowfy finds the server~~: `REFLOWFY_DOCS_URL` / `--docs-url` (the base address;
+  `/mcp` is appended), since the address is each installation's Route.

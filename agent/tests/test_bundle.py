@@ -64,7 +64,7 @@ def test_the_tarball_is_reproducible_and_holds_the_pages(site: Path, docs_root: 
     first = (site / "agent/latest/bundle.tar.gz").read_bytes()
     with tarfile.open(fileobj=io.BytesIO(first)) as tar:
         names = tar.getnames()
-    assert "manifest.json" in names and "pages/operations/retries.md" in names
+    assert {"manifest.json", "search.json", "pages/operations/retries.md"} <= set(names)
     again = tmp_path / "again"
     bundle.main(["--docs-root", str(docs_root), "--out", str(again), "--site", SITE, "--version", "1.2.3"])
     assert (again / "agent/latest/bundle.tar.gz").read_bytes() == first
