@@ -24,14 +24,24 @@ const mainSidebar = [
         items: [
           'core-concepts/pipelines/pipeline-basics',
           'core-concepts/pipelines/abstract-pipeline',
-          'core-concepts/pipelines/id-based-pipeline',
+          'core-concepts/pipelines/push-pipeline',
           'core-concepts/pipelines/pipeline-parameters',
+          'core-concepts/pipelines/typed-records',
         ],
       },
       'core-concepts/sources',
+      {
+        type: 'category',
+        label: 'Transformations',
+        link: {type: 'doc', id: 'core-concepts/transformations'},
+        items: [
+          'core-concepts/per-record-and-async',
+          'core-concepts/skipping',
+        ],
+      },
       'core-concepts/destinations',
-      'core-concepts/transformations',
       'core-concepts/execution-modes',
+      'core-concepts/secrets-and-auth',
     ],
   },
   {
@@ -42,6 +52,7 @@ const mainSidebar = [
       'sources/sql',
       'sources/api',
       'sources/s3',
+      'sources/custom-sources',
     ],
   },
   {
@@ -51,8 +62,27 @@ const mainSidebar = [
       'destinations/kafka',
       'destinations/api',
       'destinations/console',
+      'destinations/per-record-destinations',
     ],
   },
+  {
+    type: 'category',
+    label: 'Running Pipelines',
+    items: [
+      'operations/executions',
+      'operations/retries',
+      'operations/deduplication',
+      'operations/scheduling',
+      'operations/chaining',
+      'operations/observability',
+    ],
+  },
+  {
+    type: 'category',
+    label: 'Testing',
+    items: ['testing/testing-pipelines'],
+  },
+  'recipes',
   {
     type: 'category',
     label: 'CLI Reference',
@@ -64,6 +94,8 @@ const mainSidebar = [
       'cli/deploy',
       'cli/check',
       'cli/test',
+      'cli/docs',
+      'cli/version',
     ],
   },
   {

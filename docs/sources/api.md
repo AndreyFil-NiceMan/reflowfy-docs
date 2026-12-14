@@ -2,18 +2,14 @@
 sidebar_position: 3
 ---
 
-# HTTP API Sources
+# HTTP API Source
 
-Reflowfy provides two HTTP API sources: `IDBasedAPISource` for fetching records by ID, and `PaginatedAPISource` for paginated REST endpoints.
+`id_based_api_source` fetches records from a REST API **by id**. Its mode is chosen by `endpoint_template`:
 
----
+- **Per-id mode**: `{id}` in `endpoint_template` sends one request per id (`GET /users/42`). Ids are grouped `batch_size` per job.
+- **Batch mode**: no `{id}` sends one request whose body you build (`POST /users/batch` with `{"ids": [...]}`). The run is one job.
 
-# ID-Based API Source
-
-The `IDBasedAPISource` fetches records by ID. The operating mode is **auto-detected** from `endpoint_template`:
-
-- **Per-ID mode** — `{id}` appears in `endpoint_template` → one request per ID (e.g. `GET /users/42`)
-- **Batch mode** — no `{id}` → one request with all IDs in the body (e.g. `POST /users/batch`)
+There is no built-in source that pages through an API (`page=1..N`, cursors, `Link` headers): the former `paginated_api_source` is gone. Write a [custom source](./custom-sources.md) whose `split()` yields one source per page.
 
 ## Import
 
@@ -25,38 +21,39 @@ from reflowfy import id_based_api_source
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `base_url` | `str` | required | Base API URL |
-| `endpoint_template` | `str` | required | Endpoint path; include `{id}` for per-ID mode |
-| `ids` | `list` | `[]` | Static list of IDs to fetch |
-| `ids_source` | `BaseSource` | `None` | Another source whose records supply the IDs |
-| `ids_field` | `str` | `"id"` | Field to extract IDs from `ids_source` records |
+| `base_url` | `str` | required | Base URL, e.g. `"https://api.example.com"` |
+| `endpoint_template` | `str` | required | Path. Include `{id}` for per-id mode |
+| `ids` | `list` | `None` | The ids. If empty, taken from the job's `pushed_records` (in a [PushPipeline](../core-concepts/pipelines/push-pipeline.md)), else from a runtime parameter `ids` |
+| `batch_size` | `int` | `50` | Per-id mode: ids per job |
 | `method` | `str` | `"GET"` | HTTP method |
-| `headers` | `dict` | `{}` | Custom HTTP headers |
-| `auth_type` | `str` | `None` | `bearer` or `apikey` |
-| `auth_token` | `str` | `None` | Token for the chosen auth scheme |
-| `batch_size` | `int` | `50` | IDs per job (per-ID) or records per job (batch) |
-| `timeout` | `float` | `30.0` | Request timeout in seconds |
-| `batch_id_key` | `str` | `"ids"` | Body key for the IDs list in batch mode; `None` sends a raw JSON array |
-| `data_key` | `str` | `None` | Dotted response key containing records; `None` means the response is the list |
-| `request_body` | `dict` | `{}` | Extra body fields merged into every request; string values support `{id}` substitution in per-ID mode |
-| `query_params` | `dict` | `{}` | Extra query-string parameters appended to every request |
-| `health_check_enabled` | `bool` | `True` | Check connectivity before running |
+| `headers` | `dict` | `None` | Extra request headers |
+| `auth_type` | `str` | `None` | `"bearer"` (`Authorization: Bearer ...`), `"apikey"` (`X-API-Key: ...`) or `"basic"` (token is `"user:password"`). Any other value raises `ValueError` |
+| `auth_token` | `str` | `None` | The credential. Pass it as `secret("ENV")` |
+| `response_key` | `str` | `None` | Dotted key of the record list in the response (`"data.users"`). `None`: the response is the list. Batch mode only |
+| `body` | any | `None` | Request body, sent verbatim: a `dict`/`list` as JSON, a `str`/`bytes` as a raw body (set `Content-Type` in `headers`). Not sent with `GET`/`HEAD` in per-id mode |
+| `params` | `dict` | `None` | Query-string parameters added to every request |
+| `health_check_enabled` | `bool` | `True` | Set `False` to skip the `HEAD /` health check |
+| `retry` | `RetryConfig` | `None` | Retry a failed fetch inside the job. See [Retries](../operations/retries.md) |
 
-## Per-ID Mode Example
+Unknown arguments raise `TypeError`. The arguments `batch_id_key`, `request_body`, `query_params`, `data_key`, `ids_source` and `ids_field` were removed: build the body yourself with `body=`, use `params=` for the query string and `response_key=` for the record list.
+
+## Per-id mode
 
 ```python
-from reflowfy import AbstractPipeline, id_based_api_source, console_destination
+from reflowfy import AbstractPipeline, RuntimeParams, console_destination, id_based_api_source, secret
 
-class UserDetailsPipeline(AbstractPipeline):
+
+class UserDetailsPipeline(AbstractPipeline[RuntimeParams]):
     name = "user_details"
 
-    def define_source(self, runtime_params):
+    def define_source(self, runtime_params: RuntimeParams):
         return id_based_api_source(
             base_url="https://api.example.com",
             endpoint_template="/users/{id}",
             ids=[1, 2, 3, 42],
+            batch_size=2,  # two jobs of two ids
             auth_type="bearer",
-            auth_token="my-api-token",
+            auth_token=secret("USERS_API_TOKEN"),
         )
 
     def define_transformations(self, records, runtime_params):
@@ -66,129 +63,65 @@ class UserDetailsPipeline(AbstractPipeline):
         return console_destination()
 ```
 
-## Batch Mode Examples
+Each response becomes one record, `{"data": response_json}`. An id that answers **404** is skipped (the API says it does not exist). Any other failure (5xx, 429, 401/403, a timeout, a dropped connection) raises `SourceError` and fails the job, so it can be retried instead of completing with that id missing.
+
+With a `POST`/`PUT`/`PATCH` and a dict `body`, `{id}` in its string values is replaced per request:
 
 ```python
-# Object body: POST /users/batch  →  {"ids": [1, 2, 3]}
-id_based_api_source(
-    base_url="https://api.example.com",
-    endpoint_template="/users/batch",
-    method="POST",
-    ids=[1, 2, 3],
-    batch_id_key="ids",
-    data_key="users",
-)
-
-# Raw list body: POST /users/batch  →  [1, 2, 3]
-id_based_api_source(
-    base_url="https://api.example.com",
-    endpoint_template="/users/batch",
-    method="POST",
-    ids=[1, 2, 3],
-    batch_id_key=None,
-    data_key="users",
-)
-
-# Merged body: PATCH /users/bulk  →  {"ids": [1, 2, 3], "status": "active"}
-id_based_api_source(
-    base_url="https://api.example.com",
-    endpoint_template="/users/bulk",
-    method="PATCH",
-    ids=[1, 2, 3],
-    request_body={"status": "active"},
-)
-```
-
-## Per-ID POST with Dynamic Body
-
-String values in `request_body` support `{id}` substitution in per-ID mode:
-
-```python
-# POST /users/1  body: {"ref": "1"}
+# POST /users/1   body: {"ref": "1"}
 id_based_api_source(
     base_url="https://api.example.com",
     endpoint_template="/users/{id}",
     method="POST",
     ids=[1, 2, 3],
-    request_body={"ref": "{id}"},
+    body={"ref": "{id}"},
 )
 ```
 
-## IDs from Another Source
+## Batch mode
 
-You can feed IDs dynamically from any other source using `ids_source`:
+Without `{id}`, one request is sent with the `body` you built, and the records are read from the response (`response_key`). Each item of that list becomes `{"data": item}`.
 
 ```python
-from reflowfy import id_based_api_source
-from reflowfy.sources.sql import sql_source
-
+# POST /users/batch  body: {"ids": [1, 2, 3]}  ->  records from response["users"]
 id_based_api_source(
     base_url="https://api.example.com",
-    endpoint_template="/orders/{id}",
-    ids_source=sql_source(...),
-    ids_field="order_id",
+    endpoint_template="/users/batch",
+    method="POST",
+    body={"ids": [1, 2, 3]},
+    response_key="users",
+)
+
+# A raw JSON array as the body: POST /users/batch  body: [1, 2, 3]
+id_based_api_source(
+    base_url="https://api.example.com",
+    endpoint_template="/users/batch",
+    method="POST",
+    body=[1, 2, 3],
 )
 ```
 
-## Authentication Types
+## Ids pushed in the run: with a PushPipeline
+
+The usual way to feed ids is a [PushPipeline](../core-concepts/pipelines/push-pipeline.md): the caller sends `{"records": [...]}` to `/run`, the pipeline cuts them into jobs of `records_per_job`, and `define_source` is called once per job with that job's share in `runtime_params["pushed_records"]`. Per-id mode reads `pushed_records` by itself when `ids` is empty; in batch mode, put them in the body:
 
 ```python
-# Bearer token
-id_based_api_source(..., auth_type="bearer", auth_token="my-token")
+from reflowfy import PushPipeline, RuntimeParams, console_destination, id_based_api_source, secret
 
-# API key header (X-API-Key)
-id_based_api_source(..., auth_type="apikey", auth_token="my-key")
-```
 
----
+class EnrichUsers(PushPipeline[RuntimeParams]):
+    name = "enrich_users"
+    records_per_job = 200
 
-# HTTP API Source (Paginated)
-
-The `PaginatedAPISource` fetches data from REST APIs with built-in support for multiple pagination styles: **offset**, **page**, **cursor**, and **Link header**.
-
-## Import
-
-```python
-from reflowfy import paginated_api_source
-# or
-from reflowfy.sources.api import PaginatedAPISource
-```
-
-## Configuration
-
-| Parameter | Type | Default | Description |
-|---|---|---|---|
-| `base_url` | `str` | required | Base API URL |
-| `endpoint` | `str` | required | API endpoint path |
-| `method` | `str` | `"GET"` | HTTP method |
-| `pagination_type` | `str` | `"offset"` | `offset`, `page`, `cursor`, or `link` |
-| `page_size` | `int` | `100` | Records per page |
-| `auth_type` | `str` | `None` | `bearer`, `apikey`, or `basic` |
-| `auth_token` | `str` | `None` | Token or credentials |
-| `headers` | `dict` | `{}` | Custom HTTP headers |
-| `data_key` | `str` | `"data"` | Response key containing records |
-| `total_key` | `str` | `"total"` | Response key containing total count |
-| `timeout` | `float` | `30.0` | Request timeout in seconds |
-| `health_check_enabled` | `bool` | `True` | Check connectivity before running |
-
-## Offset Pagination Example
-
-```python
-from reflowfy import AbstractPipeline, paginated_api_source, console_destination
-
-class UsersPipeline(AbstractPipeline):
-    name = "api_users"
-
-    def define_source(self, runtime_params):
-        return paginated_api_source(
+    def define_source(self, runtime_params: RuntimeParams):
+        return id_based_api_source(
             base_url="https://api.example.com",
-            endpoint="/users",
-            pagination_type="offset",
-            page_size=100,
-            auth_type="bearer",
-            auth_token="my-api-token",
-            data_key="users",
-            total_key="total_count",
+            endpoint_template="/users/batch",
+            method="POST",
+            body={"ids": runtime_params.get("pushed_records", [])},
+            response_key="users",
+            auth_type="apikey",
+            auth_token=secret("USERS_API_KEY"),
         )
 
     def define_transformations(self, records, runtime_params):
@@ -198,28 +131,22 @@ class UsersPipeline(AbstractPipeline):
         return console_destination()
 ```
 
-## Cursor Pagination Example
-
-```python
-paginated_api_source(
-    base_url="https://api.example.com",
-    endpoint="/events",
-    pagination_type="cursor",
-    cursor_param="after",
-    cursor_response_key="next_cursor",
-    page_size=200,
-)
+```bash
+curl -X POST http://localhost:8000/pipelines/enrich_users/run \
+  -H "Content-Type: application/json" \
+  -d '{"records": [1, 2, 3, 42]}'
 ```
 
-## Authentication Types
+## Errors
 
-```python
-# Bearer token
-paginated_api_source(..., auth_type="bearer", auth_token="my-token")
+Error messages describe the response without its body, which can hold record data or credentials:
 
-# API key header
-paginated_api_source(..., auth_type="apikey", auth_token="my-key")
-
-# Basic auth (user:password)
-paginated_api_source(..., auth_type="basic", auth_token="user:password")
+```text
+id_based_api: HTTP 503 Service Unavailable (application/json, 812 bytes) for id 42
 ```
+
+The first 200 characters of the response body are logged at debug level. Failures raise `SourceError`, which `retry=` and `job_retry` retry by default.
+
+## Health check
+
+`health_check()` sends `HEAD /` to `base_url` and is healthy below status 500. Turn it off with `health_check_enabled=False` for APIs that refuse `HEAD`.

@@ -4,19 +4,17 @@ sidebar_position: 4
 
 # reflowfy build
 
-Build and push the Reflowfy Docker images to a private registry (OpenShift-ready).
-
-The command builds three images from the bundled Dockerfiles and tags them as
-`<registry>/<project>/<image>:<tag>`:
+Build the three service images from your project and push them to a registry
+(OpenShift-ready).
 
 | Image | Dockerfile | Role |
 |---|---|---|
-| `reflowfy-api` | `Dockerfile.api` | FastAPI entry point |
-| `reflowfy-reflow-manager` | `Dockerfile.reflow-manager` | Pipeline orchestrator |
-| `reflowfy-worker` | `Dockerfile.worker` | KEDA-autoscaled consumers |
+| `reflowfy-api` | `Dockerfile.api` | Typed run routes, Swagger UI |
+| `reflowfy-reflow-manager` | `Dockerfile.reflow-manager` | Orchestrator |
+| `reflowfy-worker` | `Dockerfile.worker` | Job consumers (KEDA-autoscaled) |
 
-By default each image is tagged twice — `:latest` and `:<reflowfy version>` — and
-pushed to the registry after building.
+Each is tagged `<registry>/<project>/<image>:<tag>`. Without `--tag` each image gets two tags,
+`:latest` and `:<reflowfy version>`, which is the tag `reflowfy deploy` deploys by default.
 
 ## Usage
 
@@ -24,27 +22,58 @@ pushed to the registry after building.
 reflowfy build [OPTIONS]
 ```
 
-Run it from your project root (the directory containing the `pipelines/` folder).
-A warning is printed if no `pipelines/` folder is found.
+Run it from the project root. The Dockerfiles in the current directory are used (the ones
+`reflowfy init` wrote); a warning is printed if there is no `src/pipelines/` folder.
 
 ## Options
 
 | Option | Env var | Default | Description |
 |---|---|---|---|
-| `--registry` | `REGISTRY` | — (required) | Private registry URL, e.g. `registry.lab.local` |
-| `--project` | `PROJECT` | `reflowfy` | Project / namespace name used in the image path |
-| `--push` / `--no-push` | — | `--push` | Push images to the registry after building |
-| `--no-cache` | — | off | Build images without using the Docker layer cache |
-| `--tag`, `-t` | — | `latest` + version | Specific tag for the images (overrides default version tagging) |
+| `--registry` | `REGISTRY` | _(required)_ | Registry host, e.g. `registry.lab.local`. |
+| `--project` | `PROJECT` | `reflowfy` | Path segment in the image name. |
+| `--push` / `--no-push` | | `--push` | Push the images after building. |
+| `--no-cache` | | off | Build without the Docker layer cache. |
+| `-t`, `--tag` | | `latest` + version | One specific tag instead of the two default ones. |
 
-`--registry` is required: pass it explicitly or set `REGISTRY` in a `.env` file in the
-current directory. If it is missing the command exits with an error.
+Values come from flags first, then the environment, then `.env` in the current directory.
 
-## Environment variables
+## Requirements
 
-| Variable | Default | Description |
-|---|---|---|
-| `REGISTRY` | — | Default value for `--registry` |
-| `PROJECT` | `reflowfy` | Default value for `--project` |
-| `IMAGE_TAG` | — | Custom tag for the Reflowfy components (api, worker, manager); blank uses the current package version |
-| `PYTHON_IMAGE` | `python:3.11-slim` | Base image passed as the `PYTHON_IMAGE` build arg |
+- **Docker** with BuildKit (the default in current Docker). A missing `docker` gives a one-line
+  error.
+- **`pyproject.toml` and `uv.lock`.** The images run `uv sync --locked`, so the build refuses to
+  start without them, and fails if `uv.lock` is stale: run `uv lock` (or `uv add <package>`)
+  after changing dependencies.
+- **The base image.** The images build `FROM` `REFLOWFY_BASE_IMAGE` (default
+  `reflowfy-base:latest`), which you load from the GitHub Release tar. That image decides the
+  Reflowfy version inside the containers. See
+  [Installation](../getting-started/installation.md#the-base-image-for-docker-builds).
+
+## What goes into an image
+
+Each Dockerfile copies `pyproject.toml` and `uv.lock`, installs your locked dependencies into the
+base image's virtualenv (a cached layer, rebuilt only when those two files change), copies
+`src/`, sets `PYTHONPATH=/app/src:/app` and `PIPELINE_MODULE=pipelines`, and switches to the
+non-root user `10001` (group `0`), so the pods run on OpenShift's restricted policy and with
+`runAsNonRoot` on Kubernetes. `.dockerignore` keeps `.env` and `.venv/` out of the build context.
+
+## Examples
+
+```bash
+# Build and push with the values from .env
+reflowfy build
+
+# Explicit registry and project
+reflowfy build --registry registry.lab.local --project data-team
+
+# Build only, no push
+reflowfy build --no-push
+
+# A release tag
+reflowfy build -t 2026-12-14
+reflowfy deploy -t 2026-12-14
+```
+
+## Next
+
+[`reflowfy deploy`](./deploy.md) installs the images with Helm.

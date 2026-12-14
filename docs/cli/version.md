@@ -12,7 +12,7 @@ Show the installed Reflowfy version.
 reflowfy version
 ```
 
-Or using the flag form from any command:
+Or the flag form:
 
 ```bash
 reflowfy --version
@@ -22,10 +22,15 @@ reflowfy -v
 ## Output
 
 ```
-reflowfy 1.0
+reflowfy 1.1.14
 ```
 
 ## Notes
 
-- The subcommand form (`reflowfy version`) prints the version and exits.
-- The flag forms (`--version`, `-v`) can be passed before any subcommand and take priority (eager evaluation).
+- `--version` / `-v` is eager: it prints the version and exits before any subcommand runs.
+- Inside a uv project, `uv run reflowfy version` shows the version locked for the project, which
+  can differ from a globally installed `reflowfy`.
+- The version that runs in your containers is the one in the base image
+  (`REFLOWFY_BASE_IMAGE`), not the one on your machine. See
+  [Installation](../getting-started/installation.md#the-base-image-for-docker-builds).
+- `reflowfy test -v` is a different flag: verbosity, not the version.
