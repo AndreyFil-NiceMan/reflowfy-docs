@@ -21,7 +21,7 @@ There is no test suite. **`yarn build` is the de facto CI gate** because `onBrok
 
 **Docs-only, served at root.** `routeBasePath: '/'` means docs are at the site root (no `/docs/` prefix). The blog is disabled. URLs map directly to the file path under `docs/` (e.g. `docs/cli/run.md` → `/cli/run`).
 
-**Sidebar is manually curated, not auto-generated.** `sidebars.ts` lists every doc page explicitly under `mainSidebar`. When you add a new `.md` file under `docs/`, you must also add its doc ID to `sidebars.ts` or it won't appear in navigation (e.g. `docs/cli/version.md` currently exists but is not yet wired into the sidebar). The navbar (`docusaurus.config.ts`) references this sidebar by id `mainSidebar`.
+**Sidebar is manually curated, not auto-generated.** `sidebars.ts` lists every doc page explicitly under `mainSidebar`. When you add a new `.md` file under `docs/`, you must also add its doc ID to `sidebars.ts` or it won't appear in navigation. The navbar (`docusaurus.config.ts`) references this sidebar by id `mainSidebar`.
 
 **`docs/superpowers/` is excluded** from the built site (`exclude: ['**/superpowers/**']`). It holds planning specs/plans, not published docs — don't link to it from real pages.
 
@@ -33,4 +33,4 @@ There is no test suite. **`yarn build` is the de facto CI gate** because `onBrok
 
 ## Content structure
 
-Docs are grouped under `docs/` into: `getting-started/`, `core-concepts/` (incl. `pipelines/`), `sources/`, `destinations/`, `cli/`, and `deployment/`. Each describes a piece of the Reflowfy framework, so accuracy of code samples and CLI flags should track the upstream `reflowfy` repo.
+Docs are grouped under `docs/` into: `getting-started/`, `core-concepts/` (incl. `pipelines/`), `sources/`, `destinations/`, `operations/` (running pipelines), `testing/`, `cli/`, and `deployment/`. Each describes a piece of the Reflowfy framework, so accuracy of code samples and CLI flags should track the upstream `reflowfy` repo.
