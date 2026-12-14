@@ -108,7 +108,21 @@ def test_get_page_returns_markdown(client: TestClient) -> None:
 
 def test_get_page_errors_are_tool_errors(client: TestClient) -> None:
     assert call(client, "get_page", id="kafka")["isError"]
-    assert call(client, "get_page", id="retries", version="0.1")["isError"]
+
+
+def test_a_version_not_served_answers_from_the_latest_with_a_note(client: TestClient) -> None:
+    # Agents pass their project's release; one this server lacks must not cost a failed call.
+    page = call(client, "get_page", id="chaining", version="0.1")
+    assert not page["isError"]
+    text = page["content"][0]["text"]
+    assert text.startswith("> Version '0.1' is not served here; this is from the '1.2.3' docs")
+    assert "# Chaining Pipelines\n" in text
+    listing = call(client, "list_pages", version="0.1")["structuredContent"]["result"]
+    assert listing["version"] in ("1.2.3", "latest") and "'0.1' is not served" in listing["note"]
+    hits = call(client, "search_docs", query="kafka headers", version="0.1", limit=1)
+    assert "'0.1' is not served" in hits["structuredContent"]["result"][0]["note"]
+    plain = call(client, "search_docs", query="kafka headers", limit=1)
+    assert "note" not in plain["structuredContent"]["result"][0]
 
 
 def test_search_docs(client: TestClient) -> None:

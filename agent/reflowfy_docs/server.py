@@ -15,7 +15,7 @@ DNS-rebinding check — the server holds only public docs, so it is off by defau
 import logging
 import os
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
@@ -34,7 +34,8 @@ The Reflowfy documentation: how to write, test, run and deploy Reflowfy pipeline
 Use search_docs for a question, get_page to read a page in full (pages link to each other by
 relative .md paths: pass the target's id), and list_pages to see every page by section.
 Pass `version` (e.g. "1.1.14") to read the docs of the release a project uses; the default is
-the latest."""
+the latest. A version this server does not serve answers from the latest docs, with a note
+saying so."""
 
 #: Long-lived caching for Docusaurus's hashed assets; everything else revalidates.
 IMMUTABLE_PREFIX = "assets/"
@@ -43,18 +44,27 @@ IMMUTABLE_PREFIX = "assets/"
 def build_mcp(library: Library) -> MCPServer:
     mcp = MCPServer("reflowfy-docs", instructions=INSTRUCTIONS)
 
-    def bundle(version: Optional[str]) -> Any:
+    def bundle(version: Optional[str]) -> Tuple[Any, Optional[str]]:
+        """The bundle for ``version`` and, when it is not served, the note that the latest
+        answered instead. Agents pass their project's release; failing them would cost a
+        call for nothing, and the latest docs are the best this server has."""
         try:
-            return library.bundle(version)
-        except UnknownVersion as exc:
-            raise ToolError(str(exc)) from exc
+            return library.bundle(version), None
+        except UnknownVersion:
+            latest = library.bundle()
+            note = (
+                f"Version {version!r} is not served here; this is from the {library.latest!r} "
+                f"docs (served: {', '.join(library.versions)})."
+            )
+            logger.info("version_not_served", extra={"version": version})
+            return latest, note
 
     @mcp.tool()
     def list_pages(section: Optional[str] = None, version: Optional[str] = None) -> Dict[str, Any]:
         """Every page of the Reflowfy docs, in reading order: id, title, section, URL and a
         one-line description. `section` keeps the sidebar sections whose name contains it
         (e.g. "sources")."""
-        b = bundle(version)
+        b, note = bundle(version)
         pages = [
             p.summary()
             for p in b.pages
@@ -63,18 +73,21 @@ def build_mcp(library: Library) -> MCPServer:
         if section is not None and not pages:
             sections = sorted({p.section for p in b.pages if p.section})
             raise ToolError(f"no section '{section}'; sections: {', '.join(sections)}")
-        return {"version": b.version, "versions": library.versions, "pages": pages}
+        listing: Dict[str, Any] = {"version": b.version, "versions": library.versions}
+        if note:
+            listing["note"] = note
+        return {**listing, "pages": pages}
 
     @mcp.tool()
     def get_page(id: str, version: Optional[str] = None) -> str:
         """One page as Markdown. `id` is a page id ("operations/retries"), its last part when
         unique ("retries"), or a topic name ("pipeline", "chaining", "testing")."""
-        b = bundle(version)
+        b, note = bundle(version)
         try:
             page = b.resolve(id)
         except UnknownPage as exc:
             raise ToolError(str(exc)) from exc
-        return b.text(page)
+        return f"> {note}\n\n{b.text(page)}" if note else b.text(page)
 
     @mcp.tool()
     def search_docs(query: str, version: Optional[str] = None, limit: int = 5) -> List[Dict[str, Any]]:
@@ -82,7 +95,9 @@ def build_mcp(library: Library) -> MCPServer:
         passage); read a whole page with get_page. `limit` is 1-20."""
         if not query.strip():
             raise ToolError("query is empty")
-        return bundle(version).search(query, limit)
+        b, note = bundle(version)
+        hits: List[Dict[str, Any]] = b.search(query, limit)
+        return [{**hit, "note": note} for hit in hits] if note else hits
 
     return mcp
 

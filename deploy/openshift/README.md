@@ -40,7 +40,9 @@ trigger annotation from `deployment.yaml`, and set the Deployment's image to you
 
 `DOCS_VERSION` (a build arg) names the Reflowfy release the docs describe, e.g. `1.1.14`; the
 image serves it under that name and as `latest`. An agent asks for it with the tools'
-`version` argument.
+`version` argument; a version the image does not serve is answered from `latest`, with a note
+saying so (log `version_not_served`). Set `DOCS_VERSION` so the release your projects use is
+served by name.
 
 ## Connect an agent
 
