@@ -73,7 +73,9 @@ The MCP entries:
   them; `--force` replaces them.
 - **`.mcp.json` and `opencode.json` are shared.** The `reflowfy-docs` entry is added beside your
   other servers and settings; an existing `reflowfy-docs` entry is kept unless `--force`. A file
-  that is not valid JSON is left alone, with a warning.
+  that is not valid JSON is left alone, with a warning. The command prints `📚 Docs: <address>/mcp`
+  only when every config now points at that address; otherwise it warns `Not pointed at …`, since
+  your agents may still read another server.
 - **No address, no entry.** Without `--docs-url` or `REFLOWFY_DOCS_URL` the skill and
   `AGENTS.md` are still written, but no MCP entry, and the command says so. Run it again with the
   address.
