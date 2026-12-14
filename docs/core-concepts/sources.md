@@ -108,7 +108,12 @@ def prod_elastic(index: str, base_query: Dict[str, Any], **overrides: Any) -> Ba
 
 ```python
 # src/pipelines/orders.py
+from reflowfy import AbstractPipeline, RuntimeParams
 from sources.prod_elastic import prod_elastic
+
+
+class OrdersPipeline(AbstractPipeline[RuntimeParams]):
+    name = "orders"
 
     def define_source(self, runtime_params):
         return prod_elastic("orders-*", {"query": {"term": {"status": "pending"}}}, docs_per_job=5000)
@@ -146,11 +151,13 @@ Built-in sources return each item wrapped as `{"data": item}`: an Elasticsearch 
 By default a run's jobs are whatever the source's `split()` yields. To decide the jobs yourself, override `define_jobs` instead of `define_source`. Each element you return or `yield` is one job: a list of records, a source, or `job(records, **params)` to give that job parameters of its own.
 
 ```python
+# example: runs as-is
 from reflowfy import AbstractPipeline, RuntimeParams, chunk, console_destination, job
+from reflowfy.testing import run_pipeline
 
 
 class ShardedPipeline(AbstractPipeline[RuntimeParams]):
-    name = "sharded"
+    name = "doc_sharded"
 
     def define_jobs(self, runtime_params: RuntimeParams):
         for tenant in ("a", "b"):
@@ -162,9 +169,14 @@ class ShardedPipeline(AbstractPipeline[RuntimeParams]):
 
     def define_destination(self, records, runtime_params):
         return console_destination()
+
+
+result = run_pipeline("doc_sharded")  # the pipeline's own plan: four jobs
+assert len(result.jobs) == 4
+assert len(result.sent) == 12
 ```
 
-`define_jobs` runs on the manager, so keep it cheap, and `yield` rather than build a list when there are many jobs. Records returned here travel inside the job message: keep a job under about 1 MB, and return a source that re-fetches for anything bigger.
+`define_jobs` runs on the manager, so keep it cheap, and `yield` rather than build a list when there are many jobs. Records returned here travel inside the job message: keep a job under about 1 MB, and return a source that re-fetches for anything bigger. They are also used as they are, not wrapped: write `{"data": ...}` yourself if your steps read `record["data"]`, as above.
 
 ## Mock source
 
@@ -177,6 +189,16 @@ source = mock_source([{"id": 1, "name": "Alice"}, {"id": 2, "name": "Bob"}], bat
 ```
 
 For pipelines whose records are sent in the `/run` request rather than read from a store, use a [PushPipeline](./pipelines/push-pipeline.md).
+
+## Checking a source without its service
+
+`elastic_source` and `s3_source` need their service to read, and often to plan (Elasticsearch counts the documents for `docs_per_job`, S3 lists the keys). Without the service you can still check that the source builds, that its configuration is JSON and that a `secret()` is serialized as a reference (see [Secrets and API auth](./secrets-and-auth.md#testing-a-secret)). Beyond that:
+
+- `reflowfy test` fails cleanly with the connection error.
+- In pytest, `reflowfy.testing.run_pipeline` raises `UnmockedCallError` naming the first call the source made, for example `POST http://es:9200/orders/_count`. Answer it with `mock_http`, or replace the source with `records=`.
+- `docs_per_job` planning and `window_mode="range"` reads need a real or stub cluster. An S3 stub that answers `ListObjectsV2` with XML makes `s3_source` fully testable.
+
+Say which of these you could not run.
 
 ## Health checks
 

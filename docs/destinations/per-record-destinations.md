@@ -199,6 +199,57 @@ def define_destination(self, records, runtime_params):
 - With several routers, the job's `concurrency` is the lowest of theirs.
 - A per-record function cannot return a list or `fan_out` that itself contains a router.
 
+A runnable version, with the console standing in for the real destinations:
+
+```python
+# example: runs as-is
+from reflowfy import (
+    AbstractPipeline,
+    RuntimeParams,
+    SkipRecord,
+    console_destination,
+    destination,
+    fan_out,
+    mock_source,
+)
+from reflowfy.testing import run_pipeline
+
+
+@destination("doc_route_by_region", per_record=True, on_error="skip")
+def route_by_region(record, runtime_params):
+    if record["data"]["region"] not in ("eu", "us"):
+        raise SkipRecord("unknown region")
+    return console_destination(max_records_display=1)
+
+
+class RoutedPipeline(AbstractPipeline[RuntimeParams]):
+    name = "doc_routed"
+
+    def define_source(self, runtime_params):
+        return mock_source(data=[{"region": "eu"}, {"region": "xx"}])
+
+    def define_transformations(self, records, runtime_params):
+        return []
+
+    def define_destination(self, records, runtime_params):
+        audit = console_destination()
+        return fan_out(route_by_region, audit, optional=[audit])  # the same instance twice
+
+
+result = run_pipeline("doc_routed")
+assert result.ok
+assert [r["data"]["region"] for r in result.sent] == ["eu"]  # "xx" was skipped by the router
+assert result.skip_reasons == {"doc_route_by_region: unknown region": 1}
+
+# What the router chose for a record: ask it directly.
+chosen = route_by_region().destination_for_record({"data": {"region": "us"}}, {})
+assert chosen.config["max_records_display"] == 1
+```
+
+`run_pipeline` sends to a capture, so `result.sent` shows which records survived routing, not
+where they went: ask the router (`destination_for_record`) to test the choice. For an
+`async def` router, `destination_for_record` returns a coroutine; `asyncio.run(...)` it first.
+
 ## Job stats
 
 For a job sent through a list, `fan_out` or `@destination(per_record=True)`, the job's `stats` also

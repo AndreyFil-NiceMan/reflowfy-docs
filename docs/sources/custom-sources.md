@@ -194,6 +194,58 @@ Pass credentials with `secret("ENV_NAME")` and name their keys in `secret_fields
 assert [s.config["page"] for s in PagedApiSource("u", "t", pages=3).split({})] == [1, 2, 3]
 ```
 
+A source with no outside calls runs end to end, split, round trip and fetch included:
+
+```python
+# example: runs as-is
+from typing import Any, Dict, Iterator, List, Optional
+
+from reflowfy import AbstractPipeline, BaseSource, RuntimeParams, console_destination
+from reflowfy.testing import run_pipeline
+
+
+class NumbersSource(BaseSource):
+    def __init__(self, start: int, stop: int, per_job: int = 5):
+        super().__init__({"start": start, "stop": stop, "per_job": per_job})
+
+    def split(self, runtime_params: Dict[str, Any]) -> Iterator["NumbersSource"]:
+        cfg = self.config
+        for lo in range(cfg["start"], cfg["stop"], cfg["per_job"]):
+            yield NumbersSource(lo, min(lo + cfg["per_job"], cfg["stop"]), cfg["per_job"])
+
+    def fetch(self, runtime_params: Dict[str, Any], limit: Optional[int] = None) -> List[Any]:
+        return [{"data": {"n": n}} for n in range(self.config["start"], self.config["stop"])]
+
+    def health_check(self) -> bool:
+        return True
+
+
+# The worker's rebuild: cls(**config).
+assert NumbersSource.from_config({"start": 0, "stop": 3, "per_job": 5}).fetch({}) == [
+    {"data": {"n": 0}},
+    {"data": {"n": 1}},
+    {"data": {"n": 2}},
+]
+
+
+class NumbersPipeline(AbstractPipeline[RuntimeParams]):
+    name = "doc_numbers"
+
+    def define_source(self, runtime_params):
+        return NumbersSource(0, 12, per_job=5)
+
+    def define_transformations(self, records, runtime_params):
+        return []
+
+    def define_destination(self, records, runtime_params):
+        return console_destination()
+
+
+result = run_pipeline("doc_numbers")
+assert len(result.jobs) == 3  # 0-4, 5-9, 10-11
+assert [r["data"]["n"] for r in result.sent] == list(range(12))
+```
+
 See [Testing pipelines](../testing/testing-pipelines.md).
 
 ## Reusable configurations

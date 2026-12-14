@@ -77,6 +77,57 @@ class UserSyncPipeline(AbstractPipeline[UserSyncParams]):
 the CLI prompts all follow from that one declaration. See
 [Pipeline Parameters](./pipeline-parameters.md).
 
+### A pipeline you can run right now
+
+The same shape with an in-memory source and the console, run through the test harness. It needs
+no services and no network:
+
+```python
+# example: runs as-is
+from typing import Literal
+
+from typing_extensions import Annotated, NotRequired, Required
+
+from reflowfy import (
+    AbstractPipeline,
+    Param,
+    Records,
+    RuntimeParams,
+    console_destination,
+    mock_source,
+    transformation,
+)
+from reflowfy.testing import run_pipeline
+
+
+class OrdersParams(RuntimeParams, total=False):
+    region: Required[Literal["eu", "us"]]  # required, fixed choices
+    min_amount: Annotated[NotRequired[int], Param("Smallest order to keep", default=0)]
+
+
+@transformation("doc_keep_large")
+def keep_large(records: Records, runtime_params: OrdersParams) -> Records:
+    floor = runtime_params.get("min_amount", 0)
+    return [r for r in records if r["data"]["amount"] >= floor]
+
+
+class OrdersPipeline(AbstractPipeline[OrdersParams]):
+    name = "doc_orders"
+
+    def define_source(self, runtime_params: OrdersParams):
+        return mock_source(data=[{"id": 1, "amount": 5}, {"id": 2, "amount": 50}])
+
+    def define_transformations(self, records, runtime_params: OrdersParams):
+        return [keep_large]
+
+    def define_destination(self, records, runtime_params: OrdersParams):
+        return console_destination()
+
+
+result = run_pipeline("doc_orders", params={"region": "eu", "min_amount": 10})
+assert [r["data"]["id"] for r in result.sent] == [2]
+```
+
 ## Hooks
 
 | Hook | Required | Runs on | Purpose |
@@ -196,6 +247,8 @@ working. If a pipeline is missing from Swagger or
 
 One instance of each pipeline serves every execution, including executions running at the same
 time. Do not store anything per run on `self`; pass it through `runtime_params` or `job(...)`.
+Do not call the registry yourself either (`pipeline_registry.register`): importing the module is
+all it takes.
 
 ### Folders become routes
 
@@ -229,6 +282,15 @@ The rate is chosen in this order: the `rate_limit` given on the run request, the
 `self.load_query("orders.sql")` reads a template from the project's `queries/` directory (searched
 recursively; a `.json` file is parsed to a dict). `self.load_query_text(name)` returns the raw
 text. The module-level `load_query` from `reflowfy` does the same in a plain function.
+
+## Other helpers
+
+- `get_logger(__name__)` from `reflowfy` gives a logger whose lines carry the job's
+  `execution_id`, `job_id` and `pipeline_name` inside a job. Never log record contents or
+  credentials. See [Observability](../../operations/observability.md).
+- `validate_parameters(params)` (returns a list of error messages, empty when valid),
+  `apply_defaults(params)` and `get_all_parameters()` are what the services use to check a run's
+  parameters. You rarely call them yourself.
 
 ## See also
 

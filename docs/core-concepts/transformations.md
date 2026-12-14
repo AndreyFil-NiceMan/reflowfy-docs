@@ -225,6 +225,58 @@ async def call_service(records, runtime_params):
 
 A batch step is called again with the same batch; a per-record step retries only the record that failed. By default only timeouts, connection errors and source/destination errors are retried, never bugs such as `KeyError` or `ValueError`. A `BaseTransformation` subclass sets a `retry` class attribute instead. See [Retries](../operations/retries.md) for the full options and for job-level retries.
 
+## A complete example
+
+A batch step with an option and a per-record step that drops a record with a reason, run through
+the test harness with no services:
+
+```python
+# example: runs as-is
+from reflowfy import (
+    AbstractPipeline,
+    Records,
+    RuntimeParams,
+    SkipRecord,
+    console_destination,
+    mock_source,
+    transformation,
+)
+from reflowfy.testing import run_pipeline
+
+
+@transformation("doc_scale", per_record=True)
+def scale(record, runtime_params, *, factor):
+    if record["data"]["n"] < 0:
+        raise SkipRecord("negative")  # a short fixed reason: reasons are counted
+    return {"data": {"n": record["data"]["n"] * factor}}
+
+
+@transformation("doc_add_total")
+def add_total(records: Records, runtime_params: RuntimeParams) -> Records:
+    total = sum(r["data"]["n"] for r in records)
+    return [{**r, "total": total} for r in records]
+
+
+class ScalePipeline(AbstractPipeline[RuntimeParams]):
+    name = "doc_scale_pipeline"
+
+    def define_source(self, runtime_params):
+        return mock_source(data=[{"n": 1}, {"n": -1}, {"n": 3}])
+
+    def define_transformations(self, records, runtime_params):
+        return [scale(factor=10), add_total]
+
+    def define_destination(self, records, runtime_params):
+        return console_destination()
+
+
+result = run_pipeline("doc_scale_pipeline")
+assert [r["data"]["n"] for r in result.sent] == [10, 30]
+assert result.sent[0]["total"] == 40
+assert result.skip_reasons == {"negative": 1}
+assert [s.mode for s in result.steps] == ["per_record", "sync"]
+```
+
 ## Scaffolding
 
 ```bash

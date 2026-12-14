@@ -89,6 +89,43 @@ Each source declares the configuration keys that hold credentials (`secret_field
 
 Beyond those, any key whose name looks like a credential, at any depth, is treated as one: names containing `password`, `passwd`, `pwd`, `secret`, `token`, `api_key` / `api-key` / `apikey`, `authorization`, `credential`, `cookie` or `private_key`, and the exact names `auth`, `basic_auth` and `http_auth`. So is the password of any `scheme://user:password@host` string.
 
+### Testing a secret
+
+`SourceFactory` (in `reflowfy.factories`) is what the manager uses to write a job's source and
+what a worker uses to rebuild it, so a test can prove the value never travels and the worker reads
+its own environment:
+
+```python
+# example: runs as-is
+import json
+import os
+
+from reflowfy import SecretError, secret, sql_source
+from reflowfy.factories import SourceFactory
+
+os.environ["DOC_EVENTS_DB_URL"] = "postgresql://reader:s3cret@db/events"
+source = sql_source(connection_url=secret("DOC_EVENTS_DB_URL"), query="SELECT 1")
+
+descriptor = SourceFactory.serialize(source)  # what a job message carries
+assert descriptor["config"]["connection_url"] == {"$secret": "DOC_EVENTS_DB_URL"}
+assert "s3cret" not in json.dumps(descriptor)
+
+os.environ["DOC_EVENTS_DB_URL"] = "postgresql://reader:other@db/events"  # the worker's value
+rebuilt = SourceFactory.create(descriptor["type"], descriptor["config"])
+assert rebuilt.config["connection_url"] == "postgresql://reader:other@db/events"
+
+del os.environ["DOC_EVENTS_DB_URL"]
+try:
+    SourceFactory.create(descriptor["type"], descriptor["config"])
+except SecretError:
+    pass  # an unset variable fails the job, naming the variable
+else:
+    raise AssertionError("expected SecretError")
+```
+
+Through `reflowfy.testing.run_pipeline`, a missing variable does not raise: the result has
+`ok == False` and the `SecretError` in `result.error`.
+
 ## Redaction in API responses
 
 Every manager route that returns a job, execution, schedule or DLQ row (such as `/executions/{id}/jobs`, `/schedules` and `/dlq`) hides credentials in its `job_payload` and `runtime_params`:

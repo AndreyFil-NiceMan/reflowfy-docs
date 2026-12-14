@@ -84,6 +84,14 @@ Parameters are validated and defaulted before planning starts. A run with a miss
 parameter or a wrong type is rejected (`422` from the API, exit code 2 from the CLI) and nothing is
 planned.
 
+Two lenient spots to know about:
+
+- An empty string satisfies a `Required[str]`. Check the value in your hook if empty must be
+  refused.
+- On the command line, a non-JSON value for a `list` parameter is accepted as a list of strings
+  (`-p tags=abc` becomes `["abc"]`), while `/run` and `reflowfy.testing.run_pipeline` reject the
+  same value (`Parameter 'tags' must be array, got str`). Pass lists as JSON everywhere.
+
 ## Keys your code writes
 
 A typed dict is closed: a key your own code writes into `runtime_params` (in `define_source`, in a

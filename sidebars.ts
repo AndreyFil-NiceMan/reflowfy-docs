@@ -82,6 +82,7 @@ const mainSidebar = [
     label: 'Testing',
     items: ['testing/testing-pipelines'],
   },
+  'recipes',
   {
     type: 'category',
     label: 'CLI Reference',

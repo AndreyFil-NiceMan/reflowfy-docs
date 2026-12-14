@@ -143,7 +143,7 @@ A wrong attribute name raises inside the hook. That is only recorded as the hook
 ### `run_pipeline`
 
 ```python
-run_pipeline(
+def run_pipeline(
     pipeline_name,
     params=None,
     *,
@@ -151,7 +151,7 @@ run_pipeline(
     rate_limit=None,
     execution_id=None,
     mode=None,
-) -> str
+) -> str: ...
 ```
 
 Starts an execution exactly as `POST /run` does and returns its id at once; planning and dispatch happen in a thread of their own. Called from a hook, the new run records the hook's execution as its `parent_execution_id`. It raises `ValueError` if the pipeline is not registered or the params are invalid.
