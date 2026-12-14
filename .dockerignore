@@ -6,3 +6,4 @@ build
 agent/.venv
 **/__pycache__
 **/.pytest_cache
+agent/*.egg-info

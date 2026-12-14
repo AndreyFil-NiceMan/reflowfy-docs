@@ -1,3 +1,0 @@
-mcp>=1.10
-starlette>=0.40
-uvicorn>=0.30

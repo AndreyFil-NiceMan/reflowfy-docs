@@ -1,8 +1,0 @@
-Metadata-Version: 2.4
-Name: reflowfy-docs-server
-Version: 0.1.0
-Summary: The Reflowfy docs site, its agent bundle and an MCP server, in one process
-Requires-Python: >=3.11
-Requires-Dist: mcp>=1.10
-Requires-Dist: starlette>=0.40
-Requires-Dist: uvicorn>=0.30
