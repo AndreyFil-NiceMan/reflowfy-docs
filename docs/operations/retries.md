@@ -40,6 +40,8 @@ retry = RetryConfig(
 | `retry_on` | step defaults | Exception classes that are retried (a tuple, a list or one class). |
 | `never_retry` | step defaults | Exception classes never retried, even when they match `retry_on`. |
 
+The bounds clamp the computed wait, so lowering `min_wait_seconds` alone does not shorten it: `min_wait_seconds=0.05` still waits 2 s before the first retry. In tests, lower both: `RetryConfig(max_attempts=3, multiplier=0.05, min_wait_seconds=0.05)`.
+
 An error carrying a `retry_after` (for example an HTTP `Retry-After` on a 429 or 503 from `api_destination`) waits that long instead, up to `max_wait_seconds`.
 
 ### Where to set it
@@ -85,6 +87,8 @@ Errors are matched along the cause chain (`raise ... from exc`), and `never_retr
 :::caution
 `httpx.HTTPStatusError`, which `response.raise_for_status()` raises, is **not** in the default `retry_on`. A step that calls it on a 503 is not retried. Either add it yourself (`retry_on=(httpx.HTTPStatusError, httpx.TransportError)`) or raise a `SourceError` / `DestinationError` from the step.
 :::
+
+`SourceError` takes three arguments, the source's name, a message and the original error: `SourceError("orders_api", "HTTP 503", exc)`. `DestinationError` takes the destination's name and a message, then optionally the original error and a `retry_after` in seconds: `DestinationError("crm", "HTTP 503", exc)`. Plain `RuntimeError` or `ValueError` from your code is not retried.
 
 ```python
 import httpx

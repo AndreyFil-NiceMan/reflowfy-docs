@@ -22,6 +22,54 @@ The pytest plugin ships with `reflowfy` and loads by itself once pytest is insta
 
 ## Hand-written tests
 
+### A complete test file
+
+A pipeline and two tests: one step on its own, and the whole pipeline on records you choose. It
+runs as it is, under pytest or as a script:
+
+```python
+# example: runs as-is
+from reflowfy import AbstractPipeline, RuntimeParams, SkipRecord, console_destination, transformation
+from reflowfy.testing import apply_transformation, assert_ok, make_records, run_pipeline
+
+
+@transformation("doc_drop_odd", per_record=True)
+def drop_odd(record, runtime_params):
+    if record["data"]["n"] % 2:
+        raise SkipRecord("odd")
+    return record
+
+
+class EvenOnly(AbstractPipeline[RuntimeParams]):
+    name = "doc_even_only"
+
+    def define_source(self, runtime_params):
+        raise NotImplementedError  # run_pipeline(records=...) replaces the source
+
+    def define_transformations(self, records, runtime_params):
+        return [drop_odd]
+
+    def define_destination(self, records, runtime_params):
+        return console_destination()
+
+
+def test_one_step():
+    out, skipped = apply_transformation(drop_odd, make_records([{"n": 1}, {"n": 2}]))
+    assert out == [{"data": {"n": 2}}]
+    assert skipped == {"odd": 1}
+
+
+def test_whole_pipeline():
+    result = run_pipeline("doc_even_only", records=[{"n": 1}, {"n": 2}, {"n": 4}])
+    assert_ok(result)
+    assert [r["data"]["n"] for r in result.sent] == [2, 4]
+    assert result.skip_reasons == {"odd": 1}
+
+
+test_one_step()
+test_whole_pipeline()
+```
+
 ### A whole pipeline
 
 ```python
@@ -68,6 +116,7 @@ run_pipeline("orders", records=rows, destination="real", allow_network=True)  # 
 | `send` | `False` stops after `define_destination`. |
 | `limit` | Cap the records fetched. |
 | `allow_network` | Let outside calls through. |
+| `source_stubs` | Records for sources a step fetches itself, by source class or type name (`{ElasticSource: [...]}`). |
 
 ### The result
 
@@ -149,6 +198,23 @@ def test_invoices(mock_source):
 **Covered:** HTTP sent with `httpx` (sync and async), `aiohttp`, `requests`, `urllib3`, the Elasticsearch client and `boto3`, and `fetch()` on any Reflowfy source. **Not covered:** raw sockets and database drivers used directly; those still reach the network (freeze the step, see below).
 
 Mock routes are static: they cannot fail twice then succeed, or simulate a timeout. To test retries, run a tiny local HTTP server inside the test and use `allow_network=True`; to test a timeout rule, test the step with `apply_transformation` and a call that raises `TimeoutError`.
+
+Limits of `mock_http`:
+
+- The answer takes `status=` (not `status_code=`): `mock_http.post(url, status=500)`.
+- `mock_http.calls` records `method`, `url`, `body`, `json()` and `step`, but **no request headers**: to assert headers, send to a stub server (below).
+- There is no `.head()` route. A destination's `HEAD` health check is not run by `run_pipeline` anyway.
+- `apply_transformation` has no `allow_network`: a step that calls out needs `mock_http`, or `run_pipeline(..., allow_network=True)`.
+
+### Retries, timeouts and real sends: a stub server
+
+For anything a static mock cannot answer, run a small `http.server.ThreadingHTTPServer` inside the test (port 0, a counter, a handler that fails the first N calls), point the pipeline at it (read the base URL from an environment variable or a module constant you patch with `monkeypatch`), and call `run_pipeline(..., allow_network=True)`. Assert the call count, and the `step_retry` log events with pytest's `caplog`; a `SkipRecord(..., extra={...})` logs a `record_skipped` line you can assert the same way.
+
+`run_pipeline(..., destination="real", allow_network=True)` sends to what `define_destination` returned, which is the only way to assert the URL, query, headers and body a destination really sent. Unlike `reflowfy test`, it does not call the destination's `health_check()`. A stub that also serves `reflowfy test` needs a `do_HEAD`, since `api_destination` probes with `HEAD` before it sends there.
+
+- A 4xx from the destination shows as `PermanentDestinationError` in `result.error` (where `reflowfy test` prints the underlying `HTTPStatusError` with the URL).
+- A destination's own `retry_config` cannot be tested with the default capture, which replaces the destination: use a stub server and `destination="real"` (or `reflowfy test` without `--dry-run`).
+- A step's `RetryConfig` waits `multiplier * 2 ** (n - 1)` seconds clamped to `min_wait_seconds`, so `min_wait_seconds=0.05` alone still waits 2 s (the default `multiplier` is 2). In tests set both: `RetryConfig(max_attempts=3, multiplier=0.05, min_wait_seconds=0.05)`.
 
 ### How outside calls are handled
 
@@ -248,6 +314,18 @@ The plugin (package `reflowfy_pytest`, registered automatically) provides:
 | `reflowfy_pipelines` | The pipeline registry after project discovery (session scope). |
 
 plus collection of fixture files as tests, configured with the `reflowfy_fixtures` ini option.
+
+## Testing hooks and chains
+
+- `reflowfy.testing.run_pipeline` never runs the children a job starts: assert `result.started_pipelines` and feed the next hop yourself. See [Chaining pipelines](../operations/chaining.md#testing-a-chain).
+- Lifecycle hooks never fire in a test. Call the hook yourself with a hand-built `ExecutionSummary` and patch the `run_pipeline` it calls where the pipeline's module imported it (`patch.object(my_module, "run_pipeline")`). The real chain stays unverified until it runs on the stack.
+
+## Other results worth knowing
+
+- A missing `secret("ENV")` does not raise out of `run_pipeline`: `result.ok` is `False` and `result.error` is the `SecretError` naming the variable.
+- An optional destination of a `fan_out` that fails shows only in the job's logs and stats in production; the capture never fails, so `result.ok` says nothing about it.
+- A source that needs its service (Elasticsearch, S3) raises `UnmockedCallError` naming its first call, such as `POST http://es:9200/orders/_count`; pass `records=` or mock the call. See [Sources](../core-concepts/sources.md#checking-a-source-without-its-service).
+- To check a per-record router's choice, ask it: `by_region().destination_for_record(record, {})`. For an `async def` router that returns a coroutine; `asyncio.run(...)` it first. See [Per-record destinations](../destinations/per-record-destinations.md).
 
 ## What a test run does not cover
 

@@ -69,7 +69,8 @@ Values come, in order, from `-p`, then the parameter's default, then a prompt.
 
 - `-p key=value` is coerced to the parameter's declared type. A list or dict parameter takes
   JSON (`-p 'tax_rates={"eu": 0.2}'`); a list also accepts `1,2` or `1 2` (as strings). A value
-  of the wrong type exits with code 2.
+  of the wrong type exits with code 2 and `--param <name>: ...`. The plain-list form is a CLI
+  convenience: `/run` and `reflowfy.testing.run_pipeline` require a real list.
 - A key the pipeline does not declare is passed through with a warning (as `/run` does), so a
   typo does not go unnoticed.
 - `--no-input` uses defaults and fails on a missing required parameter. Use it in scripts and CI.
@@ -97,6 +98,12 @@ never open it.
 If the source or an API is unreachable, it fails with that error. For an offline check, use
 `reflowfy.testing.run_pipeline(records=...)` in pytest (see
 [Testing pipelines](../testing/testing-pipelines.md)) or replay a fixture.
+
+So prove the logic offline with `run_pipeline(records=...)`, and point `reflowfy test` at the
+real service, or a local stub, for the end-to-end read: let the source take its base URL from an
+environment variable (`SHOP_API_URL`) so a stub can stand in. A fixture is recorded with
+`--save-fixture` against a reachable source; it cannot be written by hand. If you could not run
+it against the real source, say so.
 
 A failing step names itself, the record's position and the line. Logs are plain text (set
 `LOG_JSON=true` in your shell for JSON) and use the same events as the worker, so

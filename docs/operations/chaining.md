@@ -167,6 +167,8 @@ Starts an execution exactly as `POST /run` does and returns its id at once; plan
 
 Avoid calling another pipeline's `/run` route with an `api_destination` when `pipeline_destination` fits: the HTTP route gives no parent link, no shared commit with the job, and no depth limit.
 
+The DLQ is not a failure queue either: it is a "run this pipeline later with these params" queue (see [Scheduling](./scheduling.md)). For failed jobs use `job_retry` or `/retry-failed` (see [Retries](./retries.md)).
+
 ## Seeing the chain
 
 - **`/executions/{id}/stats`** of the parent shows `depth` and `child_pipelines`: counts by status and the first 100 child runs (target, record count, status, the child execution's state). The child's stats show `parent_execution_id`.
@@ -178,20 +180,64 @@ Avoid calling another pipeline's `/run` route with an `api_destination` when `pi
 
 `reflowfy test` **runs the children at the call** by default: each child is previewed right where `start_pipeline` (or the pipeline destination) asks for it, indented under `↳ start_pipeline → X (depth n, k records)`. The real depth limit applies, and a child's failure fails the command. `--no-follow-starts` only lists what would start. When a preview differs from production (calls that production would merge into one run, or a failed job that would start nothing), `reflowfy test` notes it.
 
-In pytest, `reflowfy.testing.run_pipeline` does not run children: `result.started_pipelines` lists one `StartRequest(pipeline, records, params, rate_limit, origin)` per child run. Feed the next hop yourself:
+In pytest, `reflowfy.testing.run_pipeline` does not run children: `result.started_pipelines` lists one `StartRequest(pipeline, records, params, rate_limit, origin)` per child run, where `origin` is `call` (`start_pipeline` in a step), `define_destination` (`start_pipeline` there) or `destination` (a `pipeline_destination`). Feed the next hop yourself:
 
 ```python
+# example: runs as-is
+from reflowfy import (
+    AbstractPipeline,
+    PushPipeline,
+    RuntimeParams,
+    console_destination,
+    start_pipeline,
+    transformation,
+)
 from reflowfy.testing import run_pipeline as run_pipeline_test
 
 
-def test_big_orders_go_to_review():
-    result = run_pipeline_test("orders", records=[{"amount": 5000}, {"amount": 10}])
-    [request] = result.started_pipelines
-    assert request.pipeline == "review_orders"
-    assert request.records == [{"amount": 5000}]
+class ReviewOrders(PushPipeline[RuntimeParams]):
+    name = "doc_review_orders"
 
-    child = run_pipeline_test("review_orders", records=request.records)
-    assert child.ok
+    def define_transformations(self, records, runtime_params):
+        return []
+
+    def define_destination(self, records, runtime_params):
+        return console_destination()
+
+
+@transformation("doc_flag_big")
+def flag_big(records, runtime_params):
+    big = [r["data"] for r in records if r["data"]["amount"] > 1000]
+    if big:
+        start_pipeline("doc_review_orders", records=big)
+    return records
+
+
+class FlagOrders(AbstractPipeline[RuntimeParams]):
+    name = "doc_flag_orders"
+
+    def define_source(self, runtime_params):
+        raise NotImplementedError  # replaced by records= in the test
+
+    def define_transformations(self, records, runtime_params):
+        return [flag_big]
+
+    def define_destination(self, records, runtime_params):
+        return console_destination()
+
+
+result = run_pipeline_test("doc_flag_orders", records=[{"amount": 5000}, {"amount": 10}])
+[request] = result.started_pipelines
+assert request.pipeline == "doc_review_orders"
+assert request.records == [{"amount": 5000}]
+assert request.origin == "call"
+
+child = run_pipeline_test("doc_review_orders", records=request.records)
+assert child.ok and len(child.sent) == 1
 ```
 
-`reflowfy.run_pipeline` (starts a real run on the manager) and `reflowfy.testing.run_pipeline` (the test harness) share a name: import the testing one under another name, as above. To test a hook body, call it with a hand-built `ExecutionSummary(execution_id="x", pipeline_name="nightly", state="completed")` and a patched `run_pipeline`. See [Testing pipelines](../testing/testing-pipelines.md).
+A bad call fails the job, so through `run_pipeline` it shows as `result.error` being a `TransformationError` that wraps the `PipelineStartError` (`Transformation 'x' failed: PipelineStartError: ...`), not a bare `PipelineStartError`. Test an error path with a pipeline whose step makes the bad call (a parameter can switch it on): `start_pipeline` called outside a job raises `can only be called while a job runs` instead. Checks run in order, so `records` passed inside `params=` to a `PushPipeline` target reports `requires records=[...]` first.
+
+`reflowfy.run_pipeline` (starts a real run on the manager) and `reflowfy.testing.run_pipeline` (the test harness) share a name: import the testing one under another name, as above. To test a hook body, call it with a hand-built `ExecutionSummary(execution_id="x", pipeline_name="nightly", state="completed", records_out=7)` and a patched `run_pipeline`, patched where the pipeline's module imported it (`patch.object(nightly_module, "run_pipeline")`). Say that the real chain is unverified until it runs on the stack. `reflowfy test --json` nests the runs it followed under each batch's `children`.
+
+A pipeline started from a hook with params only needs no source: override `define_jobs` and `yield job([{"sent": runtime_params.get("sent", 0)}])` to make one job whose record comes from the params. See the second [recipe](../recipes.md#pushed-records-a-lookup-per-record-a-put-per-record-then-a-digest). See [Testing pipelines](../testing/testing-pipelines.md).
