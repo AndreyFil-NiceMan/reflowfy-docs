@@ -37,10 +37,14 @@ build/llms.txt, build/llms-full.txt      for agents that only fetch URLs
 (built from the tag, kept on later deploys). The manifest's `reflowfy` field states the
 framework versions the pages describe.
 
-### 2. A hosted MCP server (reflowfy-docs)
+### 2. The MCP server as a container (reflowfy-docs)
 
-A stateless MCP server (streamable HTTP) at `https://reflowfy.dev/mcp`, deployed together with
-the site. It reads only the bundle files above; no database, no secrets.
+Decided 2026-12-14: the site is on **GitHub Pages** (static only, no account beyond GitHub), so
+the MCP server is **a container image you run yourselves** (e.g. next to the Reflowfy services,
+or on any host agents can reach), published to GHCR by the docs repo's CI. It is stateless,
+speaks streamable HTTP on `/mcp`, and reads only the bundle files above, baked into the image
+at build time (`latest` plus the release versions); no database, no secrets. `MCP_URL` in the
+examples below is wherever you run it.
 
 | Tool | Input | Output |
 |---|---|---|
@@ -68,8 +72,9 @@ bundle on disk, found in this order:
 
 - `SKILL.md` only (workflow and rules, still hand-written in reflowfy), telling the agent to
   read pages through the `reflowfy-docs` MCP tools. No `docs/` folder in the project.
-- The MCP config, by `--docs remote|local` (default `remote`):
-  - Claude Code `.mcp.json`: `{"reflowfy-docs": {"type": "http", "url": "https://reflowfy.dev/mcp?version=<installed>"}}`,
+- The MCP config, by `--docs remote|local`. Since there is no public server, `remote` needs
+  the address (`--mcp-url` or `REFLOWFY_DOCS_MCP_URL`); without one the default is `local`:
+  - Claude Code `.mcp.json`: `{"reflowfy-docs": {"type": "http", "url": "$MCP_URL/mcp?version=<installed>"}}`,
     or `{"command": "reflowfy", "args": ["mcp"]}` for `local`;
   - OpenCode `opencode.json`: the matching remote or local entry.
   An existing entry is kept unless `--force` (as `AGENTS.md` is). Not named `memory`: Claude
@@ -86,9 +91,10 @@ bundle on disk, found in this order:
 
 ## Rollout
 
-1. Deploy the docs site (blocked on the hosting choice below).
+1. Deploy the docs site to GitHub Pages (`.github/workflows/deploy-pages.yml`; the URL is the
+   github.io project URL until the repository variable `PAGES_DOMAIN` names a custom domain).
 2. Bundle in the docs build; publish `llms.txt`.
-3. Hosted MCP server.
+3. MCP server container, built and pushed to GHCR by the docs CI.
 4. reflowfy: `reflowfy mcp`, the bundle resolution order, `docs update`, init/install writing
    the MCP config, `SKILL.md` only. PR #148 is reworked: its wheel copy becomes the fallback
    bundle and `sync_agent_docs.py` moves to the docs repo.
@@ -96,9 +102,6 @@ bundle on disk, found in this order:
 
 ## Open decisions
 
-- **Hosting.** GitHub Pages serves static files only, so the MCP server needs a function host:
-  Cloudflare Pages + a Worker (recommended: site and `/mcp` on one domain, free tier, edge
-  rate limiting), Vercel or Netlify (site + a function), or a container next to the services.
 - **Search.** A prebuilt JSON index scored in the function (simple, enough for ~50 pages)
   versus a hosted search service (not needed at this size).
 - **Versions kept online.** Every release, or only the last N.

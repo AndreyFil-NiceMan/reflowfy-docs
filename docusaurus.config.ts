@@ -6,10 +6,13 @@ const config: Config = {
   title: 'Reflowfy',
   tagline: 'Horizontally scalable data movement and transformation framework',
   favicon: 'img/favicon.ico',
-  url: 'https://reflowfy.dev',
-  baseUrl: '/',
+  // The deploy workflow sets these: a custom domain (repo variable PAGES_DOMAIN) is served
+  // at its root, otherwise the site lives at <owner>.github.io/reflowfy-docs/.
+  url: process.env.SITE_URL ?? 'https://reflowfy.dev',
+  baseUrl: process.env.BASE_URL ?? '/',
   organizationName: 'AndreyFil-NiceMan',
-  projectName: 'reflowfy',
+  projectName: 'reflowfy-docs',
+  trailingSlash: false,
   onBrokenLinks: 'throw',
   markdown: {
     mermaid: true,

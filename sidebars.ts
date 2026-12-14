@@ -1,6 +1,6 @@
 import type {SidebarsConfig} from '@docusaurus/plugin-content-docs';
 
-const mainSidebar = [
+const mainSidebar: SidebarsConfig[string] = [
   'intro',
   'roadmap',
   {
