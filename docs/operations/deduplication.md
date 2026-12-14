@@ -95,11 +95,12 @@ Rules:
 - **An `api_destination` whose body carries the records.** In the default one-request-per-job mode the body is part of the destination's config, so every hash changes with the batch. Give it `dedup_identity=` (any JSON value naming the real target), or use `per_record=True`:
 
   ```python
-  api_destination(
-      url="https://crm.example.com/bulk",
-      body={"items": [r["data"] for r in records]},
-      dedup_identity="crm-bulk",
-  )
+  def define_destination(self, records, runtime_params):
+      return api_destination(
+          url="https://crm.example.com/bulk",
+          body={"items": [r["data"] for r in records]},
+          dedup_identity="crm-bulk",
+      )
   ```
 
 - **Retries re-send without it.** A retried job (`job_retry` or `/retry-failed`) runs from the start. With dedup off, records it had already written are written again.
