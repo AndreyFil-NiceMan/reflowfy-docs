@@ -129,13 +129,15 @@ By default the source's `split()` decides the jobs. Override `define_jobs` inste
   `runtime_params` only.
 
 ```python
+from typing import List
+
 from typing_extensions import Annotated, Required
 
 from reflowfy import AbstractPipeline, Param, RuntimeParams, chunk, console_destination, job
 
 
 class TenantParams(RuntimeParams, total=False):
-    tenants: Required[list]
+    tenants: Required[List[str]]
     tenant: Annotated[str, Param(internal=True)]   # set per job by job(..., tenant=...)
 
 
@@ -187,8 +189,9 @@ your `pipelines/` directory (the `PIPELINE_MODULE` setting), plus the sibling `s
 `destinations/` and `transformations/` directories, including subfolders.
 
 If `__init__` raises (for example a missing configuration value), the pipeline is **not
-registered**: the error is logged (`Pipeline '<name>' failed to register and will not be
-available`) and every other pipeline keeps working. If a pipeline is missing from Swagger or
+registered**. The error is logged as
+`Pipeline '<name>' failed to register and will not be available`, and every other pipeline keeps
+working. If a pipeline is missing from Swagger or
 `GET /pipelines`, look for that log line.
 
 One instance of each pipeline serves every execution, including executions running at the same

@@ -14,7 +14,7 @@ every hook receives the values typed.
 Subclass `RuntimeParams` with `total=False` and pass it as the pipeline's type argument:
 
 ```python
-from typing import Literal, Optional
+from typing import List, Literal, Optional
 
 from typing_extensions import Annotated, NotRequired, Required
 
@@ -24,7 +24,7 @@ from reflowfy import AbstractPipeline, Param, RuntimeParams, console_destination
 class OrdersParams(RuntimeParams, total=False):
     region: Required[Literal["eu", "us"]]                                    # required, fixed choices
     min_amount: Annotated[NotRequired[int], Param("Smallest order to keep", default=0)]
-    tags: list                                                               # optional list
+    tags: List[str]                                                          # optional list
     day: Optional[str]                                                       # optional string
 
 
@@ -38,7 +38,6 @@ class OrdersPipeline(AbstractPipeline[OrdersParams]):
         return []
 
     def define_destination(self, records, runtime_params: OrdersParams):
-        floor = runtime_params.get("min_amount", 0)     # typed as int
         return console_destination()
 ```
 
@@ -52,7 +51,7 @@ key (`runtime_params["min_amout"]`) or a wrong type.
 | `x: str` (in a `total=False` dict) | optional string |
 | `x: Required[int]` | required integer |
 | `x: Literal["dev", "prod"]` | string restricted to those choices (a dropdown in Swagger, a menu in the CLI) |
-| `x: Optional[float]` or `x: float \| None` | optional number |
+| `x: Optional[float]` | optional number |
 | `x: Annotated[NotRequired[bool], Param("Help text", default=False)]` | optional, with a description and a default |
 | `x: Annotated[str, Param(internal=True)]` | not a parameter: a key your code writes (see below) |
 
@@ -117,7 +116,7 @@ them with `.get()`:
 | Key | Meaning |
 |---|---|
 | `execution_id` | The execution's ID. |
-| `batch_id` | ID of the job's batch. |
+| `batch_id` | An identifier of the job's execution context (informational). |
 | `pipeline_name` | The pipeline's `name`. |
 | `created_at` | When the execution was created (ISO 8601 string). |
 | `batch_number`, `total_batches` | The planning batch this job belongs to, 1-based, and how many there are. |
