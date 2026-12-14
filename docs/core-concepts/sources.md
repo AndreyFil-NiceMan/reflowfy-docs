@@ -180,4 +180,4 @@ For pipelines whose records are sent in the `/run` request rather than read from
 
 ## Health checks
 
-Every source implements `health_check()`, which reports whether the store is reachable (Elasticsearch cluster health green or yellow, `SELECT 1`, `HEAD` on the S3 bucket, `HEAD /` on the API's base URL). An unhealthy result is logged as `health_check_failed` with the error type. `id_based_api_source(health_check_enabled=False)` turns its check off.
+Every source implements `health_check()`, which reports whether the store is reachable (Elasticsearch cluster health green or yellow, `SELECT 1`, `HEAD` on the S3 bucket, `HEAD /` on the API's base URL). A check that fails with an error logs `health_check_failed` with the error type and returns `False`. A run does not call source health checks before it starts (destination health checks, by contrast, run before every send); call `health_check()` yourself, for example in a test or a readiness script. `id_based_api_source(health_check_enabled=False)` turns its check off.

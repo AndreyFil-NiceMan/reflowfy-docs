@@ -53,7 +53,7 @@ There is no default value on purpose: a default would not travel with the name, 
 `secret()` works anywhere a source takes a string, including inside a tuple or dict:
 
 ```python
-elastic_source(url="https://es:9200", index="logs-*", base_query={...},
+elastic_source(url="https://es:9200", index="logs-*", base_query={"query": {"match_all": {}}},
                auth=("reader", secret("ELASTIC_PASSWORD")))
 id_based_api_source(base_url="https://api.example.com", endpoint_template="/users/{id}",
                     auth_type="bearer", auth_token=secret("USERS_API_TOKEN"))
@@ -91,7 +91,7 @@ Beyond those, any key whose name looks like a credential, at any depth, is treat
 
 ## Redaction in API responses
 
-Every manager route that returns a job, execution, schedule or DLQ row (`/executions/...`, `/executions/{id}/jobs`, `/schedules`, `/dlq/...`) hides credentials in its `job_payload` and `runtime_params`:
+Every manager route that returns a job, execution, schedule or DLQ row (such as `/executions/{id}/jobs`, `/schedules` and `/dlq`) hides credentials in its `job_payload` and `runtime_params`:
 
 - the source's declared credential fields, and any credential-named key at any depth, become `"***"`;
 - a URL's password becomes `***` (`postgresql://app:***@db:5432/orders`);
@@ -155,11 +155,12 @@ auth:
   existingSecretKey: token  # key of the token in that Secret
 ```
 
+For example, create the Secret yourself and point the chart at it (`--set auth.existingSecret=reflowfy-api-token` on your `helm upgrade`, or the same in a values file):
+
 ```bash
 kubectl create secret generic reflowfy-api-token --from-literal=token="$(openssl rand -hex 32)"
-helm upgrade --install reflowfy ./reflowfy --set auth.existingSecret=reflowfy-api-token
 ```
 
-With neither value set, both services run without authentication. See [Kubernetes](../deployment/kubernetes.md).
+`reflowfy deploy` has no option for the token; set these values in the Helm release yourself. With neither value set, both services run without authentication. See [Kubernetes](../deployment/kubernetes.md).
 
 The chart has no setting for your pipelines' own variables (those read by `secret()`). Add them to the `<release>-reflow-manager` and `<release>-worker` deployments yourself, for example from a Kubernetes Secret.
