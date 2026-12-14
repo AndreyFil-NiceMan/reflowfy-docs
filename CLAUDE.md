@@ -41,7 +41,7 @@ The site is deployed as **one image to OpenShift** (`Dockerfile`, `deploy/opensh
 README), not to a static host. `agent/` is a small Python project (uv, Python 3.11+):
 
 - `reflowfy_docs/bundle.py` — after the site build, writes `build/agent/<version>/`
-  (`manifest.json`, `pages/<id>.md`, `search.json`, `bundle.tar.gz`), `agent/latest/`,
+  (`manifest.json`, `pages/<id>.md`, `search.json`), `agent/latest/`,
   `llms.txt` and `llms-full.txt`. Standard library only. It reads `sidebars.ts`, so every page
   must be in the sidebar (or `EXCLUDED`) or the bundle fails. The first prose sentence is a
   page's description unless its front matter has `description:` (quote it if it has `: `).
@@ -49,6 +49,16 @@ README), not to a static host. `agent/` is a small Python project (uv, Python 3.
 - `reflowfy_docs/server.py` — one Starlette app: MCP at `/mcp` (`list_pages`, `get_page`,
   `search_docs`; MCP Python SDK 2.x, where FastMCP is `MCPServer`), `/healthz`, and the built
   site for every other path.
+
+This MCP server is the **only** way coding agents read the docs: the reflowfy package holds no
+copy of the pages (its `reflowfy docs` / `reflowfy mcp` / bundled pages were removed), and
+`reflowfy skill install --docs-url <this server>` points a project's agents at `/mcp`. So the
+checks reflowfy used to run on its own copy run here, against the installed reflowfy
+(dependency group `reflowfy`, PyPI): `agent/tests/test_pages_against_reflowfy.py` parses every
+Python block, checks each `from reflowfy import X`, runs the blocks starting
+`# example: runs as-is`, resolves links between pages, and checks that the skill's routing table
+names only bundled pages (`REFLOWFY_SKILL=<path to SKILL.md>` checks an unreleased one). Run
+`uv run --group reflowfy pytest -q`; CI does.
 
 ```bash
 SITE_URL=http://localhost:8080 npm run build

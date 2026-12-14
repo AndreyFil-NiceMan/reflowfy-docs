@@ -35,7 +35,7 @@ jobs:
         run: uv run python -m reflowfy_docs.bundle --docs-root .. --out ../build --site https://docs.example.com --commit "$GITHUB_SHA"
       - name: Server tests
         working-directory: agent
-        run: uv run pytest -q
+        run: uv run --group reflowfy pytest -q
 
   image:
     runs-on: ubuntu-latest

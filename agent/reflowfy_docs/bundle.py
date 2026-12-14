@@ -14,8 +14,6 @@ Writes, under ``<out>``:
   to pages not bundled turned into URLs. Links between pages stay relative (the layout is
   the site's);
 - ``agent/<version>/search.json`` — the pages cut at their ``##``/``###`` headings, for search;
-- ``agent/<version>/bundle.tar.gz`` — ``manifest.json``, ``search.json`` + ``pages/``, byte-for-byte
-  reproducible, for a CLI that keeps a copy (``reflowfy docs update``);
 - ``agent/latest/`` — the same files, unless ``--version latest``; ``agent/versions.json``;
 - ``llms.txt`` (an index, llmstxt.org) and ``llms-full.txt`` (every page) at the root.
 
@@ -23,16 +21,13 @@ Standard library only: the image build runs it before any dependency is installe
 """
 
 import argparse
-import gzip
 import hashlib
-import io
 import json
 import posixpath
 import re
 import shutil
 import subprocess
 import sys
-import tarfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
@@ -292,28 +287,11 @@ def render(pages: List[Page], *, site: str, version: str, commit: str) -> Dict[s
     files: Dict[str, bytes] = {f"pages/{p.id}.md": p.text.encode("utf-8") for p in pages}
     files["manifest.json"] = _json(manifest)
     files["search.json"] = _json([chunk for p in pages for chunk in sections(p)])
-    files["bundle.tar.gz"] = _tarball(files)
     return files
 
 
 def _json(data: object) -> bytes:
     return (json.dumps(data, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
-
-
-def _tarball(files: Dict[str, bytes]) -> bytes:
-    """``files`` as a .tar.gz that is the same bytes for the same files (no times, no owner)."""
-    raw = io.BytesIO()
-    with tarfile.open(fileobj=raw, mode="w", format=tarfile.PAX_FORMAT) as tar:
-        for name in sorted(files):
-            info = tarfile.TarInfo(name)
-            info.size = len(files[name])
-            info.mode = 0o644
-            info.mtime = 0
-            tar.addfile(info, io.BytesIO(files[name]))
-    out = io.BytesIO()
-    with gzip.GzipFile(fileobj=out, mode="wb", mtime=0) as gz:
-        gz.write(raw.getvalue())
-    return out.getvalue()
 
 
 def llms_txt(pages: List[Page], site: str, version: str) -> str:

@@ -11,7 +11,7 @@ tests, Dockerfiles, a Compose stack, a `.env`, and context for coding agents.
 
 ```bash
 reflowfy init [PATH] [--name NAME] [--lock/--no-lock] [--agent claude|opencode|both|none]
-              [--docs remote|local|none] [--docs-url URL]
+              [--docs-url URL]
 ```
 
 ## Arguments and options
@@ -21,9 +21,8 @@ reflowfy init [PATH] [--name NAME] [--lock/--no-lock] [--agent claude|opencode|b
 | `PATH` | `.` | Directory to initialize (created if missing). |
 | `--name NAME` | `my_pipeline` | Name of the sample pipeline (`src/pipelines/NAME.py`, `tests/test_NAME.py`). Must be a Python identifier and not a keyword. |
 | `--lock` / `--no-lock` | `--lock` | Run `uv lock` to create `uv.lock`. If uv is not installed, or locking fails, init warns and goes on; run `uv lock` yourself later. |
-| `--agent` | `both` | Write the coding-agent context for `claude`, `opencode` or `both`; `none` skips it. See [`reflowfy docs`](./docs.md). |
-| `--docs` | `remote` when the docs server is known, else `local` | How the agents read these pages: `remote` (the docs server's MCP endpoint), `local` (`reflowfy mcp`, offline) or `none`. |
-| `--docs-url` | `$REFLOWFY_DOCS_URL` | The docs server's address, for `--docs remote`. |
+| `--agent` | `both` | Write the coding-agent context for `claude`, `opencode` or `both`; `none` skips it. See [`reflowfy skill install`](./skill.md). |
+| `--docs-url` | `$REFLOWFY_DOCS_URL` | The reflowfy-docs server's address; the agents read these pages from its `/mcp`. Without one, no MCP entry is written and init says so. |
 
 ## Examples
 

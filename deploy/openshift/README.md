@@ -8,7 +8,7 @@ index, `llms.txt`) and an MCP server for coding agents. One process serves it on
 | `/` | the docs site |
 | `/mcp` | MCP server (streamable HTTP): `list_pages`, `get_page`, `search_docs` |
 | `/llms.txt`, `/llms-full.txt` | the page index / every page in one file |
-| `/agent/<version>/…` | `manifest.json`, `pages/<id>.md`, `search.json`, `bundle.tar.gz` |
+| `/agent/<version>/…` | `manifest.json`, `pages/<id>.md`, `search.json` |
 | `/healthz` | probes |
 
 ## Deploy

@@ -201,6 +201,7 @@ Compose file. `reflowfy init` fills a random `POSTGRES_PASSWORD` per project. Se
 ## Agent context
 
 `AGENTS.md`, `CLAUDE.md` and the skill folder teach coding agents (Claude Code, OpenCode) how to
-work in a Reflowfy project. Choose the target with `reflowfy init --agent`, skip it with
+work in a Reflowfy project; `.mcp.json` / `opencode.json` point them at the reflowfy-docs server
+they read these pages from. Choose the target with `reflowfy init --agent`, skip it with
 `--agent none`, and refresh the skill after an upgrade with `reflowfy skill install`. See
-[`reflowfy docs` and the agent skill](../cli/docs.md).
+[`reflowfy skill install` and the docs server](../cli/skill.md).

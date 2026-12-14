@@ -1,6 +1,4 @@
-import io
 import json
-import tarfile
 from pathlib import Path
 
 import pytest
@@ -58,16 +56,6 @@ def test_latest_is_written_beside_the_version(site: Path) -> None:
         "versions": ["1.2.3", "latest"],
     }
     assert manifest(site)["version"] == "latest"
-
-
-def test_the_tarball_is_reproducible_and_holds_the_pages(site: Path, docs_root: Path, tmp_path: Path) -> None:
-    first = (site / "agent/latest/bundle.tar.gz").read_bytes()
-    with tarfile.open(fileobj=io.BytesIO(first)) as tar:
-        names = tar.getnames()
-    assert {"manifest.json", "search.json", "pages/operations/retries.md"} <= set(names)
-    again = tmp_path / "again"
-    bundle.main(["--docs-root", str(docs_root), "--out", str(again), "--site", SITE, "--version", "1.2.3"])
-    assert (again / "agent/latest/bundle.tar.gz").read_bytes() == first
 
 
 def test_search_sections_skip_code_and_keep_anchors(site: Path) -> None:
