@@ -23,7 +23,7 @@ Without `define_source`, each job's records are its share of the pushed records,
 pushed. Nothing is fetched: the records go straight to the transformations.
 
 ```python
-# pipelines/enrich_orders.py
+# src/pipelines/enrich_orders.py
 from reflowfy import PushPipeline, Records, RuntimeParams, kafka_destination, transformation
 
 
@@ -63,7 +63,7 @@ with. `define_source` is called **once per job**, with that job's share in
 `runtime_params["pushed_records"]`, and returns a source (or a list of records, used as they are):
 
 ```python
-# pipelines/user_sync.py
+# src/pipelines/user_sync.py
 from reflowfy import PushPipeline, RuntimeParams, console_destination, id_based_api_source
 
 

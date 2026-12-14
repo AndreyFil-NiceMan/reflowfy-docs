@@ -14,7 +14,7 @@ Subclass `AbstractPipeline`, give it a `name`, and implement `define_source` (or
 it as the type argument:
 
 ```python
-# pipelines/user_sync.py
+# src/pipelines/user_sync.py
 from typing import Literal
 
 from typing_extensions import Annotated, NotRequired, Required
