@@ -1,0 +1,8 @@
+.git
+node_modules
+build
+.docusaurus
+.cache-loader
+agent/.venv
+**/__pycache__
+**/.pytest_cache

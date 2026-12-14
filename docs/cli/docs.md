@@ -110,3 +110,23 @@ per-execution state on the pipeline instance, credentials through `secret("ENV")
 with `reflowfy.testing.run_pipeline` for every pipeline. The skill's workflow is: scaffold with
 `reflowfy new`, write the hooks, check with `reflowfy test`, add an offline test, and run the
 full stack only when asked.
+
+## From the docs server (MCP)
+
+These docs can also run as a server in your own cluster (one image: the site plus an MCP
+server; see `deploy/openshift` in the docs repository). An agent connected to it reads the
+current pages without a new `reflowfy` release, with three tools: `list_pages`, `get_page`
+(by id, last part or topic name, as `reflowfy docs` takes them) and `search_docs`. Point the
+agent at its `/mcp` address:
+
+```json title=".mcp.json (Claude Code)"
+{"mcpServers": {"reflowfy-docs": {"type": "http", "url": "https://<docs host>/mcp"}}}
+```
+
+```json title="opencode.json (OpenCode)"
+{"mcp": {"reflowfy-docs": {"type": "remote", "url": "https://<docs host>/mcp"}}}
+```
+
+The same server publishes `/llms.txt` (an index of the pages) and `/llms-full.txt` (every page
+in one file) for agents that only fetch URLs. The pages `reflowfy docs` prints stay the
+offline copy.

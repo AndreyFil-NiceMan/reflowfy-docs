@@ -15,7 +15,7 @@ The project uses Docusaurus 3.10 (React 19). `package.json` declares `yarn`, but
 - `yarn clear` — clear the `.docusaurus` cache (run this if dev server behaves stalely after structural changes)
 - `yarn write-translations` — regenerate i18n translation JSON
 
-There is no test suite. **`yarn build` is the de facto CI gate** because `onBrokenLinks: 'throw'` (`docusaurus.config.ts`) makes the build fail on any broken internal link. Always run `yarn build` after adding/renaming/moving docs or changing links.
+The only test suite is the docs server's (`agent/`, below). **`yarn build` is the main gate** because `onBrokenLinks: 'throw'` (`docusaurus.config.ts`) makes the build fail on any broken internal link. Always run `yarn build` after adding/renaming/moving docs or changing links.
 
 ## Architecture & conventions
 
@@ -34,3 +34,30 @@ There is no test suite. **`yarn build` is the de facto CI gate** because `onBrok
 ## Content structure
 
 Docs are grouped under `docs/` into: `getting-started/`, `core-concepts/` (incl. `pipelines/`), `sources/`, `destinations/`, `operations/` (running pipelines), `testing/`, `cli/`, and `deployment/`. Each describes a piece of the Reflowfy framework, so accuracy of code samples and CLI flags should track the upstream `reflowfy` repo.
+
+## The image: site + agent bundle + MCP server
+
+The site is deployed as **one image to OpenShift** (`Dockerfile`, `deploy/openshift/` with its
+README), not to a static host. `agent/` is a small Python project (uv, Python 3.11+):
+
+- `reflowfy_docs/bundle.py` — after the site build, writes `build/agent/<version>/`
+  (`manifest.json`, `pages/<id>.md`, `search.json`, `bundle.tar.gz`), `agent/latest/`,
+  `llms.txt` and `llms-full.txt`. Standard library only. It reads `sidebars.ts`, so every page
+  must be in the sidebar (or `EXCLUDED`) or the bundle fails. The first prose sentence is a
+  page's description unless its front matter has `description:` (quote it if it has `: `).
+- `reflowfy_docs/library.py` — loading a bundle, resolving page names, BM25 search.
+- `reflowfy_docs/server.py` — one Starlette app: MCP at `/mcp` (`list_pages`, `get_page`,
+  `search_docs`; MCP Python SDK 2.x, where FastMCP is `MCPServer`), `/healthz`, and the built
+  site for every other path.
+
+```bash
+SITE_URL=http://localhost:8080 npm run build
+cd agent
+uv run python -m reflowfy_docs.bundle --docs-root .. --out ../build --site http://localhost:8080
+DOCS_SITE_ROOT=../build uv run python -m reflowfy_docs.server     # http://localhost:8080
+uv run pytest -q
+```
+
+`SITE_URL`/`BASE_URL` (env) set the site's `url`/`baseUrl` at build time; the image takes
+`SITE_URL` as a build arg (the Route's host). CI (`.github/workflows/ci.yml`) builds the site,
+typechecks, bundles, runs `agent/tests`, and builds and smoke-tests the image.

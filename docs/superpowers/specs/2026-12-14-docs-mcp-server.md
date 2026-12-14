@@ -1,6 +1,7 @@
 # Reflowfy docs over MCP
 
-Date: 2026-12-14. Status: proposed.
+Date: 2026-12-14. Status: steps 1–3 built (reflowfy-docs `agent/`, `Dockerfile`,
+`deploy/openshift/`); steps 4–5 proposed.
 
 ## Problem
 
@@ -17,43 +18,49 @@ no framework release. Air-gapped users keep working offline with the same tools.
 
 ## Design
 
-### 1. The docs build produces a bundle (reflowfy-docs)
+### 1. The bundle (reflowfy-docs `agent/reflowfy_docs/bundle.py`)
 
-`yarn build` runs a post-build step (`scripts/build_agent_bundle.*`, moved here from reflowfy's
-`sync_agent_docs.py`) that writes, next to the site:
+Run after the site build, it writes into the built site (moved here from reflowfy's
+`sync_agent_docs.py`; standard library only):
 
 ```
-build/agent/<version>/manifest.json     docs commit, reflowfy version range, pages: id,
-                                         title, section, url, sha256
+build/agent/<version>/manifest.json     source, commit, site, version, aliases, pages: id,
+                                         title, section, url, path, description, sha256
 build/agent/<version>/pages/<id>.md      each page as Markdown: front matter stripped,
                                          "> Online: <url>" under the H1, links to pages
                                          not bundled turned into URLs
-build/agent/<version>/search.json        a small full-text index (headings + paragraphs)
-build/agent/<version>/bundle.tar.gz      all of the above, for offline use
+build/agent/<version>/search.json        the pages cut at ##/### headings, with anchors
+build/agent/<version>/bundle.tar.gz      manifest + pages, byte-for-byte reproducible
+build/agent/latest/…, versions.json      latest = the version built
 build/llms.txt, build/llms-full.txt      for agents that only fetch URLs
 ```
 
-`<version>` is `latest` for `main`, and a reflowfy version for each docs tag `v1.1.14`
-(built from the tag, kept on later deploys). The manifest's `reflowfy` field states the
-framework versions the pages describe.
+A page's `description` is its front matter `description`, else its first prose sentence.
 
-### 2. The MCP server as a container (reflowfy-docs)
+### 2. One image on OpenShift (reflowfy-docs `Dockerfile`, `deploy/openshift/`)
 
-Decided 2026-12-14: the site is on **GitHub Pages** (static only, no account beyond GitHub), so
-the MCP server is **a container image you run yourselves** (e.g. next to the Reflowfy services,
-or on any host agents can reach), published to GHCR by the docs repo's CI. It is stateless,
-speaks streamable HTTP on `/mcp`, and reads only the bundle files above, baked into the image
-at build time (`latest` plus the release versions); no database, no secrets. `MCP_URL` in the
-examples below is wherever you run it.
+Decided 2026-12-14: no public hosting. **One image** holds the site, the bundle and the MCP
+server, and one process (`agent/reflowfy_docs/server.py`, Starlette + the MCP Python SDK 2.x)
+serves them on 8080: the site at `/`, MCP (streamable HTTP, stateless, JSON answers) at
+`/mcp`, `/healthz`. It runs as any UID with GID 0 and a read-only root. The cluster builds it
+from the repository (BuildConfig, Docker strategy, `SITE_URL` = the Route's host as a build
+arg) into an ImageStream that the Deployment follows; two replicas behind a TLS edge Route.
+No database, no secrets. GitHub Actions only checks: site build, typecheck, bundle, server
+tests, image build and a smoke test as a random UID. `MCP_URL` below is the Route.
+
+The image serves the version it was built with (`DOCS_VERSION`) and `latest`; older releases
+are not kept (a later step could add bundles of past tags at build time).
 
 | Tool | Input | Output |
 |---|---|---|
-| `list_pages` | `section?`, `version?` | ids, titles, sections |
-| `get_page` | `id` (id, unique last part, or an old topic alias), `version?` | the page's Markdown and URL |
-| `search_docs` | `query`, `version?`, `limit?` (5) | matching pages with the passage and its heading |
+| `list_pages` | `section?` (part of the name), `version?` | version, versions, pages: id, title, section, url, description |
+| `get_page` | `id` (id, unique last part, or an old topic alias), `version?` | the page's Markdown |
+| `search_docs` | `query`, `version?`, `limit?` (5, max 20) | sections: id, heading, url, excerpt, score |
 
-Pages are also resources: `reflowfy://docs/<version>/<id>`. Unknown ids answer with the
-closest ids, as `reflowfy docs` does. Read-only, no auth, rate-limited at the edge.
+Search is BM25 over the sections in memory (light stemming, stopwords; page id, title and
+heading weighed above the text): ~400 sections, no search service. Unknown ids answer with
+the closest ones; an ambiguous last part names the pages. MCP resources were left out: the
+tools cover it and page ids contain `/`. `MCP_ALLOWED_HOSTS` turns on the SDK's Host check.
 
 ### 3. A local MCP server with the same tools (reflowfy)
 
@@ -83,18 +90,18 @@ bundle on disk, found in this order:
 
 ### 5. Testing
 
-- reflowfy-docs CI: build, bundle, then run every `# example: runs as-is` block against the
-  reflowfy version the manifest names (the test moves out of reflowfy's unit suite), and
-  call each MCP tool against the built bundle.
+- reflowfy-docs CI (done): build, bundle, `agent/tests` (bundle, library, each MCP tool over
+  HTTP, static serving), image build and smoke test. Still to move here: running every
+  `# example: runs as-is` block against the reflowfy version the pages describe (today in
+  reflowfy's unit suite).
 - reflowfy: `reflowfy mcp` and `reflowfy docs` against a fixture bundle; init/install write
   the config; the wheel's fallback bundle matches its manifest.
 
 ## Rollout
 
-1. Deploy the docs site to GitHub Pages (`.github/workflows/deploy-pages.yml`; the URL is the
-   github.io project URL until the repository variable `PAGES_DOMAIN` names a custom domain).
-2. Bundle in the docs build; publish `llms.txt`.
-3. MCP server container, built and pushed to GHCR by the docs CI.
+1. ~~Site deploy~~: one image on OpenShift (`deploy/openshift/`). Done.
+2. ~~Bundle and `llms.txt`~~. Done.
+3. ~~MCP server~~, in the same image. Done.
 4. reflowfy: `reflowfy mcp`, the bundle resolution order, `docs update`, init/install writing
    the MCP config, `SKILL.md` only. PR #148 is reworked: its wheel copy becomes the fallback
    bundle and `sync_agent_docs.py` moves to the docs repo.
@@ -102,6 +109,7 @@ bundle on disk, found in this order:
 
 ## Open decisions
 
-- **Search.** A prebuilt JSON index scored in the function (simple, enough for ~50 pages)
-  versus a hosted search service (not needed at this size).
-- **Versions kept online.** Every release, or only the last N.
+- **Versions kept online.** Today the image serves the version it was built with. Keeping
+  past releases means fetching their bundles (from earlier images or tags) at build time.
+- **Where reflowfy finds the server.** `REFLOWFY_DOCS_MCP_URL` / `--mcp-url` (step 4), since
+  the address is each installation's Route.

@@ -1,4 +1,5 @@
 ---
+description: "Install the reflowfy package and CLI with pip or uv, and what a project made by reflowfy init already has."
 sidebar_position: 1
 ---
 

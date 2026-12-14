@@ -1,4 +1,5 @@
 ---
+description: "Keep credentials out of job messages and API answers with secret(), redaction, and the REFLOWFY_API_TOKEN bearer token."
 sidebar_position: 9
 ---
 

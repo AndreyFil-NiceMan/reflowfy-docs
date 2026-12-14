@@ -1,0 +1,19 @@
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: reflowfy-docs
+  annotations:
+    # MCP answers are small and quick; this only bounds a stuck request.
+    haproxy.router.openshift.io/timeout: 60s
+spec:
+  # The host the site is served at; keep it equal to SITE_URL in buildconfig.yaml.
+  # Remove the line to let OpenShift pick <name>-<project>.<apps domain>.
+  host: reflowfy-docs.apps.example.com
+  to:
+    kind: Service
+    name: reflowfy-docs
+  port:
+    targetPort: http
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect

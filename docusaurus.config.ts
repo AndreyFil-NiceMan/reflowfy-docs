@@ -6,8 +6,7 @@ const config: Config = {
   title: 'Reflowfy',
   tagline: 'Horizontally scalable data movement and transformation framework',
   favicon: 'img/favicon.ico',
-  // The deploy workflow sets these: a custom domain (repo variable PAGES_DOMAIN) is served
-  // at its root, otherwise the site lives at <owner>.github.io/reflowfy-docs/.
+  // The image build sets SITE_URL to the address the site is served at (the OpenShift Route).
   url: process.env.SITE_URL ?? 'https://reflowfy.dev',
   baseUrl: process.env.BASE_URL ?? '/',
   organizationName: 'AndreyFil-NiceMan',
@@ -36,7 +35,7 @@ const config: Config = {
       {
         docs: {
           sidebarPath: './sidebars.ts',
-          editUrl: 'https://github.com/AndreyFil-NiceMan/reflowfy/tree/dev/',
+          editUrl: 'https://github.com/AndreyFil-NiceMan/reflowfy-docs/tree/main/',
           routeBasePath: '/',
           exclude: ['**/superpowers/**'],
         },
