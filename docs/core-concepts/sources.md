@@ -178,6 +178,33 @@ assert len(result.sent) == 12
 
 `define_jobs` runs on the manager, so keep it cheap, and `yield` rather than build a list when there are many jobs. Records returned here travel inside the job message: keep a job under about 1 MB, and return a source that re-fetches for anything bigger. They are also used as they are, not wrapped: write `{"data": ...}` yourself if your steps read `record["data"]`, as above.
 
+The pieces, in one place:
+
+| Name | Signature | What it gives |
+| --- | --- | --- |
+| `define_jobs` | `def define_jobs(self, runtime_params) -> BaseSource \| Iterable[...]` | The job plan: one job per element (a list of records, a source, or a `job(...)`). Returning a single source means "use its `split()`". |
+| `chunk` | `chunk(records: list, size: int = 1) -> list[list]` | `records` cut into lists of at most `size`; the last holds the remainder. |
+| `job` | `job(records, **params)` | One job whose `runtime_params` also hold `params`. |
+| `source.fetch` | `source.fetch(runtime_params, limit=None) -> list` | Every record of a built-in source, already wrapped as `{"data": row}`. |
+
+**Jobs of an exact size from a query.** `sql_source`'s own split counts ids, not rows. To cut a run into jobs of exactly N rows, read the rows on the manager and `chunk` them: fine for thousands of rows, since they then travel inside the job messages.
+
+```python
+from reflowfy import AbstractPipeline, RuntimeParams, chunk, secret, sql_source
+
+
+class DailyOrders(AbstractPipeline[RuntimeParams]):
+    name = "daily_orders_doc"
+
+    def define_jobs(self, runtime_params: RuntimeParams):
+        orders = sql_source(
+            connection_url=secret("ORDERS_DB_URL"),
+            query="SELECT * FROM orders WHERE created_day = {{ day }} ORDER BY id",
+        )
+        # Rows come back as {"data": row}; 10 per job, the last one the remainder.
+        return chunk(orders.fetch(runtime_params), size=10)
+```
+
 ## Mock source
 
 `mock_source(data, batch_size=10)` serves an in-memory list, split into jobs of `batch_size` records. Each item is wrapped as `{"data": item}`. Use it for demos and tests:

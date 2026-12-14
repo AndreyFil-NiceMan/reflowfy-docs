@@ -1,0 +1,72 @@
+name: GitHub Pages
+
+# The site (and its static agent files: llms.txt, /agent/) on GitHub Pages, from main.
+# The MCP server is not here: Pages serves files only. Agents use the OpenShift image
+# (deploy/openshift), whose /mcp this site cannot provide. Checks run in ci.yml.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      # Repository variables (Settings → Secrets and variables → Actions → Variables):
+      # PAGES_DOMAIN (e.g. docs.example.com) once its DNS points at GitHub Pages; until then
+      # the site is at https://<owner>.github.io/<repo>/. DOCS_VERSION: the Reflowfy release.
+      # DOCS_MCP_URL: the OpenShift server's /mcp, named in llms.txt (unset: llms.txt names none).
+      PAGES_DOMAIN: ${{ vars.PAGES_DOMAIN }}
+      DOCS_MCP_URL: ${{ vars.DOCS_MCP_URL }}
+      DOCS_VERSION: ${{ vars.DOCS_VERSION || 'latest' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - uses: astral-sh/setup-uv@v6
+      - name: Site URL
+        run: |
+          if [ -n "$PAGES_DOMAIN" ]; then
+            echo "SITE_URL=https://$PAGES_DOMAIN" >> "$GITHUB_ENV"
+            echo "BASE_URL=/" >> "$GITHUB_ENV"
+          else
+            echo "SITE_URL=https://${GITHUB_REPOSITORY_OWNER,,}.github.io" >> "$GITHUB_ENV"
+            echo "BASE_URL=/${GITHUB_REPOSITORY#*/}/" >> "$GITHUB_ENV"
+          fi
+      - run: npm ci
+      - run: npm run build
+      - name: Agent files (llms.txt, /agent/)
+        working-directory: agent
+        run: >-
+          uv run python -m reflowfy_docs.bundle --docs-root .. --out ../build
+          --site "${SITE_URL}${BASE_URL%/}" --version "$DOCS_VERSION" --commit "$GITHUB_SHA"
+          --mcp-url "$DOCS_MCP_URL"
+      - name: Custom domain
+        if: env.PAGES_DOMAIN != ''
+        run: echo "$PAGES_DOMAIN" > build/CNAME
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

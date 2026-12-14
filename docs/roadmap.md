@@ -28,7 +28,7 @@ Available today and documented across this site.
 - **Observability** — structured logs (optionally shipped to Elasticsearch), Prometheus metrics and per-job stats, see [Observability](operations/observability.md).
 - **Testing** — [`reflowfy.testing`](testing/testing-pipelines.md), recorded HTTP cassettes, fixtures and a pytest plugin; `reflowfy test` previews a pipeline locally.
 - **Secrets and auth** — [`secret("ENV")`](core-concepts/secrets-and-auth.md) keeps credentials out of the database; an optional bearer token protects the API.
-- **Agent docs** — `reflowfy docs` and `reflowfy skill install` give coding agents the framework's reference offline.
+- **Agent docs** — `reflowfy skill install` points coding agents at this site's MCP server (the docs image), so they always read the current reference.
 
 ## 🛠️ Next — in progress
 

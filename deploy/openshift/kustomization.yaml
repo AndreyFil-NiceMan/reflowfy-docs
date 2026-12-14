@@ -1,0 +1,19 @@
+# The Reflowfy docs on OpenShift: built in the cluster from this repository, served by one
+# Deployment behind a TLS Route. See README.md in this folder.
+#
+#   oc new-project reflowfy-docs
+#   oc apply -k deploy/openshift
+#   oc start-build reflowfy-docs --follow
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+labels:
+  - pairs:
+      app.kubernetes.io/name: reflowfy-docs
+      app.kubernetes.io/part-of: reflowfy
+    includeSelectors: false
+resources:
+  - imagestream.yaml
+  - buildconfig.yaml
+  - deployment.yaml
+  - service.yaml
+  - route.yaml

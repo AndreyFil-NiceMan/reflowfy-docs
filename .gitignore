@@ -18,3 +18,9 @@
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+# The docs server (agent/)
+agent/.venv
+__pycache__/
+.pytest_cache/
+*.egg-info/

@@ -6,10 +6,12 @@ const config: Config = {
   title: 'Reflowfy',
   tagline: 'Horizontally scalable data movement and transformation framework',
   favicon: 'img/favicon.ico',
-  url: 'https://reflowfy.dev',
-  baseUrl: '/',
+  // The image build sets SITE_URL to the address the site is served at (the OpenShift Route).
+  url: process.env.SITE_URL ?? 'https://reflowfy.dev',
+  baseUrl: process.env.BASE_URL ?? '/',
   organizationName: 'AndreyFil-NiceMan',
-  projectName: 'reflowfy',
+  projectName: 'reflowfy-docs',
+  trailingSlash: false,
   onBrokenLinks: 'throw',
   markdown: {
     mermaid: true,
@@ -33,7 +35,7 @@ const config: Config = {
       {
         docs: {
           sidebarPath: './sidebars.ts',
-          editUrl: 'https://github.com/AndreyFil-NiceMan/reflowfy/tree/dev/',
+          editUrl: 'https://github.com/AndreyFil-NiceMan/reflowfy-docs/tree/main/',
           routeBasePath: '/',
           exclude: ['**/superpowers/**'],
         },
