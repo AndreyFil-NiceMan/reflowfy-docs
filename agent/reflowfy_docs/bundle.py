@@ -294,8 +294,11 @@ def _json(data: object) -> bytes:
     return (json.dumps(data, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
 
 
-def llms_txt(pages: List[Page], site: str, version: str) -> str:
-    """The llmstxt.org index: one line per page, linking its Markdown."""
+def llms_txt(pages: List[Page], site: str, version: str, mcp_url: Optional[str] = None) -> str:
+    """The llmstxt.org index: one line per page, linking its Markdown. ``mcp_url`` is the
+    MCP server's address (default ``<site>/mcp``); empty when there is none (GitHub Pages
+    serves files only), and the index then names none."""
+    mcp = f"{site}/mcp" if mcp_url is None else mcp_url.strip()
     lines = [
         "# Reflowfy",
         "",
@@ -303,7 +306,7 @@ def llms_txt(pages: List[Page], site: str, version: str) -> str:
         "> from sources, apply transformations and write to destinations, sharded into jobs.",
         "",
         f"Markdown of every page: {site}/agent/{version}/pages/<id>.md. "
-        f"All pages in one file: {site}/llms-full.txt. MCP server: {site}/mcp.",
+        f"All pages in one file: {site}/llms-full.txt." + (f" MCP server: {mcp}." if mcp else ""),
     ]
     current = None
     for p in pages:
@@ -337,6 +340,11 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--site", required=True, help="the address the site is served at")
     parser.add_argument("--version", default=LATEST, help="the Reflowfy release, e.g. 1.1.14")
     parser.add_argument("--commit", default="", help="the docs commit (default: git rev-parse)")
+    parser.add_argument(
+        "--mcp-url",
+        default=None,
+        help="the MCP server named in llms.txt (default: <site>/mcp; empty: none)",
+    )
     args = parser.parse_args(argv)
 
     site = args.site.rstrip("/")
@@ -348,7 +356,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     (args.out / "agent" / "versions.json").write_bytes(
         _json({"latest": args.version, "versions": versions})
     )
-    (args.out / "llms.txt").write_text(llms_txt(pages, site, LATEST), encoding="utf-8")
+    (args.out / "llms.txt").write_text(llms_txt(pages, site, LATEST, args.mcp_url), encoding="utf-8")
     (args.out / "llms-full.txt").write_text(llms_full_txt(pages), encoding="utf-8")
     print(f"bundled {len(pages)} pages as {', '.join(versions)} into {args.out / 'agent'}")
     return 0

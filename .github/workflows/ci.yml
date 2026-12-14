@@ -1,6 +1,7 @@
 name: CI
 
-# Checks only: the site is deployed as an image to OpenShift (deploy/openshift), built there.
+# Checks only. The site is deployed by pages.yml (GitHub Pages) and as an image to OpenShift
+# (deploy/openshift, built there; it also serves the MCP server).
 on:
   push:
     branches: [main]

@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+from typing import Optional
 
 import pytest
 
@@ -74,6 +75,20 @@ def test_llms_txt_lists_every_page_and_llms_full_holds_them(site: Path) -> None:
     assert f"- [Retries]({SITE}/agent/latest/pages/operations/retries.md): Retry: at three levels." in index
     full = (site / "llms-full.txt").read_text()
     assert full.count("> Online: ") == 6
+    assert f"MCP server: {SITE}/mcp." in index
+
+
+@pytest.mark.parametrize("mcp_url,line", [("", None), ("https://mcp.example.com/mcp", "https://mcp.example.com/mcp")])
+def test_llms_txt_names_another_mcp_server_or_none(
+    tmp_path: Path, docs_root: Path, mcp_url: str, line: Optional[str]
+) -> None:
+    # GitHub Pages serves files only: its llms.txt must not send agents to <site>/mcp.
+    out = tmp_path / "pages"
+    out.mkdir()
+    bundle.main(["--docs-root", str(docs_root), "--out", str(out), "--site", SITE, "--mcp-url", mcp_url])
+    index = (out / "llms.txt").read_text()
+    assert f"{SITE}/mcp" not in index
+    assert (f"MCP server: {line}." in index) if line else ("MCP server" not in index)
 
 
 def test_a_page_missing_from_the_sidebar_fails(docs_root: Path) -> None:

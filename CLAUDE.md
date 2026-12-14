@@ -35,6 +35,15 @@ The only test suite is the docs server's (`agent/`, below). **`yarn build` is th
 
 Docs are grouped under `docs/` into: `getting-started/`, `core-concepts/` (incl. `pipelines/`), `sources/`, `destinations/`, `operations/` (running pipelines), `testing/`, `cli/`, and `deployment/`. Each describes a piece of the Reflowfy framework, so accuracy of code samples and CLI flags should track the upstream `reflowfy` repo.
 
+## GitHub Pages
+
+`.github/workflows/pages.yml` publishes the site and its static agent files (`llms.txt`,
+`/agent/`) to GitHub Pages on every push to `main`: `https://<owner>.github.io/reflowfy-docs/`
+(`BASE_URL=/reflowfy-docs/`), or the repository variable `PAGES_DOMAIN` once its DNS points at
+Pages. Pages serves files only, so there is no `/mcp` there: agents use the OpenShift image below.
+`DOCS_MCP_URL` (repository variable) makes `llms.txt` name that server; unset, it names none
+(`bundle.py --mcp-url ""`). One-time setup: Settings → Pages → Source: GitHub Actions.
+
 ## The image: site + agent bundle + MCP server
 
 The site is deployed as **one image to OpenShift** (`Dockerfile`, `deploy/openshift/` with its
