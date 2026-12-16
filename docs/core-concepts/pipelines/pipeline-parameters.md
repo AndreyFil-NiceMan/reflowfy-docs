@@ -92,7 +92,9 @@ Two lenient spots to know about:
   refused.
 - On the command line, a non-JSON value for a `list` parameter is accepted as a list of strings
   (`-p tags=abc` becomes `["abc"]`), while `/run` and `reflowfy.testing.run_pipeline` reject the
-  same value (`Parameter 'tags' must be array, got str`). Pass lists as JSON everywhere.
+  same value (`Parameter 'tags' must be array, got str`). Pass lists as JSON everywhere. A value
+  that starts like JSON but does not parse (`[{"a": 1}, {"b"`) is refused, not split at its
+  commas.
 
 ## Keys your code writes
 

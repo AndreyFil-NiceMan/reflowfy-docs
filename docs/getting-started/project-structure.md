@@ -36,7 +36,7 @@ my_project/
 ├── .env                            # deployment configuration (mode 600)
 ├── AGENTS.md                       # coding-agent context
 ├── CLAUDE.md                       # "@AGENTS.md"
-├── .mcp.json / opencode.json       # the reflowfy-docs MCP server: these pages, for agents
+├── .mcp.json / opencode.json       # with --docs-url: the reflowfy-docs MCP server, for agents
 └── .claude/skills/reflowfy/        # the reflowfy skill (SKILL.md)
 ```
 
@@ -76,12 +76,15 @@ class UserSyncPipeline(AbstractPipeline[UserSyncParams]):
     ...
 ```
 
-Pipeline names are global: keep them unique across the project.
+Pipeline names are global: keep them unique across the project. A second class with a name
+already taken is ignored (the first stays) and logged as `pipeline_name_conflict`.
 
-:::caution A pipeline that fails to construct is skipped silently
+:::caution A pipeline that fails to construct is not registered
 If the class's `__init__` raises (for example because a configuration value is missing), it is
-not registered and no error is shown. When a pipeline does not appear in `GET /pipelines` or
-`reflowfy test`, check that it can be constructed.
+not registered; the services log `failed to register` and carry on. When a pipeline does not
+appear in `GET /pipelines` or `reflowfy test`, run [`reflowfy validate`](../cli/validate.md): it
+lists files that fail to import, pipelines that fail to construct and duplicate names.
+`GET /pipelines` on the API lists the same under `problems`.
 :::
 
 **Subfolders become URL segments and Swagger groups.** A pipeline in
@@ -202,6 +205,7 @@ Compose file. `reflowfy init` fills a random `POSTGRES_PASSWORD` per project. Se
 
 `AGENTS.md`, `CLAUDE.md` and the skill folder teach coding agents (Claude Code, OpenCode) how to
 work in a Reflowfy project; `.mcp.json` / `opencode.json` point them at the reflowfy-docs server
-they read these pages from. Choose the target with `reflowfy init --agent`, skip it with
+they read these pages from. Those two files appear only when a docs address was given
+(`--docs-url` or `REFLOWFY_DOCS_URL`). Choose the target with `reflowfy init --agent`, skip it with
 `--agent none`, and refresh the skill after an upgrade with `reflowfy skill install`. See
 [`reflowfy skill install` and the docs server](../cli/skill.md).

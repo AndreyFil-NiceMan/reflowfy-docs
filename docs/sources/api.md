@@ -27,7 +27,7 @@ from reflowfy import id_based_api_source
 | `batch_size` | `int` | `50` | Per-id mode: ids per job |
 | `method` | `str` | `"GET"` | HTTP method |
 | `headers` | `dict` | `None` | Extra request headers |
-| `auth_type` | `str` | `None` | `"bearer"` (`Authorization: Bearer ...`), `"apikey"` (`X-API-Key: ...`) or `"basic"` (token is `"user:password"`). Any other value raises `ValueError` |
+| `auth_type` | `str` | `None` | `"bearer"` (`Authorization: Bearer ...`), `"apikey"` (`X-API-Key: ...`) or `"basic"` (token is `"user:password"`). Any other value raises `ValueError` when `id_based_api_source(...)` is called |
 | `auth_token` | `str` | `None` | The credential. Pass it as `secret("ENV")` |
 | `response_key` | `str` | `None` | Dotted key of the record list in the response (`"data.users"`). `None`: the response is the list. Batch mode only |
 | `body` | any | `None` | Request body, sent verbatim: a `dict`/`list` as JSON, a `str`/`bytes` as a raw body (set `Content-Type` in `headers`). Not sent with `GET`/`HEAD` in per-id mode |

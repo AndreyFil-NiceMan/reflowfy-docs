@@ -17,8 +17,8 @@ This page covers the states a run goes through, the HTTP endpoints that start an
 | `pending` | Created, not yet planned. |
 | `running` | Planning and/or dispatching. |
 | `paused` | Nothing new is sent; jobs already in flight finish. |
-| `completed` | Every job has finished. A run with some failed jobs still ends `completed` once nothing is left to do; check the failed count. |
-| `failed` | The run failed (or was force-failed). |
+| `completed` | Every job has finished and none failed. |
+| `failed` | At least one job failed, not every job finished, or the run was force-failed. |
 | `cancelled` | Stopped with `/cancel`. |
 
 ### A source with no data
@@ -42,6 +42,19 @@ The manager logs `execution_no_data` (no jobs) or `execution_no_records` (empty 
 counts the run in `reflowfy_executions_no_data_total{reason="no_jobs"|"no_records"}`. The
 flag shows in `/executions/{id}/stats`, in the API's `/executions/{id}/status`, and in the
 `ExecutionSummary` that `on_execution_complete` receives (`summary.no_data`).
+
+### A run with failed jobs
+
+A run whose jobs have all finished ends `completed` only if none failed. With one failed job
+or more it ends `failed`, and its `error_message` says so:
+
+```
+3 of 120 jobs failed; see /executions/<id>/errors
+```
+
+A run that ends before every job finished is `failed` with
+`Only 117 of 120 jobs finished; see /executions/<id>/stats`. Requeue the failed jobs with
+[`/retry-failed`](#controlling-a-run).
 
 `completed`, `failed` and `cancelled` are terminal. Every transition is a compare-and-set in the database, so concurrent requests (a cancel racing the end of a run, a pause racing completion) never overwrite each other: the loser gets a `409`.
 
@@ -77,10 +90,10 @@ curl -X POST "http://localhost:8000/pipelines/orders_sync/run?region=eu&mode=loc
 
 - **Scalar parameters** (`str`, `int`, `float`, `bool`, and anything with `choices`) are query parameters.
 - **List and dict parameters** (for example a `PushPipeline`'s `records`) go in the JSON body.
-- `mode` is `local` or `distributed` (default `distributed`). `local` runs the jobs inside the manager process; `distributed` sends them to Kafka for the worker pool. The local Docker stack has no workers, so use `mode=local` there.
+- `mode` is `local` or `distributed`. Left out, the manager uses its own `EXECUTION_MODE` (the local Docker stack runs `local`). `local` runs the jobs inside the manager process; `distributed` sends them to Kafka for the worker pool. The `202` answer's `mode` is the mode the manager used.
 - `rate_limit` overrides the pipeline's rate, in jobs per minute, and `record_rate_limit` its rate in records per minute.
 
-A pipeline in a subfolder (`pipelines/team_a/orders.py`) is served at `/pipelines/team_a/orders_sync/run`. `GET /pipelines` lists every pipeline with its parameters, folder and run path.
+A pipeline in a subfolder (`pipelines/team_a/orders.py`) is served at `/pipelines/team_a/orders_sync/run`. `GET /pipelines` lists every pipeline with its parameters, folder and run path, and a `problems` list: project files that failed to load, pipelines whose construction raised, and pipeline names used by two classes. Such a pipeline has no run route; see [`reflowfy validate`](../cli/validate.md).
 
 ### Directly on the manager
 
@@ -108,12 +121,18 @@ curl -X POST http://localhost:8001/run \
 | `execution_id` | `str` | Optional; your own id. A duplicate answers `409`. |
 | `enable_duplicate_records` | `bool` | Overrides the pipeline's [deduplication](./deduplication.md) setting for this run. |
 
+An unknown field in the body answers `422`, so a misspelt field is not dropped silently. The
+same holds for every request body the manager and the API take: `/run`, `/dlq/schedule`,
+`PATCH /executions/{id}/state`, `PATCH /executions/{id}/rate-limit` and the schedule
+pause/resume body.
+
 The answer is `202 Accepted` with the `execution_id`; planning and dispatch continue in the background. An unknown pipeline answers `404` and invalid parameters `422` right away, rather than failing later. A parameter the pipeline does not declare is ignored and reported in the response's `warnings` (so a typo like `totl=5` does not run silently on defaults).
 
 ## Inspecting a run
 
 | Route | Service | Returns |
 |-------|---------|---------|
+| `GET /executions?pipeline=&state=&limit=50&offset=0` | API, Manager | Executions, newest first, without their `runtime_params`. Filter by pipeline and/or state; page with `limit` (1–500, default 50) and `offset`. An unknown `state` answers `422`. |
 | `GET /executions/{id}/status` | API | State, total/completed/failed jobs, success rate, error message, `no_data`. |
 | `GET /executions/{id}/stats` | Manager | Full statistics (below). |
 | `GET /executions/{id}/jobs?state=&limit=&offset=` | Manager | Job rows, oldest first. Page with `limit`/`offset` on large runs. |

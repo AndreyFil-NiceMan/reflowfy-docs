@@ -132,7 +132,7 @@ assert [r["data"]["id"] for r in result.sent] == [2]
 
 | Hook | Required | Runs on | Purpose |
 |---|---|---|---|
-| `define_source(params)` | this or `define_jobs` | manager | Return a source. Its `split()` decides the jobs. |
+| `define_source(params)` | this or `define_jobs` | manager | Return a source. Its `split()` decides the jobs. A plain list of records is refused with a `TypeError` naming `define_source`: return `mock_source(data=records)`, or override `define_jobs`. (Only a `PushPipeline`'s `define_source` may return records.) |
 | `define_jobs(params)` | this or `define_source` | manager | Build the jobs yourself (see below). |
 | `define_transformations(records, params)` | yes | worker | The ordered steps for this job (`[]` for none). |
 | `define_destination(records, params)` | yes | worker | One destination, a list of them, `fan_out(...)`, a per-record destination, or a `PushPipeline` class. |
@@ -245,7 +245,11 @@ If `__init__` raises (for example a missing configuration value), the pipeline i
 registered**. The error is logged as
 `Pipeline '<name>' failed to register and will not be available`, and every other pipeline keeps
 working. If a pipeline is missing from Swagger or
-`GET /pipelines`, look for that log line.
+`GET /pipelines`, look for that log line, or run [`reflowfy validate`](../../cli/validate.md).
+
+A second class with a name already taken is refused: the first stays registered, and the clash
+is logged as an error with the event `pipeline_name_conflict`. `reflowfy validate` and
+`reflowfy test` fail on it.
 
 One instance of each pipeline serves every execution, including executions running at the same
 time. Do not store anything per run on `self`; pass it through `runtime_params` or `job(...)`.

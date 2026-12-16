@@ -66,6 +66,15 @@ decides which Reflowfy version runs in the containers.
 You do not need the base image for `reflowfy test` or for pytest: those run in your own Python
 environment.
 
+### Building the base image behind a TLS-intercepting proxy
+
+If you build the base image yourself (from the reflowfy repository's `Dockerfile.base`) behind a
+proxy that intercepts TLS, the build's package downloads fail certificate checks. Build it
+`FROM` a Python image that trusts the proxy's CA, passed as the `PYTHON_IMAGE` build argument
+(default `python:3.11-slim`); `UV_IMAGE` replaces the uv image the same way when `ghcr.io` is not
+reachable. Give your image a local name of its own (for example `local/python-ca:3.11-slim`):
+BuildKit prefers a registry's copy of a public tag over a local image with the same name.
+
 ## Next
 
 - [Quick Start](quick-start.md): scaffold a project and run your first pipeline.

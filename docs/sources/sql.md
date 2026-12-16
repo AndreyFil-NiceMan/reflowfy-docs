@@ -30,7 +30,7 @@ Each row becomes one record, `{"data": {column: value, ...}}`.
 
 `batch_size` counts ids, not rows: for jobs of an exact row count, plan them yourself with `define_jobs`.
 
-`time_column` is accepted but not used: time windows are not planned. Cut by `id_column`, or plan the jobs yourself with `define_jobs` (see [Sources](../core-concepts/sources.md#owning-the-cut-define_jobs)).
+`time_column` is accepted but not used: time windows are not planned, and setting it logs the warning `sql_time_column_unused`. Cut by `id_column`, or plan the jobs yourself with `define_jobs` (see [Sources](../core-concepts/sources.md#owning-the-cut-define_jobs)).
 
 ## Example
 
@@ -61,7 +61,7 @@ class UsersPipeline(AbstractPipeline[RuntimeParams]):
 - **With `id_column`**, the manager runs `SELECT MIN(id), MAX(id)` over your query and plans one job per range `[lo, lo + batch_size)` up to the maximum. Each job runs your query wrapped in `WHERE id >= :lo AND id < :hi`. `batch_size` is a range width, so sparse ids give smaller jobs (and a range with no rows is a job that reads nothing). An empty result plans no jobs.
 - **Without `id_column`**, the run is one job that reads the whole result. The manager first checks that the query returns at least one row, so an empty result plans no jobs.
 
-Planning reads no rows beyond that. One trailing `;` in the query is dropped so it can be wrapped.
+Planning reads no rows beyond that. One trailing `;` in the query is dropped so it can be wrapped, also when a `-- comment` follows it (`ORDER BY id; -- nightly`).
 
 ## Query templates: values are bound
 

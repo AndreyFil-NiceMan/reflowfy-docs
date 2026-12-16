@@ -33,10 +33,11 @@ reflowfy run --build   # first time (builds the images)
 reflowfy run -d        # start in the background
 ```
 
-Open Swagger at `http://localhost:8000/docs` and run a pipeline with `mode=local`:
+Open Swagger at `http://localhost:8000/docs` and run a pipeline. With no `mode`, the run uses
+the manager's `EXECUTION_MODE`, which is `local` here:
 
 ```bash
-curl -X POST "http://localhost:8000/pipelines/my_pipeline/run?mode=local"
+curl -X POST "http://localhost:8000/pipelines/my_pipeline/run"
 ```
 
 Best for: full local end-to-end testing before deploying.
@@ -74,8 +75,9 @@ Best for: production, large datasets, parallel processing at scale.
 `EXECUTION_MODE` on the manager is the default. Each run can also choose:
 
 - The pipeline run route, `POST /pipelines/[folder/]<name>/run`, takes a `mode` query parameter,
-  `local` or `distributed`, which defaults to **`distributed`**. On the local Compose stack (no
-  Kafka, no workers) pass `mode=local`.
+  `local` or `distributed`. Left out, the manager's `EXECUTION_MODE` applies, so the local
+  Compose stack (no Kafka, no workers) runs `local`. The `202` answer's `mode` is the mode the
+  manager used. (Before, the route defaulted to `distributed`.)
 - The manager's `POST /run` takes `"mode"` in its body; left out, `EXECUTION_MODE` applies.
 
 ## What travels to a worker

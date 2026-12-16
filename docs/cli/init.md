@@ -66,8 +66,8 @@ my_project/
 ├── .env                        (mode 600, random POSTGRES_PASSWORD)
 ├── AGENTS.md                   (with --agent)
 ├── CLAUDE.md                   (claude or both)
-├── .mcp.json                   (claude or both: the reflowfy-docs MCP server)
-├── opencode.json               (opencode or both: the same, for OpenCode)
+├── .mcp.json                   (claude or both, with --docs-url: the reflowfy-docs MCP server)
+├── opencode.json               (opencode or both, with --docs-url: the same, for OpenCode)
 └── .claude/skills/reflowfy/    (SKILL.md; claude or both, .opencode/skills/reflowfy/ for opencode)
 ```
 
@@ -88,10 +88,16 @@ for what each part is for.
 
 ## Running it again
 
-`init` is safe to rerun in an existing project: it creates only what is missing and prints
-`Kept existing …` for files you already have. `.env`, `pyproject.toml`, the Dockerfiles,
+`init` is safe to rerun in an existing project: it creates only what is missing, prints
+`Kept existing …` for files you already have and `Exists src/<folder>/` for folders already
+there. `.env`, `pyproject.toml`, the Dockerfiles,
 `AGENTS.md` and `CLAUDE.md` are never overwritten. The skill folder is refreshed, and the
 `reflowfy-docs` entry is added to `.mcp.json` / `opencode.json` only where it is missing.
+
+The closing panel says exactly what was set up for coding agents: nothing with `--agent none`;
+`AGENTS.md` and the skill, plus the docs server address the agents read from, when an MCP entry
+was written; or, without a docs address, that no docs server is configured and the command to
+add one (`reflowfy skill install --docs-url <address>`).
 
 ## Next steps
 

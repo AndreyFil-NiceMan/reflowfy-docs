@@ -94,7 +94,7 @@ def define_transformations(self, records, runtime_params):
     return [multiply(field="amount", factor=2)]
 ```
 
-Options are checked against the function's signature when the step is built, so an unknown or missing option raises `TypeError` inside `define_transformations()`, naming the transformation, rather than failing mid-job.
+Options are checked against the function's signature when the step is built, so an unknown or missing option raises `TypeError` inside `define_transformations()`, naming the transformation, rather than failing mid-job. A misspelt option gets a hint, for example `did you mean 'factr' → 'factor'?`; otherwise the message lists the options the function takes.
 
 ## Async batch steps
 

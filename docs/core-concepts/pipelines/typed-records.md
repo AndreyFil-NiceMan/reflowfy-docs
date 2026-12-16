@@ -133,22 +133,11 @@ A mismatch here is a bug in the step, not bad data, so it **always** fails the j
 `on_invalid_record` says. The error is a `StepOutputError` naming the step and the first bad
 record: `Transformation 'add_tax' failed: returned record 1 of 1 does not match TaxedOrder: tax: missing`.
 
-:::caution Subclassing `TypedRecord[...]` leaves `data` unchecked
-A record type made by subclassing, such as `class TaxedOrder(TypedRecord[Order])` above, is fine
-for the type checker, but at runtime its `data` key is **not** checked: a record without
-`data.amount` passes both `record_type` and `validate_steps`. For a type that is checked at
-runtime, write the shape out as a plain `TypedDict`, and test that a bad record is rejected:
-
-```python
-from typing_extensions import NotRequired, TypedDict
-
-
-class TaxedOrder(TypedDict):
-    data: Order
-    tax: NotRequired[float]
-```
-
-`TypedRecord[Order]` itself (not subclassed) is checked in full.
+:::note Subclasses of `TypedRecord[...]` are checked in full
+A record type made by subclassing, such as `class TaxedOrder(TypedRecord[Order])` above, is
+checked at runtime like `TypedRecord[Order]`: its own keys and the fields of `data`. A record
+without `data.amount` fails `record_type` and `validate_steps`. (Earlier versions left `data`
+unchecked for a subclass and accepted anything there.)
 :::
 
 ### Constraints

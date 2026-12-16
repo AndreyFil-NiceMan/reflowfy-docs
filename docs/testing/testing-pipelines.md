@@ -89,6 +89,7 @@ What happens:
 - **Params** get their defaults and are validated as a `/run` request would be. Invalid params raise `ValueError`.
 - **`records=`** replaces the source: `define_source` is not called. Each record is wrapped as `{"data": record}`, the shape built-in sources return (`wrap=False` to pass them as they are). On a `PushPipeline`, `records=` is the pushed input: the pipeline plans it into jobs of `records_per_job`, as `/run` would, without wrapping.
 - **Transformations run for real**: sync, async and per-record, with `SkipRecord`, `SkipJob`, `record_type` and `validate_steps` behaving exactly as in a job.
+- **Each job's source is checked** as the manager checks it at planning: a source a worker could not rebuild fails the run with `SourceRoundTripError` in `result.error`, and a literal credential in its config logs `literal_secret_serialized`.
 - **`define_destination` is called**, so a broken one fails the test, but the records go to an in-memory capture instead of the destination it returned.
 - **The network is blocked.** A request that no mock answers raises `UnmockedCallError`, naming the step and the URL.
 
@@ -232,7 +233,7 @@ For anything a static mock cannot answer, run a small `http.server.ThreadingHTTP
 
 `run_pipeline(..., destination="real", allow_network=True)` sends to what `define_destination` returned, which is the only way to assert the URL, query, headers and body a destination really sent. Unlike `reflowfy test`, it does not call the destination's `health_check()`. A stub that also serves `reflowfy test` needs a `do_HEAD`, since `api_destination` probes with `HEAD` before it sends there.
 
-- A 4xx from the destination shows as `PermanentDestinationError` in `result.error` (where `reflowfy test` prints the underlying `HTTPStatusError` with the URL).
+- A 4xx from the destination shows as `PermanentDestinationError` in `result.error`, and `reflowfy test` prints the same error (its message names the record's position, not the URL, which a per-record URL fills from the record).
 - A destination's own `retry_config` cannot be tested with the default capture, which replaces the destination: use a stub server and `destination="real"` (or `reflowfy test` without `--dry-run`).
 - A step's `RetryConfig` waits `multiplier * 2 ** (n - 1)` seconds clamped to `min_wait_seconds`, so `min_wait_seconds=0.05` alone still waits 2 s (the default `multiplier` is 2). In tests set both: `RetryConfig(max_attempts=3, multiplier=0.05, min_wait_seconds=0.05)`.
 
@@ -343,6 +344,7 @@ plus collection of fixture files as tests, configured with the `reflowfy_fixture
 ## Other results worth knowing
 
 - A missing `secret("ENV")` does not raise out of `run_pipeline`: `result.ok` is `False` and `result.error` is the `SecretError` naming the variable.
+- An exception raised while `define_transformations` builds its steps (for example the `TypeError` of a misspelt `@transformation` option) does not raise out of `run_pipeline` either: it is in `result.error`. Assert `not result.ok`, or call `result.raise_for_error()`.
 - An optional destination of a `fan_out` that fails shows only in the job's logs and stats in production; the capture never fails, so `result.ok` says nothing about it.
 - A source that needs its service (Elasticsearch, S3) raises `UnmockedCallError` naming its first call, such as `POST http://es:9200/orders/_count`; pass `records=` or mock the call. See [Sources](../core-concepts/sources.md#checking-a-source-without-its-service).
 - To check a per-record router's choice, ask it: `by_region().destination_for_record(record, {})`. For an `async def` router that returns a coroutine; `asyncio.run(...)` it first. See [Per-record destinations](../destinations/per-record-destinations.md).

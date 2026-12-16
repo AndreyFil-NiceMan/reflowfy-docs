@@ -25,9 +25,9 @@ path, only that file's pipelines are offered; when the file defines several, you
 
 | Option | Default | Description |
 |---|---|---|
-| `-l`, `--limit N` | `100` | Maximum records fetched. |
+| `-l`, `--limit N` | `100` | Maximum records fetched. Must be 1 or more. |
 | `--dry-run` | off | Print the records instead of sending them. Everything else (including the source read) is real. |
-| `-v`, `--verbose` | `0` | `-v` adds step timings, the runtime params and full tracebacks; `-vv` also prints every record. |
+| `-v`, `--verbose` | `0` | `-v` adds step timings, the runtime params, full tracebacks and the project discovery logs; `-vv` also prints every record and the full source and destination repr (`-v` and below truncate it). |
 | `-p`, `--param KEY=VALUE` | | Set a parameter. Repeatable. |
 | `--no-input` | off | Never prompt; fail (exit 2) if a required parameter is missing. |
 | `--json` | off | Write a machine-readable report to stdout. |
@@ -71,8 +71,13 @@ Values come, in order, from `-p`, then the parameter's default, then a prompt.
   JSON (`-p 'tax_rates={"eu": 0.2}'`); a list also accepts `1,2` or `1 2` (as strings). A value
   of the wrong type exits with code 2 and `--param <name>: ...`. The plain-list form is a CLI
   convenience: `/run` and `reflowfy.testing.run_pipeline` require a real list.
-- A key the pipeline does not declare is passed through with a warning (as `/run` does), so a
-  typo does not go unnoticed.
+- A key the pipeline does not declare is an error (exit 2) when the pipeline declares
+  parameters, with a hint for a close name:
+  `❌ --param regoin: not a parameter of orders — did you mean 'region'?`. A pipeline that
+  declares no parameters still gets every `-p` key, with a warning.
+- `-p records=...` is only for a `PushPipeline`. On any other pipeline it is an error (exit 2):
+  that pipeline reads its records from its own source.
+- A JSON list that does not parse (`[{"a": 1}, {"b"`) is refused, not split at its commas.
 - `--no-input` uses defaults and fails on a missing required parameter. Use it in scripts and CI.
 
 **Choices and the arrow-key picker.** A parameter with choices (a `Literal[...]` type), and the
@@ -84,9 +89,16 @@ never open it.
 
 ## What it runs
 
-1. Discovers the project's pipelines and finds yours. A pipeline whose class fails to construct
-   is not registered: if yours is "not found", check that it can be built.
-2. Resolves the parameters and plans the jobs as the manager would. A `PushPipeline` previews one
+1. Discovers the project's pipelines and finds yours. The command fails (exit 1) when a project
+   file fails to import or two pipeline classes share one name, whichever pipeline you test:
+   the services would load the project the same way. A pipeline whose class fails to construct
+   is not registered and is only a warning here (it may need settings this machine lacks). If
+   yours is "not found", check that it can be built. [`reflowfy validate`](./validate.md) lists
+   every such problem.
+2. Resolves the parameters and plans the jobs as the manager would, including the check that
+   each job's source can be rebuilt by a worker (`SourceRoundTripError`, and the
+   `literal_secret_serialized` warning for a credential written into the source's config; see
+   [Custom sources](../sources/custom-sources.md#the-config-round-trip)). A `PushPipeline` previews one
    report per job (`Job 1/3: 100 record(s)`); hooks see the same reserved keys a worker job has
    (batch 1 of 1, a first attempt).
 3. Fetches up to `--limit` records, applies each transformation and reports records in and out,
@@ -105,7 +117,12 @@ environment variable (`SHOP_API_URL`) so a stub can stand in. A fixture is recor
 `--save-fixture` against a reachable source; it cannot be written by hand. If you could not run
 it against the real source, say so.
 
-A failing step names itself, the record's position and the line. Logs are plain text (set
+A failing step names itself, the record's position and the line. A failing per-record route
+(a `@destination(per_record=True)` function) shows `RecordDestinationError` with the
+destination, the record's position and, below it, the function's own exception as the cause.
+
+The final line names the steps that skipped records, for example
+`5 records processed, 2 skipped (record_type: 1, my_step: 1)`. Logs are plain text (set
 `LOG_JSON=true` in your shell for JSON) and use the same events as the worker, so
 `LOG_DESTINATION=elastic` ships a CLI run's logs too, as `service.name: cli`.
 
@@ -115,8 +132,8 @@ A failing step names itself, the record's position and the line. Logs are plain 
 |---|---|
 | `0` | The run succeeded. Also when every record was skipped: read the step lines and the final `N records processed, M skipped`, not only the exit code. |
 | `0` | A `PushPipeline` run where only some jobs failed (reported in yellow). Add `--fail-fast` to make that `1`. |
-| `1` | The run failed (any failure of a single-job run), a fixture did not match, or a started pipeline failed. |
-| `2` | A usage error: bad `-p`, missing required parameter with `--no-input`, `--update-fixture` without `--fixture`. |
+| `1` | The run failed (any failure of a single-job run), a fixture did not match, a started pipeline failed, a project file failed to import, or two pipelines share a name. |
+| `2` | A usage error: bad `-p` (a wrong type, an undeclared key, `records` on a pipeline that is not a `PushPipeline`), missing required parameter with `--no-input`, `--limit` below 1, `--update-fixture` without `--fixture`. |
 
 ## JSON output
 
@@ -140,13 +157,15 @@ that is not found) exits non-zero with stdout empty and the reason on stderr, so
       "records_skipped": 2,
       "sent": false,
       "sent_count": 0,
+      "records_sent": 0,
       "jobs_dropped": [],
       "started_pipelines": [],
       "steps": [
         {"name": "drop_cancelled", "records_in": 5, "records_out": 3, "mode": "per_record",
          "duration_ms": 1.2, "records_skipped": 2, "skip_reasons": {"cancelled": 2}}
       ],
-      "ok": true
+      "ok": true,
+      "tree_ok": true
     }
   ],
   "records_out": 3,
@@ -160,6 +179,10 @@ that is not found) exits non-zero with stdout empty and the reason on stderr, so
 `SkipJob`, nothing failed). Without `--json` the command then ends with
 `⚠️ Source returned no data: 0 records fetched, nothing was sent` instead of
 `✅ Test complete`, and exits 0, as the manager completes such a run with `no_data: true`.
+
+`sent_count` counts sends (one per job that reached its destination); `records_sent` counts
+the records sent. A batch's `ok` is that batch alone; `tree_ok` also counts the pipelines it
+started, and is what the exit status and the top-level `ok` follow.
 
 A step's `mode` is `sync`, `async`, `per_record`, `skipped` (declined by
 `should_apply_transformation`), `validate` (the `record_type` check) or `route` (a per-record
@@ -175,7 +198,10 @@ runs the started pipeline **right there**, as a nested preview indented under th
 ```
 
 The child gets what the manager would give it (its defaults plus the records), the real depth
-limit applies, and a child's failure fails the command. Where production would behave
+limit applies, and a child's failure fails the command. The batch that started it then ends
+with `✗ started pipeline enrich_orders failed (depth 1); see above`. A note that a followed
+run's time does not count toward a per-record timeout appears once, and only when a start is
+followed. Where production would behave
 differently, a yellow note says so: several calls merged into one run, or no run at all because
 the job failed or was dropped. `--no-follow-starts` only lists them
 (`→ would start enrich_orders (42 records, params …)`).

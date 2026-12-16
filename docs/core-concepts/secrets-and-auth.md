@@ -136,9 +136,24 @@ Every manager route that returns a job, execution, schedule or DLQ row (such as 
 - a `secret()` reference is shown as `{"$secret": "ENV_NAME"}`, since the name is not a secret;
 - passwords inside URLs are also masked in the `error_message`, `hook_error` and `error` texts, since a driver error can quote its connection URL.
 
+Redaction hides the credentials **inside** a job's `job_payload`, not the payload itself: the
+records a job carries (a `PushPipeline`'s pushed records, a `mock_source`'s data) are returned
+as they are, apart from credential-named keys in them.
+
 Only the responses are redacted; the stored rows are unchanged. That is why `secret()` matters: redaction keeps a literal password out of API responses, but not out of the database or Kafka.
 
 The same applies to run parameters: a credential passed as a parameter (`{"api_token": "..."}` in `/run`) is hidden in responses by its key name but stored with the execution. Prefer environment variables for credentials.
+
+## Redaction in logs and output
+
+- **Access logs.** The API and the manager mask, in each HTTP access log line, the value of a
+  query parameter whose name looks like a credential (`token`, `password`, `api_key`, ...) and
+  the password of any URL in a query value. A scalar pipeline parameter is a query parameter of
+  its run route, so `?api_token=...` is logged as `?api_token=***`.
+- **`console_destination`** masks credentials in the metadata (the job's runtime params) it
+  prints.
+- **A source's repr**, shown by `reflowfy test`, in logs and in tracebacks, masks the source's
+  secret fields, credential-named keys and URL passwords.
 
 ## Bearer token for the API and the manager
 
@@ -158,6 +173,9 @@ curl -X POST http://localhost:8000/pipelines/orders/run \
 - `/health` and `/metrics` stay open, so liveness/readiness probes and Prometheus keep working.
 - CORS preflight (`OPTIONS`) requests pass.
 - Everything else answers `401` with `WWW-Authenticate: Bearer realm="reflowfy"`, the Swagger UI at `/docs` included.
+- The OpenAPI document declares a bearer scheme, `bearerAuth`, so Swagger's **Authorize**
+  button sends the token and generated clients know about it. `/docs` itself still needs the
+  token when `REFLOWFY_API_TOKEN` is set.
 - Each rejection is logged as `auth_rejected` with a `reason` of `missing` or `invalid`, never the token presented. At startup each service logs `auth_configured` saying whether authentication is on.
 - Unset or empty, nothing changes: no authentication.
 

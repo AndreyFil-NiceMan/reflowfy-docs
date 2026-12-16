@@ -147,7 +147,7 @@ attach it yourself with `job(...)`.
 
 | | Required | Notes |
 |---|---|---|
-| `records_per_job` | no | Pushed records per job. Default `100`. |
+| `records_per_job` | no | Pushed records per job. Default `100`. A whole number of 1 or more, checked when the class is defined (`TypeError`). |
 | `define_source(params)` | no | Implement it to treat the pushed records as keys. Called once per job. |
 | `define_jobs(params)` | no | Override to plan the jobs from `params["records"]` yourself. |
 | `define_transformations(records, params)` | yes | Return `[]` for none. |

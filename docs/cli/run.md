@@ -58,11 +58,11 @@ docker compose down
 | `reflow-manager` | 8001 | Orchestrator, in `EXECUTION_MODE=local`: it runs the jobs itself |
 | `api` | 8000 | Typed run routes and Swagger UI (`/docs`) |
 
-There is **no Kafka and no worker** in this stack: jobs run in the manager process. Call run
-routes with `?mode=local`, since the API's `mode` defaults to `distributed`:
+There is **no Kafka and no worker** in this stack: jobs run in the manager process. A run route
+called without `mode` uses the manager's `EXECUTION_MODE`, `local` here:
 
 ```bash
-curl -X POST "http://localhost:8000/pipelines/my_pipeline/run?mode=local"
+curl -X POST "http://localhost:8000/pipelines/my_pipeline/run"
 ```
 
 To try the distributed path (Kafka and workers) locally, see

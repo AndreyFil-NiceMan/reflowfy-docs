@@ -178,6 +178,8 @@ unexpected keyword argument 'endpoint'). Bad.config must hold exactly its constr
 keyword arguments, or Bad must override the classmethod from_config(cls, config).
 ```
 
+`reflowfy test` and `reflowfy.testing.run_pipeline` run the same check on every job they plan, so the error (and the `literal_secret_serialized` warning) shows before you deploy.
+
 The same check fails when the config is not JSON (keep to strings, numbers, booleans, `None`, lists and dicts) or the class is not registered under its name. Clients, connections and other live objects belong in private attributes created lazily in `fetch`, not in `config`.
 
 ## Credentials

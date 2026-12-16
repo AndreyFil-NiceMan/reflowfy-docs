@@ -39,7 +39,8 @@ from reflowfy import api_destination
 
 Authentication headers: `bearer` sends `Authorization: Bearer <token>`, `apikey` sends
 `X-API-Key: <token>`, and `basic` sends `Authorization: Basic ...` built from `"user:password"`.
-An unknown `auth_type` raises an error instead of silently sending no auth.
+An unknown `auth_type` raises `ValueError` when `api_destination(...)` is called (in
+`define_destination`), not at the first send, instead of silently sending no auth.
 
 ## Per job: build the body yourself
 
@@ -131,7 +132,9 @@ api_destination(
 ```
 
 A record without `params_field` uses `params` alone; a `params_field` that is not a dict fails the
-job.
+job. When no record of the job has the key, the destination logs the warning
+`api_params_field_unmatched`: `params_field` is a top-level key, not a path, so a key nested
+under `data` (as `mock_source` and `TypedRecord` records hold it) is not found.
 
 ### Headers per record
 
@@ -155,6 +158,9 @@ api_destination(
 
 A headers function is only allowed with `per_record=True`.
 
+Header values that are not ASCII (`"café"`), whether static, templated or returned by a
+function, are sent UTF-8 encoded.
+
 ### Templates
 
 `{field}` is `record["field"]` and `{data.region}` walks nested dicts. Nothing is evaluated (it is
@@ -173,6 +179,7 @@ followed. Templates in `url`, `params` and `headers` do follow dotted paths.
 | 2xx | Success |
 | 4xx other than 408, 425, 429 | `PermanentDestinationError`: **not retried**, the job fails at once (check the URL, payload and credentials) |
 | 408, 425, 429, 5xx, connection errors | `DestinationError`: retried according to `retry_config` |
+| A request that cannot be built (`ValueError` or `TypeError`, for example a bad URL) | `PermanentDestinationError` (`Invalid request: ValueError`): **not retried** |
 | 429 or 503 with `Retry-After` | The wait before the next attempt is the server's `Retry-After` (seconds or an HTTP date), capped at `retry_config.max_wait_seconds` |
 
 Error messages carry the status, content type and size, for example

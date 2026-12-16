@@ -55,7 +55,7 @@ even when the tag did not change.
 | `--kafka-group-id` | `KAFKA_GROUP_ID` | `reflowfy-workers` | Workers' consumer group. |
 | `--kafka-sasl` / `--no-kafka-sasl` | `KAFKA_SASL_ENABLED` | `--kafka-sasl` | SASL authentication. |
 | `--kafka-username` | `KAFKA_SASL_USERNAME` | | SASL username. |
-| `--kafka-password` | `KAFKA_SASL_PASSWORD` | | SASL password, stored in a chart-managed secret. Required with SASL unless `--kafka-existing-secret`. |
+| `--kafka-password` | `KAFKA_SASL_PASSWORD` | | SASL password, stored in a chart-managed secret. Required with SASL unless `--kafka-existing-secret`. Prefer `KAFKA_SASL_PASSWORD` in `.env`: a flag stays in your shell history. |
 | `--kafka-existing-secret` | `KAFKA_SASL_EXISTING_SECRET` | | A secret with `username` and `password` keys, used instead. |
 
 ### Database
@@ -92,6 +92,11 @@ pipelines read (`secret("ENV")`). The token is a chart value (`auth.apiToken` or
 `auth.existingSecret`); see [Kubernetes](../deployment/kubernetes.md#api-authentication). The
 command prints the full `helm` command (secret values masked) before it runs, which you can
 reuse with extra `--set` values.
+
+Passwords, secrets and tokens are not passed to `helm` as `--set` arguments, which any user of
+the machine can read while helm runs (`ps`). They go in a temporary values file, readable only
+by you (mode `0600`) and deleted after helm returns; the printed command shows it as
+`-f <secret values file>`.
 
 ## Example
 

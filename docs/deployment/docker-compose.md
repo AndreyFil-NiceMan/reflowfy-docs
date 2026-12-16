@@ -44,11 +44,11 @@ loop, [`reflowfy test`](../cli/test.md) is faster: it needs no Docker at all.
 | `reflow-manager` | 8001 | Orchestrator. `EXECUTION_MODE: local`: it plans **and runs** the jobs in-process |
 | `api` | 8000 | Typed run routes, Swagger UI at `/docs` |
 
-The stack has **no Kafka and no worker**: Kafka settings are ignored in `local` mode. Call the
-run routes with `?mode=local`, because the API's `mode` parameter defaults to `distributed`:
+The stack has **no Kafka and no worker**: Kafka settings are ignored in `local` mode. A run
+route called without `mode` uses the manager's `EXECUTION_MODE`, so it runs `local`:
 
 ```bash
-curl -X POST "http://localhost:8000/pipelines/my_pipeline/run?mode=local"
+curl -X POST "http://localhost:8000/pipelines/my_pipeline/run"
 curl http://localhost:8000/executions/<execution_id>/status
 curl http://localhost:8001/executions/<execution_id>/stats
 ```
@@ -141,7 +141,7 @@ services:
 
 ```bash
 docker compose up -d --build worker reflow-manager
-curl -X POST "http://localhost:8000/pipelines/my_pipeline/run"   # mode=distributed
+curl -X POST "http://localhost:8000/pipelines/my_pipeline/run"   # the manager's mode: distributed
 ```
 
 Use `--build`: Compose otherwise reuses a stale worker image. More workers in the same group

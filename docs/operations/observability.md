@@ -104,6 +104,9 @@ The shipper batches on a background thread and never blocks job processing. If E
 | `hook_fired`, `hook_failed` | manager | Lifecycle hooks. |
 | `schedule_trigger`, `schedule_paused`, `schedule_still_paused` | manager | [Schedules](./scheduling.md). |
 | `auth_rejected` | API / manager | A request without a valid API token. |
+| `pipeline_name_conflict` | all | Two pipeline classes use one name; the first is kept, the second ignored. See [`reflowfy validate`](../cli/validate.md). |
+| `api_params_field_unmatched` | worker | An `api_destination`'s `params_field` is on none of the job's records. |
+| `sql_time_column_unused` | manager / worker | `sql_source(time_column=...)` was set; it splits nothing. |
 | `job_lease_too_short` | manager / worker | The running lease is under 3 heartbeats. |
 | `record_rate_paced`, `record_rate_stopped`, `record_rate_job_too_long` | worker | A job waited for its [record rate limit](./executions.md#records-per-minute); stopped because its run ended; would take too long at that rate. |
 | `record_rate_db_error`, `record_rate_lookup_failed`, `record_rate_give_back_failed` | worker | The record bucket could not be read or written (waited out, sent at the planned rate, or unused tokens dropped). |

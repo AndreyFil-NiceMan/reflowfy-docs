@@ -83,6 +83,17 @@ class MyPipeline(AbstractPipeline[MyParams]):
 There is no registration call: any class with a `name` under `src/pipelines/` is discovered
 when a service (or the CLI) starts.
 
+This is a trimmed view of the scaffolded file, not a second pipeline to add. If you copy it into
+a new file of the same project, give it a new pipeline `name` and new transformation names:
+the scaffold already defines `my_pipeline`, `filter_active_users` and `uppercase_names`. Two
+transformations with one name make the second file fail to load, and two pipelines with one name
+leave the second ignored. Or replace `src/pipelines/my_pipeline.py` with it.
+[`reflowfy validate`](../cli/validate.md) shows such a clash:
+
+```bash
+reflowfy validate
+```
+
 ## 3. Run it in your terminal (no Docker)
 
 ```bash
@@ -167,7 +178,7 @@ process, no Kafka) and the API. Open the Swagger UI at
 [http://localhost:8000/docs](http://localhost:8000/docs), or call the pipeline's route:
 
 ```bash
-curl -X POST "http://localhost:8000/pipelines/my_pipeline/run?mode=local"
+curl -X POST "http://localhost:8000/pipelines/my_pipeline/run"
 ```
 
 ```json
@@ -180,9 +191,9 @@ curl -X POST "http://localhost:8000/pipelines/my_pipeline/run?mode=local"
 }
 ```
 
-:::tip Pass `mode=local` on the Compose stack
-The run route's `mode` defaults to `distributed`. The scaffolded Compose stack has no Kafka and no
-workers, so pass `?mode=local` there.
+:::tip The run's mode
+Without `?mode=`, a run uses the manager's `EXECUTION_MODE`. The scaffolded Compose stack has no
+Kafka and no workers and sets it to `local`. The answer's `mode` is the mode the manager used.
 :::
 
 Follow the execution:
