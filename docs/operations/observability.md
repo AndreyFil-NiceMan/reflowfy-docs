@@ -102,6 +102,9 @@ The shipper batches on a background thread and never blocks job processing. If E
 | `schedule_trigger`, `schedule_paused`, `schedule_still_paused` | manager | [Schedules](./scheduling.md). |
 | `auth_rejected` | API / manager | A request without a valid API token. |
 | `job_lease_too_short` | manager / worker | The running lease is under 3 heartbeats. |
+| `record_rate_paced`, `record_rate_stopped`, `record_rate_job_too_long` | worker | A job waited for its [record rate limit](./executions.md#records-per-minute); stopped because its run ended; would take too long at that rate. |
+| `record_rate_db_error`, `record_rate_lookup_failed`, `record_rate_give_back_failed` | worker | The record bucket could not be read or written (waited out, sent at the planned rate, or unused tokens dropped). |
+| `rate_limit_changed` | manager | A rate was [changed mid-run](./executions.md#changing-a-rate-mid-run). |
 
 ## Metrics
 
@@ -116,6 +119,7 @@ The shipper batches on a background thread and never blocks job processing. If E
 | `reflowfy_records_skipped_total` | counter | `pipeline`, `transformation` | Records dropped with `SkipRecord`, an invalid `record_type`, or `on_error="skip"`. |
 | `reflowfy_records_deduplicated_total` | counter | `pipeline` | Records not sent because another job already sent them. |
 | `reflowfy_step_retries_total` | counter | `pipeline`, `step` | Step retries inside jobs. |
+| `reflowfy_record_rate_wait_seconds_total` | counter | `pipeline` | Seconds sends waited for the [record rate limit](./executions.md#records-per-minute). |
 | `reflowfy_pipeline_starts_total` | counter | `pipeline`, `target`, `status` | Child runs: `requested`, `dropped`, `started`, `failed`. |
 | `reflowfy_pipeline_executions_total` | counter | `pipeline`, `mode` | Executions started. |
 | `reflowfy_active_workers` | gauge | | Worker running (1) or stopped (0). |
@@ -134,6 +138,7 @@ The shipper batches on a background thread and never blocks job processing. If E
 | `redelivered` | A second delivery of a job already claimed; skipped. |
 | `superseded` | Ran, but lost the job to another worker before saving its outcome. |
 | `cancelled` | Its execution was cancelled before it ran. |
+| `record_rate_stopped` | Its execution ended while it waited for its record rate limit: it stopped sending part way (stored as `cancelled`). |
 | `lease_expired` | Its worker vanished too often (`JOB_MAX_ATTEMPTS`). |
 | `invalid` | A Kafka message that is not a job. |
 
@@ -160,6 +165,7 @@ Each job row has a `stats` JSON, returned by `GET /executions/{id}/jobs`:
 | `retry_count`, `error_history`, `retry_scheduled`, `retry_in_seconds` | Only for a pipeline with `job_retry`. |
 | `destinations`, `destinations_failed_optional` | Only for a per-record destination or `fan_out`. |
 | `started_pipelines` | `{target: {runs, records}}`, only when the job started child runs. |
+| `record_rate_limit`, `record_rate_tokens`, `record_rate_sends`, `record_rate_carried`, `record_rate_wait_seconds` | Only under a [record rate limit](./executions.md#records-per-minute): the rate, records paid for, paced sends, tokens from an earlier job's leftovers, seconds waited. `record_rate_stopped` when the run ended mid-send. |
 
 The rule throughout: a job that was dropped, deduplicated, skipped or retried never looks like an ordinary success, in logs, job stats **or** metrics.
 

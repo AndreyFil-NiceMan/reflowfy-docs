@@ -138,6 +138,7 @@ assert [r["data"]["id"] for r in result.sent] == [2]
 | `define_destination(records, params)` | yes | worker | One destination, a list of them, `fan_out(...)`, a per-record destination, or a `PushPipeline` class. |
 | `define_parameters()` | no | manager | Derived from the params type. Override only to build parameters by hand. |
 | `define_rate_limit(params)` | no | manager | Rate for this run, in jobs per minute. `None` falls back to `rate_limit`. |
+| `define_record_rate_limit(params)` | no | manager | Rate for this run, in records per minute. `None` falls back to `record_rate_limit`. |
 | `should_apply_transformation(step, params, records)` | no | worker | Return `False` to skip a step for this job. |
 | `on_execution_complete(summary, params)` | no | manager | Called once when the execution completes. |
 | `on_execution_failed(summary, params)` | no | manager | Called once when the execution fails. |
@@ -223,6 +224,7 @@ the worker instead. Declare the keys you attach with `job(...)` in the params ty
 | `name` | required | Unique id: letters, digits, `_` and `-`. Used in URLs, metrics and chaining. |
 | `description` | `""` | Shown in Swagger. |
 | `rate_limit` | `None` (unlimited) | Jobs per minute. |
+| `record_rate_limit` | `None` (unlimited) | Records sent per minute, every worker together. |
 | `config` | `{}` | Free-form configuration for your own code. |
 | `schedules` | `[]` | `[ScheduledRun(name, cron, params)]`. See [Scheduling](../../operations/scheduling.md). |
 | `enable_duplicate_records` | `True` | `False` sends each record at most once per destination. See [Deduplication](../../operations/deduplication.md). |
@@ -276,6 +278,28 @@ def define_rate_limit(self, runtime_params):
 The rate is chosen in this order: the `rate_limit` given on the run request, then
 `define_rate_limit`, then the `rate_limit` attribute. With none of them set, the execution is
 **unlimited**: there is no global default. See [Executions](../../operations/executions.md).
+
+### Records per minute
+
+When what the downstream system limits is records (requests, messages), not jobs, set
+`record_rate_limit` instead, or as well. Every worker of an execution takes from one shared
+budget as it sends, so the whole pool together stays under the rate:
+
+```python
+class UsersToCrm(AbstractPipeline[RuntimeParams]):
+    name = "users_to_crm"
+    record_rate_limit = 600   # records per minute, all workers together
+
+    def define_record_rate_limit(self, runtime_params):
+        return 3000 if runtime_params.get("env") == "prod" else None   # None = use the attribute
+```
+
+It resolves in the same order as `rate_limit` (the run request's `record_rate_limit`, then the
+hook, then the attribute; `0` means none). A job waits for its tokens right before it sends, and
+only a record's first attempt costs one: a retry is free. Both rates can be changed while the run
+goes on, see [Changing a rate mid-run](../../operations/executions.md#changing-a-rate-mid-run).
+How each destination is paced is in
+[Executions](../../operations/executions.md#records-per-minute).
 
 ## Loading query files
 

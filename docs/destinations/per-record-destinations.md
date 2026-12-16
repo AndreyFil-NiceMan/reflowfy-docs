@@ -138,6 +138,11 @@ cluster or host.
 `concurrency` is one budget for the whole job: per-record `api_destination` requests across **all**
 groups together, not per group. `concurrency=1` sends one request, or one group, at a time.
 
+Under a pipeline's [`record_rate_limit`](../operations/executions.md#records-per-minute) every
+group is paced from the same budget: a record routed to two destinations costs two tokens, and
+`concurrency` and the rate compose (at most `concurrency` requests in flight, at most the rate per
+minute). A batch `api_destination` group is refused under a record limit, as everywhere.
+
 ### Failures and skips
 
 | In the function | `on_error="fail"` (default) | `on_error="skip"` |
