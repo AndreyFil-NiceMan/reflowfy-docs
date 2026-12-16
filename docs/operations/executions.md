@@ -21,6 +21,26 @@ This page covers the states a run goes through, the HTTP endpoints that start an
 | `failed` | The run failed (or was force-failed). |
 | `cancelled` | Stopped with `/cancel`. |
 
+### A source with no data
+
+When a run gets no records from its source, it ends `completed` with `no_data: true`, so you
+can tell it apart from a run that did its work. This happens in two cases:
+
+- **No jobs planned.** Planning finds nothing, as with an Elasticsearch query that matches
+  nothing, an empty SQL table read with `id_column`, or a `define_jobs` that yields no
+  job. The manager completes the run right after planning and dispatches nothing: no
+  dispatch loop starts. If the run was paused before planning, it stays `paused` and
+  completes, still `no_data`, as soon as you `/resume` it.
+- **Every job fetched 0 records.** The jobs ran (for example a SQL source without
+  `id_column`, which always plans one job), and none got a record. A job that dropped
+  itself with `SkipJob` is your pipeline's decision, not an empty source, so it does not
+  count. A run that failed is `failed`, never `no_data`.
+
+The manager logs `execution_no_data` (no jobs) or `execution_no_records` (empty jobs) and
+counts the run in `reflowfy_executions_no_data_total{reason="no_jobs"|"no_records"}`. The
+flag shows in `/executions/{id}/stats`, in the API's `/executions/{id}/status`, and in the
+`ExecutionSummary` that `on_execution_complete` receives (`summary.no_data`).
+
 `completed`, `failed` and `cancelled` are terminal. Every transition is a compare-and-set in the database, so concurrent requests (a cancel racing the end of a run, a pause racing completion) never overwrite each other: the loser gets a `409`.
 
 ### Job states
@@ -90,7 +110,7 @@ The answer is `202 Accepted` with the `execution_id`; planning and dispatch cont
 
 | Route | Service | Returns |
 |-------|---------|---------|
-| `GET /executions/{id}/status` | API | State, total/completed/failed jobs, success rate, error message. |
+| `GET /executions/{id}/status` | API | State, total/completed/failed jobs, success rate, error message, `no_data`. |
 | `GET /executions/{id}/stats` | Manager | Full statistics (below). |
 | `GET /executions/{id}/jobs?state=&limit=&offset=` | Manager | Job rows, oldest first. Page with `limit`/`offset` on large runs. |
 | `GET /executions/{id}/errors` | Manager | Failed jobs with error messages and tracebacks. |
@@ -101,6 +121,7 @@ The answer is `202 Accepted` with the `execution_id`; planning and dispatch cont
 - `state`, `total_jobs`, and job counts: `jobs_pending`, `jobs_dispatched`, `jobs_running`, `jobs_completed`, `jobs_failed`, `jobs_cancelled`, `jobs_retry_scheduled`, `deduplicated_jobs`;
 - `checkpoints` (jobs are saved in groups of `CHECKPOINT_BATCH_SIZE`) and `current_checkpoint`;
 - `runtime_params` (credentials masked; a push run shows `records` as `{"count": n}`), `rate_limit`, `error_message`;
+- `no_data`: true when the run completed with nothing from its source ([above](#a-source-with-no-data));
 - `parent_execution_id`, `depth` and `child_pipelines` (see [Chaining pipelines](./chaining.md));
 - `hooks`: when the [lifecycle hook](./chaining.md#lifecycle-hooks) fired, finished, and its error if any.
 

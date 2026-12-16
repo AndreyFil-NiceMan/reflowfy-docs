@@ -91,6 +91,7 @@ The shipper batches on a background thread and never blocks job processing. If E
 | `dispatch_stalled` | manager | No progress for 10 minutes. |
 | `lease_expired`, `orphaned_jobs_requeued` | manager | Jobs whose worker vanished. |
 | `execution_finished` | manager | The run ended. |
+| `execution_no_data`, `execution_no_records` | manager | The run completed with nothing from its source: no jobs planned, or every job fetched 0 records ([no data](./executions.md#a-source-with-no-data)). |
 | `job_processing`, `job_completed`, `job_failed`, `job_empty` | worker | A job's lifecycle. |
 | `job_dropped` | worker | Dropped by `SkipJob` (with `skip_reason`). |
 | `records_skipped`, `record_skipped` | worker | Records dropped by `SkipRecord` (the second, per record, only when `extra=` was given). |
@@ -120,6 +121,7 @@ The shipper batches on a background thread and never blocks job processing. If E
 | `reflowfy_step_retries_total` | counter | `pipeline`, `step` | Step retries inside jobs. |
 | `reflowfy_pipeline_starts_total` | counter | `pipeline`, `target`, `status` | Child runs: `requested`, `dropped`, `started`, `failed`. |
 | `reflowfy_pipeline_executions_total` | counter | `pipeline`, `mode` | Executions started. |
+| `reflowfy_executions_no_data_total` | counter | `pipeline`, `reason` | Executions that completed with no data from their source: `no_jobs` or `no_records`. |
 | `reflowfy_active_workers` | gauge | | Worker running (1) or stopped (0). |
 | `reflowfy_dlq_depth` | gauge | | Pending entries in the DLQ queue. |
 | `reflowfy_logs_dropped_total` | counter | | Log lines the Elasticsearch shipper dropped. |
