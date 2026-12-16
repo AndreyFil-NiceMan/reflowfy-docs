@@ -151,9 +151,15 @@ that is not found) exits non-zero with stdout empty and the reason on stderr, so
   ],
   "records_out": 3,
   "records_skipped": 2,
+  "no_data": false,
   "ok": true
 }
 ```
+
+`no_data` is true when the source returned nothing (no record fetched, no job dropped by
+`SkipJob`, nothing failed). Without `--json` the command then ends with
+`⚠️ Source returned no data: 0 records fetched, nothing was sent` instead of
+`✅ Test complete`, and exits 0, as the manager completes such a run with `no_data: true`.
 
 A step's `mode` is `sync`, `async`, `per_record`, `skipped` (declined by
 `should_apply_transformation`), `validate` (the `record_type` check) or `route` (a per-record
