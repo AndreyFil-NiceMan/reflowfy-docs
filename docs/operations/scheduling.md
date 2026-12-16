@@ -1,4 +1,5 @@
 ---
+description: "Start runs on a cron schedule declared on the pipeline, or queue a run for later through the DLQ endpoints; pause and resume schedules."
 sidebar_position: 4
 ---
 

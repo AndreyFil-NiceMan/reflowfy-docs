@@ -1,0 +1,27 @@
+[project]
+name = "reflowfy-docs-server"
+version = "0.1.0"
+description = "The Reflowfy docs site, its agent bundle and an MCP server, in one process"
+requires-python = ">=3.11"
+dependencies = [
+    "mcp>=1.10",
+    "starlette>=0.40",
+    "uvicorn>=0.30",
+]
+
+[dependency-groups]
+dev = ["pytest>=8", "httpx>=0.27"]
+reflowfy = [
+    "boto3>=1.45.0",
+    "reflowfy>=1.1.14",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["reflowfy_docs"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

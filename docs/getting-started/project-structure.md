@@ -32,18 +32,19 @@ my_project/
 ├── Dockerfile.worker
 ├── docker-compose.yml              # local stack (reflowfy run)
 ├── .dockerignore
+├── .gitignore                      # keeps .env, .venv/ and caches out of git
 ├── .env                            # deployment configuration (mode 600)
 ├── AGENTS.md                       # coding-agent context
 ├── CLAUDE.md                       # "@AGENTS.md"
-└── .claude/skills/reflowfy/        # the reflowfy skill (SKILL.md + docs/, these pages)
+├── .mcp.json / opencode.json       # the reflowfy-docs MCP server: these pages, for agents
+└── .claude/skills/reflowfy/        # the reflowfy skill (SKILL.md)
 ```
 
 Running `reflowfy init` again in an existing project only adds what is missing: it never
 overwrites a file you already have.
 
-:::note No `.gitignore`
-The scaffold does not write a `.gitignore`. Add one (at least `.env`, `.venv/`, `__pycache__/`)
-before your first commit: `.env` can hold credentials. Do commit `pyproject.toml` and `uv.lock`.
+:::note `.gitignore`
+The scaffold writes a `.gitignore` (when there is none) that keeps `.env`, which can hold credentials, `.venv/` and the caches out of git. Do commit `pyproject.toml` and `uv.lock`.
 :::
 
 ## `src/`
@@ -200,6 +201,7 @@ Compose file. `reflowfy init` fills a random `POSTGRES_PASSWORD` per project. Se
 ## Agent context
 
 `AGENTS.md`, `CLAUDE.md` and the skill folder teach coding agents (Claude Code, OpenCode) how to
-work in a Reflowfy project. Choose the target with `reflowfy init --agent`, skip it with
+work in a Reflowfy project; `.mcp.json` / `opencode.json` point them at the reflowfy-docs server
+they read these pages from. Choose the target with `reflowfy init --agent`, skip it with
 `--agent none`, and refresh the skill after an upgrade with `reflowfy skill install`. See
-[`reflowfy docs` and the agent skill](../cli/docs.md).
+[`reflowfy skill install` and the docs server](../cli/skill.md).

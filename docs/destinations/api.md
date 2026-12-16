@@ -1,4 +1,5 @@
 ---
+description: "api_destination sends a job's records to an HTTP endpoint: one request per job, or one per record with URL, query and header templates."
 sidebar_position: 2
 ---
 

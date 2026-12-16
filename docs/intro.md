@@ -105,8 +105,8 @@ partition count caps how many workers can consume at once.
   offline tests, and recorded fixtures that replay offline.
 - **Security:** `secret("ENV")` for credentials, redaction of stored rows, and an optional bearer
   token on the API (`REFLOWFY_API_TOKEN`).
-- **Agent-friendly:** the documentation ships inside the package (`reflowfy docs`), and
-  `reflowfy init` installs a skill for coding agents.
+- **Agent-friendly:** `reflowfy init` installs a skill for coding agents, who read this
+  documentation from its MCP server.
 
 ## Key concepts
 

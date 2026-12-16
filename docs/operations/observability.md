@@ -50,6 +50,8 @@ def define_destination(self, records, runtime_params):
     ...
 ```
 
+- `get_logger(name)` returns the logger `reflowfy.<name>`, a child of the framework's logger, so your lines get its handlers and fields. In a pytest `caplog` filter use `logger.name`, not `__name__`.
+- `extra=` fields are written to JSON log lines (`LOG_JSON=true`, the services' default). The plain-text format, which `reflowfy test` uses unless your shell sets `LOG_JSON`, shows only some of them: run `LOG_JSON=true reflowfy test ...` to see every field.
 - Inside a job you do not need to pass `execution_id`, `job_id` or `pipeline_name`: they are already bound.
 - Use `info` for decisions someone will ask about later ("why did nothing arrive?") and `debug` for volume.
 - **Never log record contents or credentials.** Log counts.
@@ -89,6 +91,7 @@ The shipper batches on a background thread and never blocks job processing. If E
 | `dispatch_stalled` | manager | No progress for 10 minutes. |
 | `lease_expired`, `orphaned_jobs_requeued` | manager | Jobs whose worker vanished. |
 | `execution_finished` | manager | The run ended. |
+| `execution_no_data`, `execution_no_records` | manager | The run completed with nothing from its source: no jobs planned, or every job fetched 0 records ([no data](./executions.md#a-source-with-no-data)). |
 | `job_processing`, `job_completed`, `job_failed`, `job_empty` | worker | A job's lifecycle. |
 | `job_dropped` | worker | Dropped by `SkipJob` (with `skip_reason`). |
 | `records_skipped`, `record_skipped` | worker | Records dropped by `SkipRecord` (the second, per record, only when `extra=` was given). |
@@ -122,6 +125,7 @@ The shipper batches on a background thread and never blocks job processing. If E
 | `reflowfy_record_rate_wait_seconds_total` | counter | `pipeline` | Seconds sends waited for the [record rate limit](./executions.md#records-per-minute). |
 | `reflowfy_pipeline_starts_total` | counter | `pipeline`, `target`, `status` | Child runs: `requested`, `dropped`, `started`, `failed`. |
 | `reflowfy_pipeline_executions_total` | counter | `pipeline`, `mode` | Executions started. |
+| `reflowfy_executions_no_data_total` | counter | `pipeline`, `reason` | Executions that completed with no data from their source: `no_jobs` or `no_records`. |
 | `reflowfy_active_workers` | gauge | | Worker running (1) or stopped (0). |
 | `reflowfy_dlq_depth` | gauge | | Pending entries in the DLQ queue. |
 | `reflowfy_logs_dropped_total` | counter | | Log lines the Elasticsearch shipper dropped. |

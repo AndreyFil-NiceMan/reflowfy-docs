@@ -129,6 +129,7 @@ class Nightly(AbstractPipeline[DayParams]):
 | `error_message` | The execution's error, if any. |
 | `first_errors` | Up to five failed jobs' errors. |
 | `parent_execution_id` | Set when this run was itself started by another. |
+| `no_data` | True when the run completed with nothing from its source (no jobs, or 0 records fetched). See [no data](./executions.md#a-source-with-no-data). |
 
 :::caution
 A wrong attribute name raises inside the hook. That is only recorded as the hook's error (see below), so the chained run silently never starts. Use exactly these names.

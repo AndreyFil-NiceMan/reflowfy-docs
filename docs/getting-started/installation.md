@@ -1,4 +1,5 @@
 ---
+description: "Install the reflowfy package and CLI with pip or uv, and what a project made by reflowfy init already has."
 sidebar_position: 1
 ---
 
@@ -68,4 +69,4 @@ environment.
 ## Next
 
 - [Quick Start](quick-start.md): scaffold a project and run your first pipeline.
-- [`reflowfy docs`](../cli/docs.md): the same documentation, offline, in your terminal.
+- [`reflowfy skill install`](../cli/skill.md): point your coding agents at this documentation over MCP.

@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: reflowfy-docs
+spec:
+  selector:
+    app.kubernetes.io/name: reflowfy-docs
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
