@@ -27,12 +27,14 @@ When a run gets no records from its source, it ends `completed` with `no_data: t
 can tell it apart from a run that did its work. This happens in two cases:
 
 - **No jobs planned.** Planning finds nothing, as with an Elasticsearch query that matches
-  nothing, an empty SQL table read with `id_column`, or a `define_jobs` that yields no
-  job. The manager completes the run right after planning and dispatches nothing: no
+  nothing, a SQL query with no rows, an S3 prefix with no matching key, or a `define_jobs`
+  that yields no job (a `job([])` plans none either). The manager completes the run right after planning and dispatches nothing: no
   dispatch loop starts. If the run was paused before planning, it stays `paused` and
   completes, still `no_data`, as soon as you `/resume` it.
-- **Every job fetched 0 records.** The jobs ran (for example a SQL source without
-  `id_column`, which always plans one job), and none got a record. A job that dropped
+- **Every job fetched 0 records.** The jobs ran and none got a record: for example a
+  custom source that plans its jobs without asking whether they hold data, an
+  `id_based_api_source` whose IDs all answer nothing, or a PushPipeline whose
+  `define_source` looks up keys that are not there. A job that dropped
   itself with `SkipJob` is your pipeline's decision, not an empty source, so it does not
   count. A run that failed is `failed`, never `no_data`.
 
