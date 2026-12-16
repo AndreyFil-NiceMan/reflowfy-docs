@@ -78,7 +78,7 @@ curl -X POST "http://localhost:8000/pipelines/orders_sync/run?region=eu&mode=loc
 - **Scalar parameters** (`str`, `int`, `float`, `bool`, and anything with `choices`) are query parameters.
 - **List and dict parameters** (for example a `PushPipeline`'s `records`) go in the JSON body.
 - `mode` is `local` or `distributed` (default `distributed`). `local` runs the jobs inside the manager process; `distributed` sends them to Kafka for the worker pool. The local Docker stack has no workers, so use `mode=local` there.
-- `rate_limit` overrides the pipeline's rate, in jobs per minute.
+- `rate_limit` overrides the pipeline's rate, in jobs per minute, and `record_rate_limit` its rate in records per minute.
 
 A pipeline in a subfolder (`pipelines/team_a/orders.py`) is served at `/pipelines/team_a/orders_sync/run`. `GET /pipelines` lists every pipeline with its parameters, folder and run path.
 
@@ -93,6 +93,7 @@ curl -X POST http://localhost:8001/run \
         "pipeline_name": "orders_sync",
         "runtime_params": {"region": "eu"},
         "rate_limit": 600,
+        "record_rate_limit": 6000,
         "mode": "local"
       }'
 ```
@@ -102,6 +103,7 @@ curl -X POST http://localhost:8001/run \
 | `pipeline_name` | `str` | Required. The pipeline's `name`. |
 | `runtime_params` | `dict` | The pipeline's parameters. |
 | `rate_limit` | `float` | Jobs per minute; `0` means unlimited. Must be `>= 0`. |
+| `record_rate_limit` | `float` | Records per minute, every worker together; `0` means unlimited. Must be `>= 0`. |
 | `mode` | `"local"` \| `"distributed"` | Defaults to the manager's `EXECUTION_MODE`. |
 | `execution_id` | `str` | Optional; your own id. A duplicate answers `409`. |
 | `enable_duplicate_records` | `bool` | Overrides the pipeline's [deduplication](./deduplication.md) setting for this run. |
@@ -122,7 +124,7 @@ The answer is `202 Accepted` with the `execution_id`; planning and dispatch cont
 
 - `state`, `total_jobs`, and job counts: `jobs_pending`, `jobs_dispatched`, `jobs_running`, `jobs_completed`, `jobs_failed`, `jobs_cancelled`, `jobs_retry_scheduled`, `deduplicated_jobs`;
 - `checkpoints` (jobs are saved in groups of `CHECKPOINT_BATCH_SIZE`) and `current_checkpoint`;
-- `runtime_params` (credentials masked; a push run shows `records` as `{"count": n}`), `rate_limit`, `error_message`;
+- `runtime_params` (credentials masked; a push run shows `records` as `{"count": n}`), `rate_limit`, `record_rate_limit`, `rate_limit_changed_at` (set by a [change mid-run](#changing-a-rate-mid-run)), `error_message`;
 - `no_data`: true when the run completed with nothing from its source ([above](#a-source-with-no-data));
 - `parent_execution_id`, `depth` and `child_pipelines` (see [Chaining pipelines](./chaining.md));
 - `hooks`: when the [lifecycle hook](./chaining.md#lifecycle-hooks) fired, finished, and its error if any.
@@ -139,6 +141,7 @@ Finished executions and their jobs are deleted after `EXECUTION_RETENTION_HOURS`
 | Resume | `POST /executions/{id}/resume` | Marks it `running` and starts a new dispatch loop. |
 | Cancel | `POST /executions/{id}/cancel` | Moves the run to `cancelled` and marks every job no worker has started `cancelled`. `409` if already finished. |
 | Retry failed | `POST /executions/{id}/retry-failed[?error_contains=text]` | Requeues the failed jobs (optionally only those whose error contains the text), reopens the run and restarts dispatch. `409` while paused. |
+| Change rates | `PATCH /executions/{id}/rate-limit` | Changes the job and/or record rate while the run goes on. See [Changing a rate mid-run](#changing-a-rate-mid-run). `409` if already finished. |
 | Force state | `PATCH /executions/{id}/state` | Administrative override: only `failed` (with `error_message`) or `cancelled`, from a non-terminal state. |
 
 Notes:
@@ -223,6 +226,68 @@ class OrdersSync(AbstractPipeline[EnvParams]):
 ```
 
 The token bucket is **per execution**, so two runs of the same pipeline at once each get their own rate. The resolved rate is stored on the execution when it is planned.
+
+### Records per minute
+
+`record_rate_limit` (attribute, `define_record_rate_limit(runtime_params)`, or the run request's
+`record_rate_limit`, in the same order as above) caps the **records sent** per minute, every worker
+of the execution together. The manager creates one shared bucket for the execution; each worker
+takes tokens from it right before it sends, about a second's worth at a time (at most 100), so a
+busy worker touches the database about once a second, not once per record. Tokens a job leaves
+unused stay with that worker for the run's next job, for at most a second, then go back to the
+shared bucket. Over any window of `T` seconds a run sends at most about
+`rate × T + one second's worth + one second's worth per worker`.
+
+How a destination pays for its records:
+
+| Destination | Paced |
+|---|---|
+| `kafka_destination`, `console_destination` | In slices of about a second's worth, each sent when its tokens are there. A failed slice is retried alone. |
+| `api_destination(per_record=True)` | Per request. A retried request does not pay again. |
+| `api_destination` (one request per job) | **Refused**: the job fails with `RecordRateNotSupported` (not retried). One request cannot be paced per record; use `per_record=True`, or `rate_limit` (jobs per minute). |
+| `pipeline_destination` | Not paced: the child run has its own limits. |
+| A destination of your own | Takes the job's records' worth, then sends once. |
+
+A record sent to two destinations (a list, `fan_out`) costs two tokens: it is two writes.
+
+If the run is cancelled or failed while a job waits for tokens, the job stops sending and ends
+`cancelled` (`record_rate_stopped` in its stats, counted as
+`reflowfy_jobs_processed_total{status="record_rate_stopped"}`). A job whose records would take
+longer to send than 80% of the worker's Kafka poll interval logs `record_rate_job_too_long`: plan
+smaller jobs.
+
+Each limited job's `stats` show `record_rate_limit`, `record_rate_tokens` (records paid for),
+`record_rate_sends` (paced sends: 1 for one batch, one per slice or request),
+`record_rate_carried` (tokens it got from an earlier job's leftovers) and
+`record_rate_wait_seconds`. `reflowfy_record_rate_wait_seconds_total{pipeline}` counts the time
+spent waiting, so a throttled run is not mistaken for a slow destination.
+
+### Changing a rate mid-run
+
+```bash
+curl -X PATCH http://localhost:8001/executions/$ID/rate-limit \
+  -H "Content-Type: application/json" \
+  -d '{"record_rate_limit": 1200}'
+```
+
+The API service has the same route (`PATCH /executions/{id}/rate-limit` on `:8000`) and forwards
+it. Give `rate_limit` (jobs per minute), `record_rate_limit` (records per minute) or both; a field
+left out keeps its rate, and `0` or `null` lifts that limit. A running, paused or still-planning
+execution can change; a finished one answers `409`, an unknown one `404`, an empty body `422`.
+
+The change applies to **every job and record sent after it**, within about a second:
+
+- the dispatch loop follows the new job rate (tokens already accrued are kept, up to the new
+  burst);
+- every job a worker starts from then on reads the run's record rate first, so jobs already
+  queued in Kafka are paced too, and jobs already sending follow it at their next take;
+- a record limit set on a run that had none applies to the jobs that start after it; a job
+  already sending with no limit finishes unpaced;
+- lifting the record limit lets waiting jobs send at once, and a batch `api_destination`
+  (refused under a record limit) sends again.
+
+The new rates are saved on the execution, so a resumed run keeps them, and the stats show
+`rate_limit_changed_at`. The manager logs `rate_limit_changed` with the old and new rate.
 
 ## Environment variables
 
