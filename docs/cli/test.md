@@ -91,6 +91,8 @@ first prompt forever.
   plain-list forms are unchanged: `-p records=1,2,3`, and objects separated by commas.
 - A JSON list that does not parse (`[{"a": 1}, {"b"`) is refused, not split at its commas, and
   the error says where it breaks: `not valid JSON (Expecting ':' delimiter at character 16)`.
+  A `dict` parameter whose JSON does not parse (`-p 'filters={"a": 1'`) says where it breaks the
+  same way, instead of `must be object`.
 - `--no-input` uses defaults and fails on a missing required parameter. Use it in scripts and CI.
 - At a prompt for an optional parameter with no default, Enter leaves it unset.
 - When stdin runs out without `--no-input` (a script, `< /dev/null`), the prompts stop and the
@@ -156,6 +158,13 @@ library's (`asyncio.to_thread`, the thread pool), so the first line is yours. A 
 list, or raise `SkipJob` (see [Skipping](../core-concepts/skipping.md)). A failing per-record route
 (a `@destination(per_record=True)` function) shows `RecordDestinationError` with the
 destination, the record's position and, below it, the function's own exception as the cause.
+
+**A failed job stops the batch.** When a plan has several jobs (for example `docs_per_job` on a
+source) and one fails, `reflowfy test` stops at that job and does not run the rest. If the plan
+had more jobs, a yellow line under the failure says so:
+`stopped at this job: the plan's later jobs were not run (production runs every job)`, and
+`--json` adds `"jobs_not_run": true` to that batch. Checking for more jobs only plans them; it
+fetches nothing.
 
 The final line names the steps that skipped records, for example
 `5 records processed, 2 skipped (record_type: 1, my_step: 1)`, and ends
@@ -229,7 +238,8 @@ single-job run failed (see [Exit codes](#exit-codes)).
 
 A step's `mode` is `sync`, `async`, `per_record`, `skipped` (declined by
 `should_apply_transformation`), `validate` (the `record_type` check) or `route` (a per-record
-destination). A batch may also carry `error`, `children` (followed runs) and `start_notes`.
+destination). A batch may also carry `error`, `children` (followed runs), `start_notes`, and
+`jobs_not_run: true` when a failed job stopped it before the plan's later jobs ran.
 
 ## Pipelines started by a job
 

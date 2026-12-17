@@ -111,8 +111,9 @@ Each step's output is checked against the record type it promises:
 
 - a `@transformation` function's return annotation: `-> List[X]` (or `Tuple[X, ...]`);
 - a per-record step's return annotation: `-> X | None` or `-> X | List[X] | None` read as `X`;
-- for a `BaseTransformation` subclass, an `output_type` class attribute holding the record type
-  (not a list of it):
+- for a `BaseTransformation` subclass, an `output_type` class attribute holding the type of
+  **one** record the step returns. A list type (`output_type = List[TaxedOrder]`, or `list`,
+  `Tuple[...]`) raises `TypeError` when the class is defined: write `output_type = TaxedOrder`.
 
 ```python
 from reflowfy import BaseTransformation

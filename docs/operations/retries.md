@@ -176,7 +176,7 @@ A job whose worker **disappeared** (killed, out of memory, network partition) ne
 
 These fields appear only for a pipeline with `job_retry`. `retry_scheduled` and `retry_in_seconds` are written only on the stats saved when a retry is scheduled (the job back in `pending`, waiting out its backoff); the next run of the job overwrites its stats, so a job that has since completed or finally failed no longer has them. A job that succeeds after retries keeps `retry_count` and `error_history` in its stats, so it does not look like a first-time success. A job is counted in `reflowfy_jobs_failed_total` only on its final failure.
 
-The error type in these logs and stats, and in the job's `error_type`, is the error your hook raised (`SourceError`, `ConnectionError`, `KeyError`...), not the `PipelineError` that wraps it to name the step. See [Observability](./observability.md#metrics).
+The error type in these logs and stats, and in the job's `error_type`, is the error your hook raised (`SourceError`, `ConnectionError`, `KeyError`...), not the `PipelineError` that wraps it to name the step. Likewise a step's error is named, not the `TransformationError` around it, and a per-record destination function's error, not the `RecordDestinationError` around it. `StepOutputError` and `RecordValidationError` keep their own names. See [Observability](./observability.md#metrics).
 
 ## Choosing
 

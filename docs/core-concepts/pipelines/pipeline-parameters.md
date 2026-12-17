@@ -160,6 +160,11 @@ route, and [`reflowfy validate`](../../cli/validate.md) and `GET /pipelines` `pr
   parameters**;
 - `list` and `dict` parameters (a PushPipeline's `records` included) go in the **JSON body**.
 
+A query string is text, so a choice that is an `int` or a `bool` is read from it:
+`Literal[1, 2]` takes `?shard=2`, `Literal[True, False]` takes `?flag=true` (or `false`, `1`, `0`,
+`yes`, `no`, `on`, `off`). A mixed `Literal["auto", 1]` takes `1` as the choice `1`, on the
+query string and in `-p`.
+
 An undeclared query parameter (`?regoin=us`), a misspelt body field, or a JSON body sent to a
 pipeline that takes only query parameters answers **422** naming the parameter (and, for a query
 parameter, the declared ones), instead of running on the defaults. An empty body (`{}`, `null`)
@@ -179,7 +184,8 @@ description.
 **CLI.** `reflowfy test` takes `-p key=value` (repeatable) and prompts for any missing required
 parameter; parameters with choices are picked from a menu in a terminal. Values typed on the
 command line are converted to the parameter's type: `true`/`yes`/`1`/`on` for a `bool`, numbers
-for `int`/`float`, JSON for `list` and `dict` (`-p 'tax_rates={"eu": 0.2}'`). `--no-input` never
+for `int`/`float`, JSON for `list` and `dict` (`-p 'tax_rates={"eu": 0.2}'`). An `int` or
+`bool` choice works the same way: `-p shard=2`, `-p flag=true`. `--no-input` never
 prompts. See [`reflowfy test`](../../cli/test.md).
 
 ## Declaring parameters by hand

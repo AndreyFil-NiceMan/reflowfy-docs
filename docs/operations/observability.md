@@ -158,8 +158,12 @@ The shipper batches on a background thread and never blocks job processing. If E
 hooks (`define_transformations`, `define_destination`, the source's `fetch`...) is wrapped in a
 `PipelineError` naming the step. The job's `error_type`, the types in `error_history`, the retry
 logs and `reflowfy_jobs_failed_total{error_type}` name the error it wrapped (`SourceError`,
-`ConnectionError`, `KeyError`...), not `PipelineError`; the message still names the step. Its
-subclasses, such as `RecordValidationError` and `StepOutputError`, are counted as they are.
+`ConnectionError`, `KeyError`...), not `PipelineError`; the message still names the step. The
+same holds for a `TransformationError` (a step's error) and a `RecordDestinationError` (the error
+of a `@destination(per_record=True)` function): the job is counted under the error they wrap
+(`ValueError`, `SourceError`, `KeyError`...), so a bug and an outage do not look the same.
+Subclasses that are errors of their own, such as `RecordValidationError` and `StepOutputError`,
+keep their names.
 
 Labels are low-cardinality on purpose. Never put an id, a message or a record value in a label: ids belong in logs and traces.
 

@@ -88,7 +88,7 @@ Every registered pipeline gets a typed route on the API service (port `8000` in 
 curl -X POST "http://localhost:8000/pipelines/orders_sync/run?region=eu&mode=local"
 ```
 
-- **Scalar parameters** (`str`, `int`, `float`, `bool`, and anything with `choices`) are query parameters.
+- **Scalar parameters** (`str`, `int`, `float`, `bool`, and anything with `choices`) are query parameters. A choice that is an `int` or a `bool` is read from the text: `?shard=2&flag=true` for `Literal[1, 2]` and `Literal[True, False]`.
 - **List and dict parameters** (for example a `PushPipeline`'s `records`) go in the JSON body.
 - `mode` is `local` or `distributed`. Left out, the manager uses its own `EXECUTION_MODE` (the local Docker stack runs `local`). `local` runs the jobs inside the manager process; `distributed` sends them to Kafka for the worker pool. The answer's `mode` is the mode the manager used.
 - `rate_limit` overrides the pipeline's rate, in jobs per minute, and `record_rate_limit` its rate in records per minute.

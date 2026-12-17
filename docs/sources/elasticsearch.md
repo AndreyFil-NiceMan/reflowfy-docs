@@ -19,12 +19,12 @@ from reflowfy import elastic_source
 | `url` | `str` | required | Elasticsearch URL |
 | `index` | `str` | required | Index or index pattern |
 | `base_query` | `dict` | required | Query body (`query`, `sort`, `_source`, `aggs`...). Supports `{{ param }}` templates |
-| `size` | `int` | `1000` | Documents per search page (and per pre-scan page when planning needs one) |
+| `size` | `int` | `1000` | Documents per search page (and per pre-scan page when planning needs one). Must be an `int` >= 1, checked like `docs_per_job`, and at most the index's `index.max_result_window` (10 000 by default) |
 | `scroll` | `str` | `"2m"` | Scroll timeout per page, used when a job scrolls |
 | `auth` | `tuple` | `None` | `(username, password)` for basic auth. Pass the password as `secret("ENV")` |
 | `verify_certs` | `bool` | `True` | Verify TLS certificates |
-| `docs_per_job` | `int` | `None` | Plan `ceil(count / docs_per_job)` jobs. Unset: one job. Must be an `int` >= 1 (or a `{{ }}` template that renders to one); anything else raises `ValueError` |
-| `max_slices` | `int` | `1024` | Upper bound on the number of jobs `docs_per_job` plans |
+| `docs_per_job` | `int` | `None` | Plan `ceil(count / docs_per_job)` jobs. Unset: one job. Must be an `int` >= 1, a string of digits (`"100"`: a rendered template is text) or a `{{ }}` template that renders to one. Anything else (`0`, `-1`, `True`, `"ten"`) raises `ValueError` when the source is built, or for a template once it renders at planning |
+| `max_slices` | `int` | `1024` | Upper bound on the number of jobs `docs_per_job` plans. Must be an `int` >= 1, checked like `docs_per_job` |
 | `window_mode` | `str` | `"snapshot"` | `"snapshot"` or `"range"`; how `docs_per_job` windows are read (see below). Any other value raises `ValueError` when the source is built (or, for a `{{ }}` template, once it resolves at planning) |
 | `pit_keep_alive` | `str` | `"30m"` | Lifetime of the point-in-time a snapshot run reads from |
 | `retry` | `RetryConfig` | `None` | Retry a failed fetch inside the job. See [Retries](../operations/retries.md) |

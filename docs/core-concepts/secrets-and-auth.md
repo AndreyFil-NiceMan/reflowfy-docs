@@ -51,6 +51,8 @@ secret('ORDERS_DB_URL'): environment variable ORDERS_DB_URL is not set in this p
 
 There is no default value on purpose: a default would not travel with the name, so a worker without the variable would silently use something else. `reflowfy test` needs the variable in your shell too.
 
+**Call `secret()` inside the hook** (`define_source`, `define_destination`), not at module level. A module-level `DB_URL = secret("ORDERS_DB_URL")` runs when the file is imported, so with the variable unset the **whole file** fails to load: every pipeline in it is missing, not just the one that needs the variable. Inside the hook, only a run of that pipeline fails, with the `SecretError` above.
+
 `secret()` works anywhere a source takes a string, including inside a tuple or dict:
 
 ```python

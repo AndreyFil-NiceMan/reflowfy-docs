@@ -19,7 +19,7 @@ from reflowfy import sql_source
 | `connection_url` | `str` | required | SQLAlchemy URL. Pass it as `secret("ENV")` to keep the password out of job messages |
 | `query` | `str` | required | The query. A template: `{{ value }}` is a bound parameter, `{{ name \| ident }}` an identifier |
 | `id_column` | `str` | `None` | Integer column to cut the run into id ranges. Must be a plain identifier and hold integers. Use the column's name as the query returns it: a table prefix (`o.id`) raises `SqlTemplateError`; alias the column in the `SELECT` instead |
-| `batch_size` | `int` | `1000` | Width of each id range (ids, not rows). An int of 1 or more, else `ValueError`; a templated value is checked when it is resolved |
+| `batch_size` | `int` | `1000` | Width of each id range (ids, not rows), or rows per job when very sparse ids switch planning to `row_number` (see below). An int of 1 or more, else `ValueError`; a templated value is checked when it is resolved |
 | `params` | `dict` | `None` | Values for hand-written `:name` binds in the query |
 | `retry` | `RetryConfig` | `None` | Retry a failed fetch inside the job. See [Retries](../operations/retries.md) |
 | `**engine_kwargs` | | | Passed to `sqlalchemy.create_engine` (`pool_pre_ping=True` is set unless you override it) |
@@ -28,7 +28,7 @@ Each row becomes one record, `{"data": {column: value, ...}}`.
 
 **Column values arrive as JSON types.** A fetched record is made JSON-safe before any step sees it, and a value that is not a JSON type becomes its `str()`. A `date` arrives as `"2026-01-02"`, a `datetime` as `"2026-01-02 03:04:00"` (a space, not `T`), and a PostgreSQL `NUMERIC`/`DECIMAL` as a string such as `"12.50"`. Declare those fields as `str` in a [record type](../core-concepts/pipelines/typed-records.md), since `amount: float` would reject every row. Alternatively, cast in the query (`amount::float8`, `to_char(issued_on, 'YYYY-MM-DD')`) or convert in a step.
 
-`batch_size` counts ids, not rows: for jobs of an exact row count, plan them yourself with `define_jobs`.
+`batch_size` counts ids, not rows, in the usual `range` planning. When very sparse ids switch planning to `row_number` (below), it counts rows per job instead. For jobs of an exact row count in every case, plan them yourself with `define_jobs`.
 
 `time_column` is accepted but not used: time windows are not planned, and setting it logs the warning `sql_time_column_unused`. Cut by `id_column`, or plan the jobs yourself with `define_jobs` (see [Sources](../core-concepts/sources.md#owning-the-cut-define_jobs)).
 
@@ -59,7 +59,7 @@ class UsersPipeline(AbstractPipeline[RuntimeParams]):
 ## How a run is cut into jobs
 
 - **With `id_column`**, the manager runs `SELECT MIN(id), MAX(id), COUNT(id)` over your query and plans one job per range `[lo, lo + batch_size)` up to the maximum. Each job runs your query wrapped in `WHERE id >= :lo AND id < :hi`. `batch_size` is a range width, so sparse ids give smaller jobs (and a range with no rows is a job that reads nothing). An empty result plans no jobs.
-- **Very sparse ids.** When fixed steps of `batch_size` would make far more ranges than the row count needs (ids 1 and 1 000 000 000 would make a million ranges, nearly all empty), the ranges are cut at every `batch_size`-th id instead, read with `ROW_NUMBER()`. Rows sharing an id stay in one range. This needs a database with window functions (PostgreSQL, SQLite 3.25+, MySQL 8). The info log `sql_windows_planned` says how many ranges were planned and the method, `range` or `row_number`.
+- **Very sparse ids.** When fixed steps of `batch_size` would make far more ranges than the row count needs (ids 1 and 1 000 000 000 would make a million ranges, nearly all empty), the ranges are cut at every `batch_size`-th row instead, read with `ROW_NUMBER()`. Then `batch_size` counts rows per job, not ids. Rows sharing an id stay in one range, so a job can hold a few more. This needs a database with window functions (PostgreSQL, SQLite 3.25+, MySQL 8). The info log `sql_windows_planned` says how many ranges were planned and the method, `range` or `row_number`.
 - **Rows whose id is NULL** fall in no range, so one extra job reads them (`WHERE id IS NULL`), logged as `sql_null_ids_planned` with the row count. Older versions read them in no job.
 - **`id_column` must hold integers.** A value that is not an integer raises `ValueError` naming the column (not the value). Leave `id_column` off to read the result in one job.
 - **Without `id_column`**, the run is one job that reads the whole result. The manager first checks that the query returns at least one row, so an empty result plans no jobs.
@@ -176,6 +176,6 @@ PostgreSQL works out of the box (`psycopg2` ships with Reflowfy); for other data
 
 A failed query raises `SourceError` (retried by `retry=` and by `job_retry` by default); a bad template raises `SqlTemplateError`, which is never retried. This holds at planning too: a missing table or a wrong password while the manager plans the jobs is a `SourceError`, not SQLAlchemy's own error. `health_check()` runs `SELECT 1`.
 
-Error messages leave out the values bound to the statement. SQLAlchemy's `[parameters: ...]` list is removed, and a value PostgreSQL could not parse is shown as `"…"`. So a job's `error_message` never holds an id or an email from your `WHERE` clause.
+Error messages leave out the values bound to the statement. SQLAlchemy's `[parameters: ...]` list is removed, a value PostgreSQL could not parse is shown as `"…"`, and PostgreSQL's `LINE n:` context line (which repeats part of the statement, values included) is removed too. This holds for a job's `error_message` and its `error_traceback`, as served by `/executions/{id}/errors` and `/jobs`. So neither holds an id or an email from your `WHERE` clause.
 
 A `bytea` (binary) column is serialized like a `bytes` value (`b'...'`), the same on every run. It used to be a memory address that changed each run, so the bytes were lost and content dedup saw a new record every time.
