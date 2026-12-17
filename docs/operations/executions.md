@@ -89,7 +89,7 @@ curl -X POST "http://localhost:8000/pipelines/orders_sync/run?region=eu&mode=loc
 ```
 
 - **Scalar parameters** (`str`, `int`, `float`, `bool`, and anything with `choices`) are query parameters. A choice that is an `int` or a `bool` is read from the text: `?shard=2&flag=true` for `Literal[1, 2]` and `Literal[True, False]`.
-- **List and dict parameters** (for example a `PushPipeline`'s `records`) go in the JSON body.
+- **List and dict parameters** (for example a `PushPipeline`'s `records`) go in the JSON body. With no body at all, they get their declared defaults.
 - `mode` is `local` or `distributed`. Left out, the manager uses its own `EXECUTION_MODE` (the local Docker stack runs `local`). `local` runs the jobs inside the manager process; `distributed` sends them to Kafka for the worker pool. The answer's `mode` is the mode the manager used.
 - `rate_limit` overrides the pipeline's rate, in jobs per minute, and `record_rate_limit` its rate in records per minute.
 - The route answers `200 OK` with the `execution_id` once the manager has taken the run; planning and dispatch go on in the background. (The manager's own `/run` below answers `202 Accepted`.)
@@ -119,8 +119,8 @@ curl -X POST http://localhost:8001/run \
 |-------|------|-------------|
 | `pipeline_name` | `str` | Required. The pipeline's `name`. |
 | `runtime_params` | `dict` | The pipeline's parameters. |
-| `rate_limit` | `float` | Jobs per minute; `0` means unlimited. Must be `>= 0`. |
-| `record_rate_limit` | `float` | Records per minute, every worker together; `0` means unlimited. Must be `>= 0`. |
+| `rate_limit` | `float` | Jobs per minute; `0` means unlimited. Must be a JSON number `>= 0`. |
+| `record_rate_limit` | `float` | Records per minute, every worker together; `0` means unlimited. Must be a JSON number `>= 0`. |
 | `mode` | `"local"` \| `"distributed"` | Defaults to the manager's `EXECUTION_MODE`. |
 | `execution_id` | `str` | Optional; your own id. A duplicate answers `409`. |
 | `enable_duplicate_records` | `bool` | Overrides the pipeline's [deduplication](./deduplication.md) setting for this run. |
@@ -128,7 +128,8 @@ curl -X POST http://localhost:8001/run \
 An unknown field in the body answers `422`, so a misspelt field is not dropped silently. The
 same holds for every request body the manager and the API take: `/run`, `/dlq/schedule`,
 `PATCH /executions/{id}/state`, `PATCH /executions/{id}/rate-limit` and the schedule
-pause/resume body.
+pause/resume body. A rate must be a JSON number: `true` or `"60"` answers `422` (they used
+to be read as `1` and `60`).
 
 The answer is `202 Accepted` with the `execution_id`; planning and dispatch continue in the background. An unknown pipeline answers `404` and invalid parameters `422` right away, rather than failing later. On the manager's `/run`, a parameter the pipeline does not declare is ignored and reported in the response's `warnings` (so a typo like `totl=5` does not run silently on defaults); the API's per-pipeline route answers `422` instead. A `PushPipeline`'s `records` is its input, not an undeclared parameter, so a push run gets no such warning.
 
@@ -300,7 +301,8 @@ it. Give `rate_limit` (jobs per minute), `record_rate_limit` (records per minute
 left out keeps its rate, and `0` or `null` lifts that limit. The answer's `new` shows a lifted
 limit as `null`, while the execution row and `/executions/{id}/stats` store it as `0`: both mean
 no limit (the `0` keeps a resumed run from falling back to the pipeline's own rate). A running, paused or still-planning
-execution can change; a finished one answers `409`, an unknown one `404`, an empty body `422`.
+execution can change; a finished one answers `409`, an unknown one `404`, an empty body `422`. A rate that is not a
+JSON number (`true`, `"60"`) answers `422`.
 
 The change applies to **every job and record sent after it**, within about a second:
 

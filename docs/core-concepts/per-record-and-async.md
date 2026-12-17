@@ -127,7 +127,7 @@ Options are bound against the function's signature right there, so a typo or a m
 
 ## One shared client: `RecordTransformation`
 
-Subclass `RecordTransformation` when the records of a step should share a resource such as an HTTP client. `setup()` runs once before the step's records, `teardown()` once after them (even on failure). `concurrency`, `timeout` and `on_error` are class attributes:
+Subclass `RecordTransformation` when the records of a step should share a resource such as an HTTP client. `setup()` runs once before the step's records, `teardown()` once after them (even on failure). `concurrency`, `timeout` and `on_error` are class attributes. A `concurrency` that is not an integer `>= 1` (`0`, `2.5`) raises `ValueError`: when the class is defined, or, if set on the instance, when the step runs.
 
 ```python
 import httpx

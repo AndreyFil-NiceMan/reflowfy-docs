@@ -168,7 +168,8 @@ query string and in `-p`.
 An undeclared query parameter (`?regoin=us`), a misspelt body field, or a JSON body sent to a
 pipeline that takes only query parameters answers **422** naming the parameter (and, for a query
 parameter, the declared ones), instead of running on the defaults. An empty body (`{}`, `null`)
-is fine. A list or dict parameter sent in the query string (`?tags=vip`) answers 422 saying it
+is fine. With no body at all, each list or dict parameter gets its declared `default`, as
+scalars do on the query string; one with no default stays out. A list or dict parameter sent in the query string (`?tags=vip`) answers 422 saying it
 goes in the JSON request body: `parameter(s) ['tags'] go in the JSON request body, not the query
 string (lists and objects): {"tags": [...]}`.
 

@@ -53,6 +53,7 @@ Details worth knowing:
 
 - A claim held by the **same** job counts as won: a job re-run after its worker died is not a duplicate of itself. The flip side: **a crash mid-send can re-send records.** If a worker (or, in local mode, the manager) dies while a job is sending, the job is run again and its claims are still its own, so it sends all its records again, including the ones written before the crash. Dedup stops a record being sent by two *different* jobs, not a re-run of the same job. Make the destination idempotent (a Kafka key plus a compacted topic, an upsert by id) if that matters.
 - A job that fails releases its claims, so its retry can send the records.
+- An **optional** destination of a `fan_out` that failed, or was not sent to because it was unhealthy, gives back its claims while the job completes (info log `dedup_optional_released`). The next run sends those records to it again. They used to stay claimed, so a destination that recovered never got them.
 - A job whose transformations dropped every record is not a duplicate; it simply sends nothing.
 - When records were dropped, `define_destination` is called again with only the records that remain, so a destination built from the records (an `api_destination` body, for example) matches what is sent. A [per-record destination or a `fan_out`](../destinations/per-record-destinations.md) is not re-resolved; each record is deduplicated against each of its own destinations, so one record sent to two topics is two independent writes.
 

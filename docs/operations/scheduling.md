@@ -42,7 +42,7 @@ class DailyReport(AbstractPipeline[ReportParams]):
 How schedules behave:
 
 - **Times are UTC.** For 02:00 local time, convert it.
-- Schedules are validated when the class is defined: a duplicate name or an invalid cron expression raises immediately.
+- Schedules are validated when the class is defined: a duplicate name or an invalid cron expression raises immediately. So does a cron that never fires because no date matches it, such as `0 0 31 2 *` (February 31st): `ValueError: ... never fires: no date matches it`. It used to pass, then stop the manager's scheduler at startup, so no schedule of the project ran.
 - On startup the manager syncs the declared schedules to the database: new ones are added, a changed cron expression recomputes the next run, a schedule no longer in the code is disabled.
 - The scheduler polls every `PIPELINE_SCHEDULER_POLL_INTERVAL_SECONDS` (default `30`). A schedule that came due while the manager was down fires **once** on the next poll; missed ticks are not replayed.
 - Runs may **overlap**: a new tick fires even if the previous run of the same pipeline is still going.

@@ -42,6 +42,8 @@ def define_destination(self, records, runtime_params):
   check failed, so it was not sent to`, with the number of records not written there), and it is
   counted in `destinations_failed_optional` like one whose send failed. It used to be sent to
   anyway, and its retries cost every job seconds to reach the same failure.
+- With [content deduplication](../operations/deduplication.md), a failed optional destination
+  gives back its claims (`dedup_optional_released`), so the next run sends those records to it.
 - A `fan_out` inside a `fan_out` is not allowed.
 
 :::note
@@ -120,7 +122,9 @@ class RoutedOrders(AbstractPipeline[OrdersParams]):
   `on_error` says; filter records in a [transformation](../core-concepts/transformations.md)
   instead.
 - For anything the decorator does not cover, subclass `RecordDestination` (exported from
-  `reflowfy`) and override `destination_for_record`.
+  `reflowfy`) and override `destination_for_record`. Its `concurrency` must be an integer `>= 1`
+  (or `None` for the default): anything else raises `ValueError`, when the class is defined or,
+  if set on the instance, when the destination is used.
 
 ### Routing is a step
 

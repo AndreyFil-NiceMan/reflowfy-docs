@@ -92,7 +92,7 @@ One exception: when you leave `never_retry` at its default, a class you name exa
 `httpx.HTTPStatusError`, which `response.raise_for_status()` raises, is **not** in the default `retry_on`. A step that calls it on a 503 is not retried. Either add it yourself (`retry_on=(httpx.HTTPStatusError, httpx.TransportError)`) or raise a `SourceError` / `DestinationError` from the step.
 :::
 
-`SourceError` takes three arguments, the source's name, a message and the original error: `SourceError("orders_api", "HTTP 503", exc)`. `DestinationError` takes the destination's name and a message, then optionally the original error and a `retry_after` in seconds: `DestinationError("crm", "HTTP 503", exc)`. Plain `RuntimeError` or `ValueError` from your code is not retried.
+`SourceError` takes the source's name, a message and, optionally, the original error: `SourceError("orders_api", "HTTP 503", exc)` or `SourceError("orders_api", "HTTP 503")`. `DestinationError` takes the destination's name and a message, then optionally the original error and a `retry_after` in seconds: `DestinationError("crm", "HTTP 503", exc)`. Plain `RuntimeError` or `ValueError` from your code is not retried.
 
 ```python
 import httpx
