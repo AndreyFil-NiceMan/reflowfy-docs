@@ -148,7 +148,10 @@ destination on its own, so one that fails does not re-send what the others alrea
 ## Health checks
 
 Before sending, the worker asks the destination whether it is healthy. If it is not, the job fails
-with a `DestinationError` (so a pipeline with `job_retry` retries it later).
+with a `DestinationError` (so a pipeline with `job_retry` retries it later). Its error names the
+cause the probe saw, for example `Destination health check failed: Kafka destination:
+KafkaConnectionError: ...` or `... API destination: HEAD https://api.example.com answered HTTP
+503`; `reflowfy test` shows the same.
 
 - **API destination:** one `HEAD` request to the host (falling back to `OPTIONS`); a status below
   500 counts as healthy. A failed probe is tried once more after one second. Turn it off with

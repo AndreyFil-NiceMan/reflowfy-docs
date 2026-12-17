@@ -109,16 +109,27 @@ Set a token and both the API and the manager require `Authorization: Bearer <tok
 route except `/health` and `/metrics` (so probes and Prometheus keep working). The API forwards
 the token to the manager.
 
+With `reflowfy deploy`, pass the token on every deploy (a token set on the release by hand is
+reset by the next one):
+
 ```bash
-# The chart stores it in a secret named <release>-api-token
-helm upgrade reflowfy <chart> --reuse-values --set auth.apiToken="$(openssl rand -hex 32)"
+# .env — the chart stores it in a secret named <release>-api-token
+REFLOWFY_API_TOKEN=<a long random string, e.g. from: openssl rand -hex 32>
 
 # Or reference a secret you manage
-kubectl create secret generic reflowfy-api-token --from-literal=token=...
-helm upgrade reflowfy <chart> --reuse-values --set auth.existingSecret=reflowfy-api-token
+kubectl create secret generic reflowfy-api-token --from-literal=token="$(openssl rand -hex 32)"
+reflowfy deploy --api-token-secret reflowfy-api-token   # or REFLOWFY_API_TOKEN_SECRET in .env
 ```
 
-`reflowfy deploy` has no flag for it: run the `helm` command it prints with the extra `--set`.
+`--api-token` / `REFLOWFY_API_TOKEN` goes to helm in a temporary `0600` values file, never on
+its command line. Without a token, `reflowfy deploy` warns that both Routes are open. With
+your own `helm` command, set `auth.apiToken` in a values file (`-f`) rather than with `--set`,
+which any user of the machine can read while helm runs.
+
+If the API and the manager hold different tokens, a run through the API answers `502` "The
+manager refused the API's token (HTTP 401): set the same REFLOWFY_API_TOKEN on the API and the
+manager".
+
 See [Secrets and auth](../core-concepts/secrets-and-auth.md).
 
 ## Your pipelines' environment variables
@@ -169,7 +180,10 @@ DEPLOY_POSTGRES=false
 DATABASE_URL=postgresql://reflowfy:...@pg.prod:5432/reflowfy
 ```
 
-`reflowfy deploy` splits the URL into `postgresql.external.*`. Behind PgBouncer, set
+`reflowfy deploy` splits the URL into `postgresql.external.*`. The chart passes the password to
+the pods as `DATABASE_PASSWORD` and builds `DATABASE_URL` from it verbatim; the services
+percent-encode the characters that would end the password field (`@ / : # ?`), so a password
+such as `p@ss` works as it is. One already encoded (`p%40ss`) is kept. Behind PgBouncer, set
 `DB_SESSION_KEEPALIVES=false` on the services (PgBouncer rejects the startup options Reflowfy
 uses for TCP keepalives).
 

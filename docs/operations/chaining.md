@@ -14,7 +14,7 @@ One pipeline can start another. Pick the mechanism by **who asks** and **what th
 | `run_pipeline(name, params)` | lifecycle hooks (`on_execution_*`) | right away, in its own thread | params only |
 | `schedules = [ScheduledRun(...)]` | the class | at the cron time | fixed params (see [Scheduling](./scheduling.md)) |
 
-A child's failure never fails the parent. A child that cannot start is recorded as `failed` with an error, and the parent job is not affected.
+A bad request fails the job that makes it: `start_pipeline` and `pipeline_destination` check the target and the params at the call (see [Checked at the call](#checked-at-the-call)) and raise `PipelineStartError`. After that, a child never fails the parent: one that cannot start when the manager starts it (the pipeline is gone, its params are no longer valid) is recorded as `failed` with an `error` in the parent's `child_pipelines`, and one that fails while it runs fails only its own execution. Its error is on the child execution (`/executions/{child_id}/errors`); the parent's `child_pipelines` row shows its `state`.
 
 ## `start_pipeline`: a child per job
 
@@ -100,7 +100,7 @@ class Nightly(AbstractPipeline[DayParams]):
     name = "nightly"
 
     def on_execution_complete(self, summary: ExecutionSummary, runtime_params: DayParams) -> None:
-        if summary.jobs_failed == 0:
+        if not summary.no_data:
             run_pipeline("rebuild_index", {"day": runtime_params.get("day", "")})
 
     def on_execution_failed(self, summary: ExecutionSummary, runtime_params: DayParams) -> None:
@@ -110,7 +110,7 @@ class Nightly(AbstractPipeline[DayParams]):
         ...
 ```
 
-- `on_execution_complete` fires only when the execution ends `completed`. A run with some failed jobs still ends `completed`, so check `summary.jobs_failed`.
+- `on_execution_complete` fires only when the execution ends `completed`. A run in which any job failed ends `failed` and fires `on_execution_failed`, whose `summary.jobs_failed` and `first_errors` say which.
 - `runtime_params` are the execution's params with defaults applied (a `PushPipeline`'s `records` included).
 - Hooks must be plain `def` (an `async def` hook raises at class definition).
 - `reflowfy test` and `reflowfy.testing` never fire hooks.
@@ -120,6 +120,7 @@ class Nightly(AbstractPipeline[DayParams]):
 | Attribute | Description |
 |-----------|-------------|
 | `execution_id`, `pipeline_name`, `state` | Which run, and how it ended. |
+| `succeeded` | True when `state` is `completed` (a property). |
 | `jobs_total`, `jobs_completed`, `jobs_failed`, `jobs_deduplicated`, `jobs_cancelled`, `jobs_skipped` | Job counts. |
 | `records_in` | Records fetched. |
 | `records_out` | Records sent to the destination, after steps and dedup. |
@@ -155,7 +156,7 @@ def run_pipeline(
 ) -> str: ...
 ```
 
-Starts an execution exactly as `POST /run` does and returns its id at once; planning and dispatch happen in a thread of their own. Called from a hook, the new run records the hook's execution as its `parent_execution_id`. It raises `ValueError` if the pipeline is not registered or the params are invalid.
+Starts an execution exactly as `POST /run` does and returns its id at once; planning and dispatch happen in a thread of their own. Called from a hook, the new run records the hook's execution as its `parent_execution_id` and a `depth` one more than its parent's. It raises `ValueError` if the pipeline is not registered or the params are invalid, and `PipelineStartError` (a `ValueError`) when the chain would pass `PIPELINE_START_MAX_DEPTH` (default **10**), as `start_pipeline` does. A hook that runs its own pipeline again therefore stops once the chain is ten deep, with that error stored as the `hook_error` of the run that tried to go further.
 
 `run_pipeline` passes **params only**. A hook is not transactional with any job: if it raises, the chain is lost and only `hook_error` shows it. Where a per-job mechanism (`start_pipeline`, `pipeline_destination`) would also work, prefer it.
 

@@ -83,7 +83,9 @@ already taken is ignored (the first stays) and logged as `pipeline_name_conflict
 If the class's `__init__` raises (for example because a configuration value is missing), it is
 not registered; the services log `failed to register` and carry on. When a pipeline does not
 appear in `GET /pipelines` or `reflowfy test`, run [`reflowfy validate`](../cli/validate.md): it
-lists files that fail to import, pipelines that fail to construct and duplicate names.
+lists files that fail to import, pipelines that fail to construct, duplicate names, parameters
+named like the run route's own (`mode`, `rate_limit`, `record_rate_limit`, `body`) and schedules
+whose params the pipeline refuses.
 `GET /pipelines` on the API lists the same under `problems`.
 :::
 

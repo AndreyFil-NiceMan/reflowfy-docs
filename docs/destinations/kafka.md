@@ -20,8 +20,8 @@ from reflowfy import kafka_destination
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `bootstrap_servers` | `str \| list` | required | Broker addresses; a comma-separated string is split |
-| `topic` | `str` | required | Target topic |
-| `compression_type` | `str` | `"gzip"` | Producer compression, e.g. `gzip`, `snappy`, `lz4` |
+| `topic` | `str` | required | Target topic. Checked when the destination is built: 1-249 characters of letters, digits, `.`, `_` and `-`, and not `.` or `..`; anything else raises `ValueError` |
+| `compression_type` | `str` | `"gzip"` | Producer compression: `gzip`, `snappy`, `lz4` or `zstd`. See [Compression](#compression) |
 | `retry_config` | `RetryConfig` | 3 attempts | Retry policy for the send. See [Retries](#retries) |
 | `security_protocol` | `str` | `None` | e.g. `"SASL_PLAINTEXT"`, `"SASL_SSL"` |
 | `sasl_mechanism` | `str` | `None` | e.g. `"SCRAM-SHA-256"` |
@@ -75,7 +75,9 @@ class SyncPipeline(AbstractPipeline[RuntimeParams]):
 ## How a job is sent
 
 - Every record becomes one JSON-encoded message. A record that cannot be JSON-encoded fails the
-  job before anything is sent.
+  job before anything is sent; the error names the record's position and the type refused
+  (`record 2 of 50 is not JSON serializable: a datetime value (convert it to a str, number, list
+  or dict)`).
 - All messages are handed to the producer first, then all acknowledgements are awaited together,
   so `aiokafka` batches them. **Order within a partition is the records' order.**
 - If a message fails, the error names its position (`record 3 of 500`), never its contents. Every
@@ -129,6 +131,8 @@ kafka_destination(
     headers=lambda record: {"type": record["data"]["type"], "trace": None},
 )
 ```
+
+A `None` value writes the header with a null value; to leave a header out, omit its key.
 
 The job's string-valued runtime parameters (such as `execution_id` and `pipeline_name`) are also
 added as message headers; a header of yours with the same name replaces one of them.
@@ -197,6 +201,13 @@ cluster with the same credentials and producer settings, whatever the topic. Idl
 closed after `DESTINATION_POOL_IDLE_SECONDS` (default 300). See
 [Connection pool per worker](../core-concepts/destinations.md#connection-pool-per-worker).
 
+## Compression
+
+`gzip` (the default) works out of the box. `snappy`, `lz4` and `zstd` need their Python library
+in the image, and Reflowfy does not install them: add `python-snappy`, `lz4` or `zstandard` to
+your project's dependencies. Without it the producer cannot start, and the job fails its health
+check with an error naming the cause.
+
 ## Consumer lag health check
 
 With `lag_health_check_enabled=True`, the destination's health check also measures the **consumer
@@ -222,7 +233,9 @@ Behavior:
 - **Fails open.** An error while measuring (a timeout, the cluster unreachable for the check) is
   treated as healthy, so a broken check never blocks the pipeline. A group with no committed
   offsets yet counts the whole topic as lag.
-- When the lag is too high, the job **fails** with a `DestinationError` (health check failed) and
+- When the lag is too high, the job **fails** with a `DestinationError` naming the cause
+  (`Destination health check failed: Kafka destination: lag 25000 of group 'indexer' exceeds
+  10000`) and
   writes nothing. Give the pipeline a `job_retry` to have such jobs retried after a backoff (see
   [Retries](../operations/retries.md)); otherwise re-run them with
   `POST /executions/{id}/retry-failed`.

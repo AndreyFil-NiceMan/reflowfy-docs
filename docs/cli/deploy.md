@@ -77,6 +77,18 @@ even when the tag did not change.
 | `--keda-max` | `KEDA_MAX_REPLICAS` | `100` | Maximum workers. |
 | `--keda-lag-threshold` | `KEDA_LAG_THRESHOLD` | `10` | Lag per replica that triggers a scale-up. |
 
+### API token
+
+| Option | Env var | Description |
+|---|---|---|
+| `--api-token` | `REFLOWFY_API_TOKEN` | Bearer token the API and the manager require. Prefer `REFLOWFY_API_TOKEN` in `.env`: a flag stays in your shell history. |
+| `--api-token-secret` | `REFLOWFY_API_TOKEN_SECRET` | Name of an existing Kubernetes Secret holding the token under the key `token`. Used instead of `--api-token`. |
+
+Pass one of them on **every** deploy: the token is a chart value, so a token set on the release
+by hand is reset by the next `reflowfy deploy`. Without either, the command warns that the API
+and the manager accept every request, and that this deploy exposes both as OpenShift Routes.
+See [API authentication](../deployment/kubernetes.md#api-authentication).
+
 ### Logs
 
 | Option | Env var | Description |
@@ -87,9 +99,8 @@ even when the tag did not change.
 
 ## What it does not set
 
-There is no flag for the API token (`REFLOWFY_API_TOKEN`) or for the environment variables your
-pipelines read (`secret("ENV")`). The token is a chart value (`auth.apiToken` or
-`auth.existingSecret`); see [Kubernetes](../deployment/kubernetes.md#api-authentication). The
+There is no flag for the environment variables your pipelines read (`secret("ENV")`); see
+[Kubernetes](../deployment/kubernetes.md#your-pipelines-environment-variables). The
 command prints the full `helm` command (secret values masked) before it runs, which you can
 reuse with extra `--set` values.
 
@@ -107,6 +118,7 @@ PROJECT=data-team
 NAMESPACE=data-team
 KAFKA_BOOTSTRAP_SERVERS=kafka-1.prod:9092,kafka-2.prod:9092
 KAFKA_SASL_PASSWORD=...
+REFLOWFY_API_TOKEN=...
 KEDA_ENABLED=true
 KEDA_MAX_REPLICAS=20
 ```

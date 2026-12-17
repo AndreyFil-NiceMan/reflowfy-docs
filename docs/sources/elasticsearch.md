@@ -23,7 +23,7 @@ from reflowfy import elastic_source
 | `scroll` | `str` | `"2m"` | Scroll timeout per page, used when a job scrolls |
 | `auth` | `tuple` | `None` | `(username, password)` for basic auth. Pass the password as `secret("ENV")` |
 | `verify_certs` | `bool` | `True` | Verify TLS certificates |
-| `docs_per_job` | `int` | `None` | Plan `ceil(count / docs_per_job)` jobs. Unset: one job |
+| `docs_per_job` | `int` | `None` | Plan `ceil(count / docs_per_job)` jobs. Unset: one job. Must be an `int` >= 1 (or a `{{ }}` template that renders to one); anything else raises `ValueError` |
 | `max_slices` | `int` | `1024` | Upper bound on the number of jobs `docs_per_job` plans |
 | `window_mode` | `str` | `"snapshot"` | `"snapshot"` or `"range"`; how `docs_per_job` windows are read (see below). Any other value raises `ValueError` when the source is built (or, for a `{{ }}` template, once it resolves at planning) |
 | `pit_keep_alive` | `str` | `"30m"` | Lifetime of the point-in-time a snapshot run reads from |
@@ -66,6 +66,10 @@ The manager first counts the matching documents; a query that matches nothing pl
 - **Without `docs_per_job`** the run is one job: one worker scrolls through every match, `size` documents per page. Fine for small result sets; nothing runs in parallel.
 - **With `docs_per_job=N`** the manager plans `min(ceil(count / N), max_slices)` jobs. In snapshot mode it finds the window boundaries with one `search_after` pre-scan of the sort keys (no document bodies), so it scales past `index.max_result_window`; range mode usually cuts them from counts instead (see [Planning range windows](#planning-range-windows)). No documents are fetched while planning.
 
+When `max_slices` caps the count, the jobs get bigger than `docs_per_job`: 5000 documents with
+`docs_per_job=1` and the default cap plan 1000 jobs of 5. The manager logs `max_slices_capped`
+with the jobs wanted, the jobs planned and their real size.
+
 `docs_per_job=1` gives one job per document. On large result sets that is a very large number of jobs (each its own message, database row and query), so pick a larger value unless you need per-document isolation.
 
 ## Window modes
@@ -78,7 +82,7 @@ The manager first counts the matching documents; a query that matches nothing pl
 | Consistency | The whole run sees the index as it was when the run started | Documents indexed or deleted during the run may or may not appear |
 | Job sizes | Exact | Approximate: documents sharing a boundary value stay in one window |
 | Elasticsearch restart | Destroys the shared PIT: every remaining job fails with `No search context found` | Fails only the jobs in flight |
-| Requirements | None (sorts by `_shard_doc` if the query has no sort) | `base_query["sort"]` must start with a real field (not `_doc`, `_shard_doc` or `_score`) |
+| Requirements | None (sorts by `_shard_doc` if the query has no sort) | `base_query["sort"]` must start with a real field (not `_doc`, `_shard_doc` or `_score`); the error names the key it got. A sort field that is not mapped in the index fails planning |
 
 Use `"range"` for long runs:
 
@@ -111,7 +115,7 @@ In snapshot mode every job searches the PIT opened at planning, and each search 
 
 ## Parameters in the query
 
-String values anywhere in the configuration accept `{{ param }}` templates, filled from the run's parameters (as strings). Plain Python in `define_source` works just as well and keeps the types:
+String values anywhere in the configuration accept `{{ param }}` templates, filled from the run's parameters (as strings). A template naming a parameter the run does not have fails with `Missing required parameter: 'x' is undefined` (it used to render as `''`, so a typo queried for an empty string and the run completed with no data); `{% if x %}` and `{{ x | default("prod") }}` still work for optional ones. Plain Python in `define_source` works just as well and keeps the types:
 
 ```python
 from typing import Literal

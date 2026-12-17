@@ -188,6 +188,8 @@ curl -X POST http://localhost:8000/pipelines/orders/run \
 
 Workers serve no HTTP API and do not need the token.
 
+If the manager refuses the API's token (the two hold different values, or only the manager has one), a run through the API answers `502` with "The manager refused the API's token (HTTP 401): set the same REFLOWFY_API_TOKEN on the API and the manager". No execution is created.
+
 ### Docker Compose
 
 The scaffolded `docker-compose.yml` passes `REFLOWFY_API_TOKEN: ${REFLOWFY_API_TOKEN:-}` to both `api` and `reflow-manager`, so set it in the project's `.env`:
@@ -218,12 +220,13 @@ auth:
   existingSecretKey: token  # key of the token in that Secret
 ```
 
-For example, create the Secret yourself and point the chart at it (`--set auth.existingSecret=reflowfy-api-token` on your `helm upgrade`, or the same in a values file):
+`reflowfy deploy` sets them: `--api-token` (or `REFLOWFY_API_TOKEN` in `.env`; written to a temporary `0600` values file, never on helm's command line) or `--api-token-secret` (or `REFLOWFY_API_TOKEN_SECRET`), the name of a Secret you created:
 
 ```bash
 kubectl create secret generic reflowfy-api-token --from-literal=token="$(openssl rand -hex 32)"
+reflowfy deploy --api-token-secret reflowfy-api-token
 ```
 
-`reflowfy deploy` has no option for the token; set these values in the Helm release yourself. With neither value set, both services run without authentication. See [Kubernetes](../deployment/kubernetes.md).
+Pass one on every deploy: a token set on the release by hand is reset by the next `reflowfy deploy`. With neither, both services run without authentication and the command warns that both Routes are open. See [Kubernetes](../deployment/kubernetes.md).
 
 The chart has no setting for your pipelines' own variables (those read by `secret()`). Add them to the `<release>-reflow-manager` and `<release>-worker` deployments yourself, for example from a Kubernetes Secret.

@@ -46,7 +46,7 @@ How schedules behave:
 - On startup the manager syncs the declared schedules to the database: new ones are added, a changed cron expression recomputes the next run, a schedule no longer in the code is disabled.
 - The scheduler polls every `PIPELINE_SCHEDULER_POLL_INTERVAL_SECONDS` (default `30`). A schedule that came due while the manager was down fires **once** on the next poll; missed ticks are not replayed.
 - Runs may **overlap**: a new tick fires even if the previous run of the same pipeline is still going.
-- A run that cannot start (the params are no longer valid, the pipeline is gone) is logged as `schedule_trigger_error`, and the schedule still moves on to its next time.
+- A run that cannot start (the params are no longer valid, the pipeline is gone) is logged as `schedule_trigger_error`, and the schedule still moves on to its next time. [`reflowfy validate`](../cli/validate.md) (and `GET /pipelines` `problems`) reports a schedule whose params the pipeline refuses, an undeclared key included, before you deploy.
 - A manual `/run` of a scheduled pipeline pushes the next scheduled run out by one interval.
 
 ### Pausing and resuming
@@ -94,7 +94,7 @@ curl -X POST http://localhost:8001/dlq/schedule \
 | Field | Description |
 |-------|-------------|
 | `pipeline_name` | The pipeline to run. An unregistered pipeline answers `404`. |
-| `job_payload` | The **runtime params** of the run. |
+| `job_payload` | The **runtime params** of the run, checked as `/run` checks them: params the pipeline refuses answer `422`. |
 | `delay_minutes` | When to run it. Defaults to `DLQ_DEFAULT_DELAY_MINUTES` (60). |
 
 Any other field answers `422`. There is no `scheduled_at`: give the delay in `delay_minutes`.

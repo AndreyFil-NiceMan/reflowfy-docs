@@ -66,7 +66,10 @@ reflowfy test orders --no-input --json -p region=eu > report.json
 
 ## Parameters
 
-Values come, in order, from `-p`, then the parameter's default, then a prompt.
+Every parameter not given with `-p` is prompted for; the prompt shows its default, and Enter
+accepts it. With `--no-input`, or when stdin ends, defaults are used instead. **Scripts and CI
+must pass `--no-input`**: a stdin that stays open (a CI step with no input attached) waits at the
+first prompt forever.
 
 - `-p key=value` is coerced to the parameter's declared type. A list or dict parameter takes
   JSON (`-p 'tax_rates={"eu": 0.2}'`); a list also accepts `1,2` or `1 2` (as strings). A value
@@ -88,7 +91,7 @@ Values come, in order, from `-p`, then the parameter's default, then a prompt.
 - At a prompt for an optional parameter with no default, Enter leaves it unset.
 - When stdin runs out without `--no-input` (a script, `< /dev/null`), the prompts stop and the
   run goes on as `--no-input` does: defaults are used and a missing required parameter exits 2.
-  A yellow note says so. Pass `--no-input` in scripts so the intent is explicit.
+  A yellow note says so. That only works when stdin actually ends: pass `--no-input` in scripts.
 
 **Choices and the arrow-key picker.** A parameter with choices (a `Literal[...]` type), and the
 pipeline itself when a file defines several, are picked from a menu: ↑/↓ (or `k`/`j`) move,
@@ -109,7 +112,8 @@ never open it.
    each job's source can be rebuilt by a worker (`SourceRoundTripError`, and the
    `literal_secret_serialized` warning for a credential written into the source's config; see
    [Custom sources](../sources/custom-sources.md#the-config-round-trip)). A `PushPipeline` previews one
-   report per job (`Job 1/3: 100 record(s)`); hooks see the same reserved keys a worker job has
+   report per job (`Job 1/3: 100 record(s)`). A `define_jobs` written as a generator shows as
+   `🔌 Source: jobs planned by OrdersPipeline.define_jobs`. Hooks see the same reserved keys a worker job has
    (batch 1 of 1, a first attempt).
 3. Fetches up to `--limit` records, applies each transformation and reports records in and out,
    skips with their reasons (`SkipRecord`), steps declined by `should_apply_transformation`, and

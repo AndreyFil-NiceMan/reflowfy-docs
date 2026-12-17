@@ -213,8 +213,8 @@ Before a job sends, the destination sends one `HEAD` request to the host (the UR
 `{` placeholder), falling back to `OPTIONS` if `HEAD` fails. A status below 500 counts as
 healthy, and so does `501 Not Implemented` (the server is up and does not handle the probe's
 method). Any other 5xx is unhealthy and logs the warning `health_check_failed` with the
-`status_code` and the `probe` method (`HEAD` or `OPTIONS`), so the job's "health check failed"
-can be traced to the answer. A failed probe is retried once after one second before the job fails. On a worker, a
+`status_code` and the `probe` method (`HEAD` or `OPTIONS`). The job's error names it too:
+`Destination health check failed: API destination: HEAD https://api.example.com answered HTTP 503`. A failed probe is retried once after one second before the job fails. On a worker, a
 healthy result is reused for 30 seconds by every job calling the same host with the same client
 settings.
 

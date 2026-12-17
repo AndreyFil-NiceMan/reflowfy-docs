@@ -80,7 +80,7 @@ class LogsPipeline(AbstractPipeline[LogsParams]):
         return console_destination()
 ```
 
-Source configurations also accept Jinja2 templates (`{{ env }}`), filled from the runtime parameters when the source plans and fetches. A template in an Elasticsearch, S3 or API configuration renders to a **string**. In `sql_source`, a template value is a **bound parameter**, never text spliced into the SQL; see [SQL](../sources/sql.md#query-templates-values-are-bound).
+Source configurations also accept Jinja2 templates (`{{ env }}`), filled from the runtime parameters when the source plans and fetches. A template in an Elasticsearch, S3 or API configuration renders to a **string**. A template naming a parameter the run does not have fails (`Missing required parameter: 'x' is undefined`) instead of rendering `''`; use `{% if x %}…{% endif %}` or `{{ x | default("…") }}` for an optional one. In `sql_source`, a template value is a **bound parameter**, never text spliced into the SQL; see [SQL](../sources/sql.md#query-templates-values-are-bound).
 
 Long queries can live in files under the project's `queries/` folder: `self.load_query("orders.sql")` inside a pipeline (a `.json` file is parsed to a dict), or `from reflowfy import load_query` elsewhere.
 

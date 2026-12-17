@@ -122,6 +122,7 @@ deployments in Kubernetes). Defaults are what the code uses when a variable is u
 | Variable | Default | Description |
 |---|---|---|
 | `DATABASE_URL` | `postgresql://reflowfy:reflowfy@localhost:5432/reflowfy` | PostgreSQL shared by every service. |
+| `DATABASE_PASSWORD` | _(unset)_ | Set by the Helm chart, which puts it into `DATABASE_URL` verbatim. When this raw password appears in the URL, the services percent-encode its `@ / : # ?`, so such a password needs no escaping. |
 | `PIPELINE_MODULE` | `pipelines` | Package your pipelines are discovered from (with its sibling `sources/`, `destinations/`, `transformations/`). |
 | `REFLOWFY_API_TOKEN` | _(blank)_ | API and manager: when set, every route except `/health` and `/metrics` requires `Authorization: Bearer <token>`. Give both services the same value. See [Secrets and auth](../core-concepts/secrets-and-auth.md). |
 | `DB_SESSION_KEEPALIVES` | `true` | Ask PostgreSQL to probe each connection with TCP keepalives, so a killed process's session (and its locks) is dropped in about a minute. Set `false` behind PgBouncer, which rejects the startup options. |

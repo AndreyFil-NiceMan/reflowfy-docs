@@ -25,7 +25,12 @@ A problem is one of:
   name);
 - a pipeline whose construction raised (its `__init__` failed, so it is not registered);
 - two pipeline classes with one pipeline name. The first one found stays registered, the other
-  is ignored, and the services log `pipeline_name_conflict`.
+  is ignored, and the services log `pipeline_name_conflict`;
+- a pipeline declaring a parameter named like one of its run route's own (`mode`, `rate_limit`,
+  `record_rate_limit`, `body`). It gets no API route; rename the parameter;
+- a schedule whose params the pipeline refuses (a missing required value, a wrong type, or an
+  undeclared key, often a typo of a declared one). Each time it fires, the run would fail to
+  start.
 
 ## Exit codes
 
@@ -41,8 +46,9 @@ A problem is one of:
 ✓ user_sync
 ✗ /home/me/orders/src/pipelines/legacy.py: ImportError: cannot import name 'old_helper' from 'helpers'
 ✗ pipeline name 'orders_sync' is used by 2 classes: pipelines.orders.OrdersSync, pipelines.orders_v2.OrdersSync
+✗ pipeline 'daily_report' schedule 'nightly' cannot run: undeclared parameter(s) ['scpoe']
 
-❌ 2 problem(s) found
+❌ 3 problem(s) found
 ```
 
 ## In CI
