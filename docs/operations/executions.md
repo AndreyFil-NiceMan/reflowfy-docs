@@ -132,7 +132,7 @@ The answer is `202 Accepted` with the `execution_id`; planning and dispatch cont
 
 | Route | Service | Returns |
 |-------|---------|---------|
-| `GET /executions?pipeline=&state=&limit=50&offset=0` | API, Manager | Executions, newest first, without their `runtime_params`. Filter by pipeline and/or state; page with `limit` (1–500, default 50) and `offset`. An unknown `state` answers `422`. |
+| `GET /executions?pipeline=&state=&limit=50&offset=0` | API, Manager | Executions, newest first, without their `runtime_params`. Filter by pipeline and/or state; page with `limit` (1–500, default 50) and `offset`. An unknown `state` answers `422`. Job counters are read live from the jobs table. |
 | `GET /executions/{id}/status` | API | State, total/completed/failed jobs, success rate, error message, `no_data`. |
 | `GET /executions/{id}/stats` | Manager | Full statistics (below). |
 | `GET /executions/{id}/jobs?state=&limit=&offset=` | Manager | Job rows, oldest first. Page with `limit`/`offset` on large runs. |
@@ -157,7 +157,7 @@ Finished executions and their jobs are deleted after `EXECUTION_RETENTION_HOURS`
 | Action | Route (manager) | Effect |
 |--------|-----------------|--------|
 | Pause | `POST /executions/{id}/pause` | Stops sending within about a second; jobs in flight finish. `409` if not running. |
-| Resume | `POST /executions/{id}/resume` | Marks it `running` and starts a new dispatch loop. |
+| Resume | `POST /executions/{id}/resume` | Marks it `running` and starts a new dispatch loop. `404` for an unknown execution, `409` if not paused. |
 | Cancel | `POST /executions/{id}/cancel` | Moves the run to `cancelled` and marks every job no worker has started `cancelled`. `409` if already finished. |
 | Retry failed | `POST /executions/{id}/retry-failed[?error_contains=text]` | Requeues the failed jobs (optionally only those whose error contains the text), reopens the run and restarts dispatch. `409` while paused. |
 | Change rates | `PATCH /executions/{id}/rate-limit` | Changes the job and/or record rate while the run goes on. See [Changing a rate mid-run](#changing-a-rate-mid-run). `409` if already finished. |
@@ -165,6 +165,7 @@ Finished executions and their jobs are deleted after `EXECUTION_RETENTION_HOURS`
 
 Notes:
 
+- The answers of pause, resume, cancel and force state carry the execution with its job counters read live from the jobs table, as `GET /executions` does. (They used to show the counters saved at the last checkpoint, for example 0 completed while the run was going.)
 - **Cancel** cannot interrupt a job that is already `running`; it finishes, so a little more data may be delivered after the call returns. Messages already in Kafka for cancelled jobs are skipped by the workers. The response includes `cancelled_jobs`.
 - **Retry failed** re-runs each job from the start, so a job that failed after a partial write sends those records again, unless the run uses [`enable_duplicate_records = False`](./deduplication.md).
 - **Force state** refuses every other state with `422`: `completed` is set by the system, `paused`/`running` by `/pause` and `/resume`, a retry by `/retry-failed`.

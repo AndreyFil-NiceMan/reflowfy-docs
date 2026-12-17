@@ -50,7 +50,7 @@ def define_destination(self, records, runtime_params):
     ...
 ```
 
-- `get_logger(name)` returns the logger `reflowfy.<name>`, a child of the framework's logger, so your lines get its handlers and fields. In a pytest `caplog` filter use `logger.name`, not `__name__`.
+- `get_logger(name)` returns the logger `reflowfy.<name>`, a child of the framework's logger, so your lines get its handlers and fields. A name that already starts with `reflowfy.` is kept as it is: the framework's own loggers are named after their module (`reflowfy.destinations.api`, not `reflowfy.reflowfy.destinations.api` as in older versions), so a level or filter set on `reflowfy.destinations` reaches them. In a pytest `caplog` filter use `logger.name`, not `__name__`.
 - `extra=` fields are written to JSON log lines (`LOG_JSON=true`, the services' default). The plain-text format, which `reflowfy test` uses unless your shell sets `LOG_JSON`, shows only some of them: run `LOG_JSON=true reflowfy test ...` to see every field.
 - Inside a job you do not need to pass `execution_id`, `job_id` or `pipeline_name`: they are already bound.
 - Use `info` for decisions someone will ask about later ("why did nothing arrive?") and `debug` for volume.

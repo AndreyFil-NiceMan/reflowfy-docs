@@ -41,6 +41,10 @@ Authentication headers: `bearer` sends `Authorization: Bearer <token>`, `apikey`
 `X-API-Key: <token>`, and `basic` sends `Authorization: Basic ...` built from `"user:password"`.
 An unknown `auth_type` raises `ValueError` when `api_destination(...)` is called (in
 `define_destination`), not at the first send, instead of silently sending no auth.
+`auth_type` with an empty or `None` `auth_token` raises `ValueError` before any request is sent
+(for example `secret("TOKEN")` of an empty variable); it used to send the requests without
+credentials. `basic` needs a token of the form `username:password`, else `ValueError`. The
+message never contains the token.
 
 ## Per job: build the body yourself
 

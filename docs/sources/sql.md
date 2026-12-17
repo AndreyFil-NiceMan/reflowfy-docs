@@ -18,8 +18,8 @@ from reflowfy import sql_source
 |---|---|---|---|
 | `connection_url` | `str` | required | SQLAlchemy URL. Pass it as `secret("ENV")` to keep the password out of job messages |
 | `query` | `str` | required | The query. A template: `{{ value }}` is a bound parameter, `{{ name \| ident }}` an identifier |
-| `id_column` | `str` | `None` | Integer column to cut the run into id ranges. Must be a plain identifier |
-| `batch_size` | `int` | `1000` | Width of each id range (ids, not rows) |
+| `id_column` | `str` | `None` | Integer column to cut the run into id ranges. Must be a plain identifier and hold integers |
+| `batch_size` | `int` | `1000` | Width of each id range (ids, not rows). An int of 1 or more, else `ValueError`; a templated value is checked when it is resolved |
 | `params` | `dict` | `None` | Values for hand-written `:name` binds in the query |
 | `retry` | `RetryConfig` | `None` | Retry a failed fetch inside the job. See [Retries](../operations/retries.md) |
 | `**engine_kwargs` | | | Passed to `sqlalchemy.create_engine` (`pool_pre_ping=True` is set unless you override it) |
@@ -58,7 +58,10 @@ class UsersPipeline(AbstractPipeline[RuntimeParams]):
 
 ## How a run is cut into jobs
 
-- **With `id_column`**, the manager runs `SELECT MIN(id), MAX(id)` over your query and plans one job per range `[lo, lo + batch_size)` up to the maximum. Each job runs your query wrapped in `WHERE id >= :lo AND id < :hi`. `batch_size` is a range width, so sparse ids give smaller jobs (and a range with no rows is a job that reads nothing). An empty result plans no jobs.
+- **With `id_column`**, the manager runs `SELECT MIN(id), MAX(id), COUNT(id)` over your query and plans one job per range `[lo, lo + batch_size)` up to the maximum. Each job runs your query wrapped in `WHERE id >= :lo AND id < :hi`. `batch_size` is a range width, so sparse ids give smaller jobs (and a range with no rows is a job that reads nothing). An empty result plans no jobs.
+- **Very sparse ids.** When fixed steps of `batch_size` would make far more ranges than the row count needs (ids 1 and 1 000 000 000 would make a million ranges, nearly all empty), the ranges are cut at every `batch_size`-th id instead, read with `ROW_NUMBER()`. Rows sharing an id stay in one range. This needs a database with window functions (PostgreSQL, SQLite 3.25+, MySQL 8). The info log `sql_windows_planned` says how many ranges were planned and the method, `range` or `row_number`.
+- **Rows whose id is NULL** fall in no range, so one extra job reads them (`WHERE id IS NULL`), logged as `sql_null_ids_planned` with the row count. Older versions read them in no job.
+- **`id_column` must hold integers.** A value that is not an integer raises `ValueError` naming the column (not the value). Leave `id_column` off to read the result in one job.
 - **Without `id_column`**, the run is one job that reads the whole result. The manager first checks that the query returns at least one row, so an empty result plans no jobs.
 
 Planning reads no rows beyond that. One trailing `;` in the query is dropped so it can be wrapped, also when a `-- comment` follows it (`ORDER BY id; -- nightly`).
@@ -116,12 +119,12 @@ class EventsPipeline(AbstractPipeline[EventsParams]):
 
 The template is checked before anything runs, and these raise `SqlTemplateError` (exported from `reflowfy`):
 
-- a value inside a string literal: `'{{ x }}'`. The quoted form was removed; write `{{ x }}` unquoted;
+- a value inside a string literal: `'{{ x }}'`, or inside a PostgreSQL dollar-quoted string (`$$ … $$`, `$tag$ … $tag$`). The quoted form was removed; write `{{ x }}` unquoted;
 - a plain `{{ x }}` in identifier position: after `FROM`, `JOIN`, `INTO`, `UPDATE`, `TABLE`, `BY` or `AS`, next to a `.`, or inside `"..."`. Use `{{ x | ident }}`;
 - a parameter the query uses but the run does not set;
 - an `| ident` value that is not an identifier.
 
-Error messages show the template as `{{ … }}`, never the value.
+Error messages show the template as `{{ … }}`, never the value. For an `| ident` value that is not an identifier, the message gives the value's type and length only.
 
 :::caution Behaviour change
 Older versions substituted template values as text, so `'{{ status }}'` was the documented style. Such queries now raise `SqlTemplateError`: remove the quotes, and add `| ident` to any template that names a table or column.

@@ -183,7 +183,22 @@ def test_add_tax():
     assert skipped == {}
 ```
 
-Pass an instance, or the class a `@transformation` decorator returns. It runs through the real runner (per-record steps with their real concurrency). A failure raises `TransformationError`, with the cause on `.original_error`.
+Pass an instance, or the class a `@transformation` decorator returns. It runs through the real runner (per-record steps with their real concurrency). A failure raises `TransformationError`, with the cause on `.original_error`. Import it from `reflowfy` (`reflowfy.testing` does not export it):
+
+```python
+import pytest
+
+from reflowfy import TransformationError
+from reflowfy.testing import apply_transformation, make_records
+
+
+def test_add_tax_fails_without_an_amount():
+    with pytest.raises(TransformationError) as info:
+        apply_transformation(add_tax, make_records([{}]), params={"region": "eu"})
+    assert info.value.original_error is not None  # the step's own exception
+```
+
+Outside `mock_http`, `apply_transformation` runs in a replay session of its own, so a request no mock answers raises `UnmockedCallError` instead of reaching the real host.
 
 Input helpers:
 
@@ -225,7 +240,7 @@ Limits of `mock_http`:
 - The answer takes `status=` (not `status_code=`): `mock_http.post(url, status=500)`.
 - `mock_http.calls` records `method`, `url`, `body`, `json()` and `step`, but **no request headers**: to assert headers, send to a stub server (below).
 - There is no `.head()` route. A destination's `HEAD` health check is not run by `run_pipeline` anyway.
-- `apply_transformation` has no `allow_network`: a step that calls out needs `mock_http`, or `run_pipeline(..., allow_network=True)`.
+- `apply_transformation` has no `allow_network`: a step that calls out needs `mock_http` (an unanswered request raises `UnmockedCallError`), or `run_pipeline(..., allow_network=True)`.
 
 ### Retries, timeouts and real sends: a stub server
 
@@ -243,7 +258,7 @@ The test harness runs every run inside a session with one of three modes:
 
 | Mode | Used by | An outside call |
 |------|---------|-----------------|
-| `replay` | `run_pipeline` (default), fixture replays | Answered from mocks or the fixture; anything else raises `UnmockedCallError`. |
+| `replay` | `run_pipeline` (default), `apply_transformation`, fixture replays | Answered from mocks or the fixture; anything else raises `UnmockedCallError`. |
 | `record` | `reflowfy test --save-fixture` | Goes out for real and its answer is stored. |
 | `passthrough` | `allow_network=True`, the `reflowfy test` preview | Goes out for real. |
 
@@ -284,7 +299,7 @@ reflowfy test orders --fixture tests/fixtures/orders_eu.json --update-fixture
 | `--save-fixture FILE` | Record this run (uses `--limit`, `-p` and the other `reflowfy test` options). |
 | `--fixture FILE` | Replay offline and compare; exits 1 on a difference. |
 | `--update-fixture` | With `--fixture`: rewrite the expected output. |
-| `--redact a,b.c` | Replace these fields with `"<redacted>"` everywhere in the file (a key, or a dotted path). |
+| `--redact a,b.c` | Replace these fields with `"<redacted>"` everywhere in the file (a key, or a dotted path): records, HTTP answers, the saved params (a `PushPipeline`'s pushed records included) and each job's params. |
 | `--ignore a,b` | Leave fields out of the comparison (for a timestamp a step stamps). |
 | `--freeze-step NAME` | Save a step's output and replay it instead of running the step. |
 | `--max-body-kb N` | Largest HTTP response stored (default 256). |
@@ -345,7 +360,7 @@ plus collection of fixture files as tests, configured with the `reflowfy_fixture
 
 - A missing `secret("ENV")` does not raise out of `run_pipeline`: `result.ok` is `False` and `result.error` is the `SecretError` naming the variable.
 - An exception raised while `define_transformations` builds its steps (for example the `TypeError` of a misspelt `@transformation` option) does not raise out of `run_pipeline` either: it is in `result.error`. Assert `not result.ok`, or call `result.raise_for_error()`.
-- An optional destination of a `fan_out` that fails shows only in the job's logs and stats in production; the capture never fails, so `result.ok` says nothing about it.
+- An optional destination of a `fan_out` that fails shows only in the job's logs and stats in production; the capture never fails, so `result.ok` says nothing about it. `reflowfy test` (which really sends) reports it in yellow.
 - A source that needs its service (Elasticsearch, S3) raises `UnmockedCallError` naming its first call, such as `POST http://es:9200/orders/_count`; pass `records=` or mock the call. See [Sources](../core-concepts/sources.md#checking-a-source-without-its-service).
 - To check a per-record router's choice, ask it: `by_region().destination_for_record(record, {})`. For an `async def` router that returns a coroutine; `asyncio.run(...)` it first. See [Per-record destinations](../destinations/per-record-destinations.md).
 

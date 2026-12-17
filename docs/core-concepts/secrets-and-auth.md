@@ -88,7 +88,7 @@ Each source declares the configuration keys that hold credentials (`secret_field
 | `id_based_api_source` | `auth_token`, `headers` |
 | custom source | whatever you list in `secret_fields` (see [Custom sources](../sources/custom-sources.md#credentials)) |
 
-Beyond those, any key whose name looks like a credential, at any depth, is treated as one: names containing `password`, `passwd`, `pwd`, `secret`, `token`, `api_key` / `api-key` / `apikey`, `authorization`, `credential`, `cookie` or `private_key`, and the exact names `auth`, `basic_auth` and `http_auth`. So is the password of any `scheme://user:password@host` string.
+Beyond those, any key whose name looks like a credential, at any depth, is treated as one: names containing `password`, `passwd`, `pwd`, `secret`, `token`, `api_key` / `api-key` / `apikey`, `authorization`, `credential`, `cookie` or `private_key`, and the exact names `auth`, `basic_auth` and `http_auth`. So is the password of any `scheme://user:password@host` string, and the value of a URL query parameter whose name looks like a credential (the names above, plus the exact names `key`, `sig`, `signature` and `code`): `https://api.example.com/x?api_key=abc&page=2` is shown as `https://api.example.com/x?api_key=***&page=2`.
 
 ### Testing a secret
 
@@ -132,7 +132,7 @@ Through `reflowfy.testing.run_pipeline`, a missing variable does not raise: the 
 Every manager route that returns a job, execution, schedule or DLQ row (such as `/executions/{id}/jobs`, `/schedules` and `/dlq`) hides credentials in its `job_payload` and `runtime_params`:
 
 - the source's declared credential fields, and any credential-named key at any depth, become `"***"`;
-- a URL's password becomes `***` (`postgresql://app:***@db:5432/orders`);
+- a URL's password becomes `***` (`postgresql://app:***@db:5432/orders`), and so does a credential in its query (`?api_key=***`, `?sig=***`);
 - a `secret()` reference is shown as `{"$secret": "ENV_NAME"}`, since the name is not a secret;
 - passwords inside URLs are also masked in the `error_message`, `hook_error` and `error` texts, since a driver error can quote its connection URL.
 
@@ -147,13 +147,14 @@ The same applies to run parameters: a credential passed as a parameter (`{"api_t
 ## Redaction in logs and output
 
 - **Access logs.** The API and the manager mask, in each HTTP access log line, the value of a
-  query parameter whose name looks like a credential (`token`, `password`, `api_key`, ...) and
-  the password of any URL in a query value. A scalar pipeline parameter is a query parameter of
+  query parameter whose name looks like a credential (`token`, `password`, `api_key`, ..., and
+  the short names `key`, `sig`, `signature` and `code`) and the password of any URL in a query
+  value. A scalar pipeline parameter is a query parameter of
   its run route, so `?api_token=...` is logged as `?api_token=***`.
 - **`console_destination`** masks credentials in the metadata (the job's runtime params) it
   prints.
 - **A source's repr**, shown by `reflowfy test`, in logs and in tracebacks, masks the source's
-  secret fields, credential-named keys and URL passwords.
+  secret fields, credential-named keys, URL passwords and credential values in URL queries.
 
 ## Bearer token for the API and the manager
 

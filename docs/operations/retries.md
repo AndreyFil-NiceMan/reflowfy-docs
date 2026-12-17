@@ -82,7 +82,9 @@ For **sources and transformations**:
 
 For **destinations**: `DestinationError`, except `PermanentDestinationError` (an HTTP 4xx other than 408/425/429).
 
-Errors are matched along the cause chain (`raise ... from exc`), and `never_retry` always wins. `SkipJob` and `SkipRecord` are never retried.
+Errors are matched along the cause chain (`raise ... from exc`), and `never_retry` wins. `SkipJob` and `SkipRecord` are never retried.
+
+One exception: when you leave `never_retry` at its default, a class you name exactly in `retry_on` is retried even though the default `never_retry` lists it. `retry_on=(KeyError,)` retries a `KeyError`. Only the exact class is freed, not a subclass of it: `retry_on=(DestinationError,)` still never retries `PermanentDestinationError`. An explicit `never_retry` always wins. This applies to `RetryConfig` and to `JobRetryConfig` below.
 
 :::caution
 `httpx.HTTPStatusError`, which `response.raise_for_status()` raises, is **not** in the default `retry_on`. A step that calls it on a 503 is not retried. Either add it yourself (`retry_on=(httpx.HTTPStatusError, httpx.TransportError)`) or raise a `SourceError` / `DestinationError` from the step.

@@ -19,7 +19,8 @@ reflowfy test PIPELINE [OPTIONS]
 
 `PIPELINE` is a pipeline name (`my_pipeline`) or a file path (`src/pipelines/my_pipeline.py`).
 Run it from the project root: the project's pipelines are discovered as the services do. With a
-path, only that file's pipelines are offered; when the file defines several, you pick one.
+path, only that file's pipelines are offered; when the file defines several, you pick one
+(with `--no-input` that is an error, exit 2: name the pipeline instead).
 
 ## Options
 
@@ -29,7 +30,7 @@ path, only that file's pipelines are offered; when the file defines several, you
 | `--dry-run` | off | Print the records instead of sending them. Everything else (including the source read) is real. |
 | `-v`, `--verbose` | `0` | `-v` adds step timings, the runtime params, full tracebacks and the project discovery logs; `-vv` also prints every record and the full source and destination repr (`-v` and below truncate it). |
 | `-p`, `--param KEY=VALUE` | | Set a parameter. Repeatable. |
-| `--no-input` | off | Never prompt; fail (exit 2) if a required parameter is missing. |
+| `--no-input` | off | Never prompt; fail (exit 2) if a required parameter is missing, or if the file holds several pipelines. |
 | `--json` | off | Write a machine-readable report to stdout. |
 | `--fail-fast` | off | For a run of several jobs (a `PushPipeline`), stop at the first failed job and exit non-zero. |
 | `--follow-starts` / `--no-follow-starts` | follow | Run the pipelines a job starts (`start_pipeline`, `pipeline_destination`) at the call, or only list them. |
@@ -75,10 +76,17 @@ Values come, in order, from `-p`, then the parameter's default, then a prompt.
   parameters, with a hint for a close name:
   `❌ --param regoin: not a parameter of orders — did you mean 'region'?`. A pipeline that
   declares no parameters still gets every `-p` key, with a warning.
+- An empty value (`-p limit=`) is accepted only for a string parameter. For an int, float,
+  bool, list or dict parameter it exits 2, with a message telling you to leave the `--param`
+  out to use the default.
 - `-p records=...` is only for a `PushPipeline`. On any other pipeline it is an error (exit 2):
   that pipeline reads its records from its own source.
 - A JSON list that does not parse (`[{"a": 1}, {"b"`) is refused, not split at its commas.
 - `--no-input` uses defaults and fails on a missing required parameter. Use it in scripts and CI.
+- At a prompt for an optional parameter with no default, Enter leaves it unset.
+- When stdin runs out without `--no-input` (a script, `< /dev/null`), the prompts stop and the
+  run goes on as `--no-input` does: defaults are used and a missing required parameter exits 2.
+  A yellow note says so. Pass `--no-input` in scripts so the intent is explicit.
 
 **Choices and the arrow-key picker.** A parameter with choices (a `Literal[...]` type), and the
 pipeline itself when a file defines several, are picked from a menu: ↑/↓ (or `k`/`j`) move,
@@ -105,6 +113,10 @@ never open it.
    skips with their reasons (`SkipRecord`), steps declined by `should_apply_transformation`, and
    a job dropped with `SkipJob`.
 4. Health-checks and sends to the real destination, unless `--dry-run`.
+
+An optional destination of a `fan_out` (`fan_out(d1, d2, optional=[d2])`) that fails does not
+fail the job, as on a worker, but it is reported: a yellow line under the job names the failed
+destinations, and the final line reads `records sent, but N optional destination(s) failed`.
 
 `reflowfy test` reads the **real** source and lets any outside call a step makes go through.
 If the source or an API is unreachable, it fails with that error. For an offline check, use
@@ -133,7 +145,8 @@ The final line names the steps that skipped records, for example
 | `0` | The run succeeded. Also when every record was skipped: read the step lines and the final `N records processed, M skipped`, not only the exit code. |
 | `0` | A `PushPipeline` run where only some jobs failed (reported in yellow). Add `--fail-fast` to make that `1`. |
 | `1` | The run failed (any failure of a single-job run), a fixture did not match, a started pipeline failed, a project file failed to import, or two pipelines share a name. |
-| `2` | A usage error: bad `-p` (a wrong type, an undeclared key, `records` on a pipeline that is not a `PushPipeline`), missing required parameter with `--no-input`, `--limit` below 1, `--update-fixture` without `--fixture`. |
+| `1` | A `PushPipeline` run where every job failed, or any failed job with `--fail-fast`. |
+| `2` | A usage error: bad `-p` (a wrong type, an empty value for a non-string parameter, an undeclared key, `records` on a pipeline that is not a `PushPipeline`), missing required parameter with `--no-input` (or when stdin runs out), a file with several pipelines and `--no-input`, `--limit` below 1, `--update-fixture` without `--fixture`. |
 
 ## JSON output
 
@@ -158,6 +171,7 @@ that is not found) exits non-zero with stdout empty and the reason on stderr, so
       "sent": false,
       "sent_count": 0,
       "records_sent": 0,
+      "destinations_failed_optional": 0,
       "jobs_dropped": [],
       "started_pipelines": [],
       "steps": [
@@ -181,8 +195,12 @@ that is not found) exits non-zero with stdout empty and the reason on stderr, so
 `✅ Test complete`, and exits 0, as the manager completes such a run with `no_data: true`.
 
 `sent_count` counts sends (one per job that reached its destination); `records_sent` counts
-the records sent. A batch's `ok` is that batch alone; `tree_ok` also counts the pipelines it
-started, and is what the exit status and the top-level `ok` follow.
+the records sent; `destinations_failed_optional` counts the optional `fan_out` destinations
+that failed. A batch's `ok` is that batch alone; `tree_ok` is true when the batch and every
+pipeline it started succeeded. The top-level `ok` is false when any batch's `tree_ok` is false.
+The exit code does not always follow it: a `PushPipeline` preview where only some jobs failed
+has `ok: false` and exits 0. It exits 1 with `--fail-fast`, when every job failed, or when a
+single-job run failed (see [Exit codes](#exit-codes)).
 
 A step's `mode` is `sync`, `async`, `per_record`, `skipped` (declined by
 `should_apply_transformation`), `validate` (the `record_type` check) or `route` (a per-record

@@ -77,7 +77,7 @@ class MyPipeline(AbstractPipeline[MyParams]):
 ```
 
 :::note The list may only grow
-The framework calls `define_transformations()` again before every step (so a step can depend on what earlier steps produced). A later call may **append** steps, but dropping or renaming a step that already ran fails the job with a `TransformationError`. To decide per step whether it runs, use [`should_apply_transformation`](./per-record-and-async.md#conditional-steps-should_apply_transformation) instead of removing it from the list.
+The framework calls `define_transformations()` again before every step. Each call gets the job's **original** records (as fetched, before any step ran) and the current `runtime_params`. So the records a step produced are not what the hook sees: a step that needs to steer later steps writes a key to `runtime_params`, and the next call reads it. A later call may **append** steps, but dropping or renaming a step that already ran fails the job with a `TransformationError`. To decide per step whether it runs, use [`should_apply_transformation`](./per-record-and-async.md#conditional-steps-should_apply_transformation) instead of removing it from the list.
 :::
 
 ## Options

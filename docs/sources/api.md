@@ -28,7 +28,7 @@ from reflowfy import id_based_api_source
 | `method` | `str` | `"GET"` | HTTP method |
 | `headers` | `dict` | `None` | Extra request headers |
 | `auth_type` | `str` | `None` | `"bearer"` (`Authorization: Bearer ...`), `"apikey"` (`X-API-Key: ...`) or `"basic"` (token is `"user:password"`). Any other value raises `ValueError` when `id_based_api_source(...)` is called |
-| `auth_token` | `str` | `None` | The credential. Pass it as `secret("ENV")` |
+| `auth_token` | `str` | `None` | The credential. Pass it as `secret("ENV")`. With `auth_type` set, an empty or `None` token raises `ValueError` before the first request (it used to send without credentials); `basic` needs `username:password` |
 | `response_key` | `str` | `None` | Dotted key of the record list in the response (`"data.users"`). `None`: the response is the list. Batch mode only |
 | `body` | any | `None` | Request body, sent verbatim: a `dict`/`list` as JSON, a `str`/`bytes` as a raw body (set `Content-Type` in `headers`). Not sent with `GET`/`HEAD` in per-id mode |
 | `params` | `dict` | `None` | Query-string parameters added to every request |
@@ -81,6 +81,13 @@ id_based_api_source(
 ## Batch mode
 
 Without `{id}`, one request is sent with the `body` you built, and the records are read from the response (`response_key`). Each item of that list becomes `{"data": item}`.
+
+How the response is read:
+
+- With no `response_key`, the response must be a JSON list. A JSON object raises `SourceContractError`, naming the keys it has: set `response_key` to the one that holds the records.
+- A `response_key` that names a missing key, or that walks into something that is not an object, raises `SourceContractError` naming the keys found there, or the type found instead of an object (never the values). It used to give 0 records and a job that completed with nothing.
+- A key holding `null` is an empty batch.
+- A single object under the key (not a list) is one record.
 
 ```python
 # POST /users/batch  body: {"ids": [1, 2, 3]}  ->  records from response["users"]
