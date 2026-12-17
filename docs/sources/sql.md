@@ -19,7 +19,7 @@ from reflowfy import sql_source
 | `connection_url` | `str` | required | SQLAlchemy URL. Pass it as `secret("ENV")` to keep the password out of job messages |
 | `query` | `str` | required | The query. A template: `{{ value }}` is a bound parameter, `{{ name \| ident }}` an identifier |
 | `id_column` | `str` | `None` | Integer column to cut the run into id ranges. Must be a plain identifier and hold integers. Use the column's name as the query returns it: a table prefix (`o.id`) raises `SqlTemplateError`; alias the column in the `SELECT` instead |
-| `batch_size` | `int` | `1000` | Width of each id range (ids, not rows), or rows per job when very sparse ids switch planning to `row_number` (see below). An int of 1 or more, else `ValueError`; a templated value is checked when it is resolved |
+| `batch_size` | `int` | `1000` | Width of each id range (ids, not rows), or rows per job when very sparse ids switch planning to `row_number` (see below). An int of 1 or more, else `ValueError`. A template (`"{{ size }}"`) is checked when it is resolved: it must render to a whole number such as `500` |
 | `params` | `dict` | `None` | Values for hand-written `:name` binds in the query |
 | `retry` | `RetryConfig` | `None` | Retry a failed fetch inside the job. See [Retries](../operations/retries.md) |
 | `**engine_kwargs` | | | Passed to `sqlalchemy.create_engine` (`pool_pre_ping=True` is set unless you override it) |
