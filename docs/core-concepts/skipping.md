@@ -65,7 +65,7 @@ To log *which* record was skipped, pass the values as `extra=` instead of buildi
 raise SkipRecord("user inactive", extra={"user_id": record["user_id"]})
 ```
 
-A `SkipRecord` with `extra` writes one `record_skipped` info log line for that record, with the step name, the record's index, the reason and your fields (inside the job's log context, so `execution_id`, `job_id` and `pipeline_name` are already there). The fields go to logs only, never to job stats or metric labels, so an ID is fine; don't put credentials or whole records there. Without `extra`, skips are only summarized per step (no per-record log volume).
+A `SkipRecord` with `extra` writes one `record_skipped` info log line for that record, with the step name, the record's index, the reason and your fields (inside the job's log context, so `execution_id`, `job_id` and `pipeline_name` are already there). The fields go to logs only, never to job stats or metric labels, so an ID is fine; don't put credentials or whole records there. They show in both log formats: as fields of a JSON line (`LOG_JSON=true`), and appended as `key=value` to the bracketed tags of a plain-text line (`reflowfy test`'s default), for example `... [execution_id=... job_id=... user_id=42]`. Without `extra`, skips are only summarized per step (no per-record log volume).
 
 ## Skipping records that fail: `on_error="skip"`
 
@@ -107,7 +107,7 @@ The job is recorded as `completed` with 0 records (there is no separate "skipped
 raise SkipJob("tenant disabled", extra={"tenant": runtime_params.get("tenant")})
 ```
 
-The extras are added to the job's `job_dropped` log line only (not stats, not metrics).
+The extras are added to the job's `job_dropped` log line only (not stats, not metrics), in the JSON and the plain-text format alike.
 
 **Dropping a job whose records were all skipped.** Steps run even when an earlier one left no records, so a last batch step can decide:
 
@@ -132,7 +132,7 @@ Records skipped by earlier steps are still reported when a later step drops the 
 | Worker logs | `<step> skipped N records ('reason' xN, ...)` (event `records_skipped`); plus one `record_skipped` line per record when `extra=` is given | `Job dropped by pipeline (<reason>)` (event `job_dropped`), with any `extra` fields |
 | Job `stats` (in the job row, via the API) | `records_skipped`, `record_skip_reasons` (`{reason: count}`) | `skip_reason` |
 | Metrics | `reflowfy_records_skipped_total{pipeline, transformation}` | `reflowfy_jobs_processed_total{status="skipped"}` |
-| `reflowfy test` | each step lists `skipped N: <reason>`; the summary says `N skipped by SkipRecord`; `--json` has `records_skipped` and `skip_reasons` per step | `Job dropped by pipeline (SkipJob): <reason>`; `--json` has `jobs_dropped` |
+| `reflowfy test` | each step lists `skipped N: <reason>`; the summary line says `N skipped (<step>: n, ...)`; `--json` has `records_skipped` and `skip_reasons` per step | `Job dropped by pipeline (SkipJob): <reason>`; the summary line ends `, N job(s) dropped by SkipJob`; `--json` has `jobs_dropped` |
 
 Field names a user key in `extra=` would clash with (for example `message`, or a field the framework already sets) are moved to `labels.<key>` rather than failing the log call.
 

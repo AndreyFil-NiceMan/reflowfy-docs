@@ -285,4 +285,4 @@ assert [s.mode for s in result.steps] == ["per_record", "sync"]
 reflowfy new transformation enrich_records
 ```
 
-creates a starter transformation in your project's `transformations/` folder.
+creates a starter transformation in `src/transformations/enrich_records.py`.

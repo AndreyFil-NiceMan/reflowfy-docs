@@ -149,7 +149,8 @@ list, or raise `SkipJob` (see [Skipping](../core-concepts/skipping.md)). A faili
 destination, the record's position and, below it, the function's own exception as the cause.
 
 The final line names the steps that skipped records, for example
-`5 records processed, 2 skipped (record_type: 1, my_step: 1)`. Logs are plain text (set
+`5 records processed, 2 skipped (record_type: 1, my_step: 1)`, and ends
+`, N job(s) dropped by SkipJob` when jobs were dropped (the `skipped` count is records, not jobs). Logs are plain text (set
 `LOG_JSON=true` in your shell for JSON) and use the same events as the worker, so
 `LOG_DESTINATION=elastic` ships a CLI run's logs too, as `service.name: cli`.
 
@@ -260,7 +261,9 @@ reflowfy test orders --fixture tests/fixtures/orders_eu.json --update-fixture
 
 - The expected output is computed by replaying the fixture as saved (after `--redact`); if a
   second replay differs, recording fails and names the fields to `--ignore`.
-- The file contains real data: review it before committing.
+- The file contains real data: review it before committing. Credential-named parameters, and
+  credentials in the saved destinations and started-pipeline params, are masked without
+  `--redact` (see [Testing pipelines](../testing/testing-pipelines.md#recorded-fixtures)).
 - Every file in `tests/fixtures/` is also replayed by pytest (the `reflowfy[test]` plugin).
 - Fixtures do not follow started pipelines.
 

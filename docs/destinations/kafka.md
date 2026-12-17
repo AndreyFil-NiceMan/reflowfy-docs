@@ -84,6 +84,10 @@ class SyncPipeline(AbstractPipeline[RuntimeParams]):
   message already handed over is still awaited, and the send is retried according to
   `retry_config`. A retry sends only the messages the failed attempt did not get acknowledged
   (log `destination_retry_resumed`), so they land after the ones already written.
+- A broker that cannot be reached when the producer starts is a `DestinationError`
+  (`Could not start a producer for topic '<topic>': ...`), so `retry_config` and a pipeline's
+  `job_retry` retry it like any other send failure. Before, it surfaced as aiokafka's
+  `KafkaConnectionError`, which neither retried, and that job failed at once.
 
 `kafka_destination` no longer takes a `concurrency=` argument (removed in 1.1.4): the batched send
 is faster than the old per-message concurrency.
@@ -194,7 +198,17 @@ kafka_destination(
 
 A retry sends only the messages that were not acknowledged; the ones already written are not
 sent again. A job re-run later (`job_retry`, `/retry-failed`, a worker that died) starts over
-and sends all its messages. A failed send also evicts the shared producer, so the retry gets a
+and sends all its messages.
+
+Delivery is **at least once**. "Not acknowledged" is not "not written": a message whose
+acknowledgement timed out may still be on the topic, and when a producer is stopped, aiokafka
+still delivers the batches already handed to it. So a job reported `failed` after a send timeout
+may have written some or all of its messages, and running it again (a step retry, `job_retry`,
+`/retry-failed`) can write them twice. [`enable_duplicate_records = False`](../operations/deduplication.md)
+does not prevent this: a failed job releases its dedup claims, so its re-run claims and sends the
+same records again (dedup stops two *different* jobs or runs sending a record, not a re-run of
+the failed job). Make the consumer tolerate duplicates instead: a message `key` it upserts on,
+or a compacted topic. A failed send also evicts the shared producer, so the retry gets a
 fresh connection. See
 [Retries](../operations/retries.md) for job-level retries.
 

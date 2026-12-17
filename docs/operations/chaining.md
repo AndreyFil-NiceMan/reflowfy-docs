@@ -43,6 +43,8 @@ The request is validated where you make it, so a mistake fails the job with a cl
 - the target is registered;
 - `records=` only for a `PushPipeline`, and not hidden inside `params`;
 - `params` are JSON and valid for the target (as a `/run` request would be validated);
+- every key of `params` is declared by the target. A typo is refused with a hint instead of the child running on the default: `invalid params for 'refresh_cache': not declared by refresh_cache: 'regoin' (did you mean 'region'?); it declares region`. A target that declares no parameters accepts any key, and reserved execution-context keys and `_`-prefixed keys always pass. (`/run` only warns about such a key: it is a request from outside, these calls are code.);
+- `rate_limit` is `None` or `>= 0` (jobs per minute), as `/run` requires. A negative one used to be dropped, and the child ran unlimited;
 - records are a non-empty list of JSON values (the error names the position, never the value); a dict, a string or a scalar is refused (`must be a list of records, got str`), so wrap a single record in a list;
 - at most `PIPELINE_START_MAX_RECORDS` (default **10 000**) records per child run per job;
 - the chain is no deeper than `PIPELINE_START_MAX_DEPTH` (default **10**).
@@ -73,7 +75,7 @@ def define_destination(self, records, runtime_params):
     ]
 ```
 
-- The target must be a `PushPipeline`; it is checked when the destination is built.
+- The target must be a `PushPipeline`; it is checked when the destination is built, with the same checks on `params` (declared keys) and `rate_limit` as `start_pipeline`.
 - It works alone, in a list, in [`fan_out`](../destinations/per-record-destinations.md), and from a `@destination(per_record=True)` router. Records routed to the same target and params group into one run.
 - Returning the **bare class** of a `PushPipeline` (alone or in a list) means `pipeline_destination(cls.name)`:
 
@@ -156,7 +158,7 @@ def run_pipeline(
 ) -> str: ...
 ```
 
-Starts an execution exactly as `POST /run` does and returns its id at once; planning and dispatch happen in a thread of their own. Called from a hook, the new run records the hook's execution as its `parent_execution_id` and a `depth` one more than its parent's. It raises `ValueError` if the pipeline is not registered or the params are invalid, and `PipelineStartError` (a `ValueError`) when the chain would pass `PIPELINE_START_MAX_DEPTH` (default **10**), as `start_pipeline` does. A hook that runs its own pipeline again therefore stops once the chain is ten deep, with that error stored as the `hook_error` of the run that tried to go further.
+Starts an execution exactly as `POST /run` does and returns its id at once; planning and dispatch happen in a thread of their own. Called from a hook, the new run records the hook's execution as its `parent_execution_id` and a `depth` one more than its parent's. It raises `ValueError` if the pipeline is not registered, the params are invalid, a param is not declared by the target (the same rule and hint as [`start_pipeline`](#checked-at-the-call); `/run` only warns), or `rate_limit` is negative, and `PipelineStartError` (a `ValueError`) when the chain would pass `PIPELINE_START_MAX_DEPTH` (default **10**), as `start_pipeline` does. A hook that runs its own pipeline again therefore stops once the chain is ten deep, with that error stored as the `hook_error` of the run that tried to go further.
 
 `run_pipeline` passes **params only**. A hook is not transactional with any job: if it raises, the chain is lost and only `hook_error` shows it. Where a per-job mechanism (`start_pipeline`, `pipeline_destination`) would also work, prefer it.
 
@@ -173,7 +175,7 @@ The DLQ is not a failure queue either: it is a "run this pipeline later with the
 
 ## Seeing the chain
 
-- **`/executions/{id}/stats`** of the parent shows `depth` and `child_pipelines`: counts by status and the first 100 child runs (target, record count, status, the child execution's state). The child's stats show `parent_execution_id`.
+- **`/executions/{id}/stats`** of the parent shows `depth` and `child_pipelines`: counts by status and the first 100 child runs (target, record count, status, the child execution's state). `child_pipelines` lists only runs asked for by `start_pipeline` and `pipeline_destination` (and a bare `PushPipeline` class). A run started by `run_pipeline` from a lifecycle hook is not in it: it is linked only by the child's own `parent_execution_id` (and `depth`), which its stats show.
 - **Job stats** hold `started_pipelines: {target: {runs, records}}`.
 - **Logs**: `pipelines_started` on the worker (`Asked to start X (n run(s), m records)`); `pipeline_started` / `pipeline_start_failed` on the manager; `hook_fired`, `hook_failed` and `execution_chained` for hooks.
 - **Metric**: `reflowfy_pipeline_starts_total{pipeline, target, status}`, with `status` one of `requested`, `dropped` (the job failed or was dropped), `started`, `failed`.

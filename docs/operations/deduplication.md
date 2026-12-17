@@ -103,7 +103,7 @@ Rules:
       )
   ```
 
-- **Retries re-send without it.** A retried job (`job_retry` or `/retry-failed`) runs from the start. With dedup off, records it had already written are written again.
+- **Retries re-send, with or without it.** A retried job (`job_retry` or `/retry-failed`) runs from the start, and a failed job released its claims, so records it had already written are written again. Dedup does not make a failed job's re-run exactly-once; an idempotent destination does.
 
 ## Retention
 

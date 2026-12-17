@@ -290,7 +290,8 @@ Go through it before calling a pipeline done, and write down every item you coul
   `job_retry` with `retry_on` / `never_retry`. Bad data is never retried; retryable errors are
   `SourceError` / `DestinationError` or listed in `retry_on` (`httpx.HTTPStatusError` is not a
   default).
-- The sink is idempotent (a retry re-sends the whole job), or `enable_duplicate_records = False`
+- The sink is idempotent: a retry re-sends the whole job, and dedup does not stop that (a failed
+  job releases its claims). Against re-runs over the same data, `enable_duplicate_records = False`
   with a `dedup_key` that reaches `record["data"][...]` and, for an API body, a `dedup_identity`
   naming the target.
 - A rate limit set on purpose, or deliberately none.

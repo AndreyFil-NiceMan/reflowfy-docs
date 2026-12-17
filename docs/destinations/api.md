@@ -27,7 +27,7 @@ from reflowfy import api_destination
 | `headers` | `dict \| callable` | `None` | Request headers. Per-record mode: values may hold `{field}` placeholders, or pass a function of the record |
 | `auth_type` | `str` | `None` | `"bearer"`, `"apikey"` or `"basic"` |
 | `auth_token` | `str` | `None` | The credential. For `"basic"` pass `"user:password"` |
-| `timeout` | `float` | `30.0` | Request timeout in seconds |
+| `timeout` | `float \| None` | `30.0` | Request timeout in seconds: a number `> 0`, or `None` for no timeout. Anything else (a string, `0`, a negative number, a `bool`) raises `ValueError` naming `timeout=` when the destination is built, in `define_destination` |
 | `params` | `dict` | `None` | URL query parameters. Per-record mode: values may hold `{field}` placeholders |
 | `body` | any | `None` | Per-job mode: the request body, sent verbatim |
 | `retry_config` | `RetryConfig` | 3 attempts | Retry policy. See [Errors and retries](#errors-and-retries) |

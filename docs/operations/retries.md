@@ -140,7 +140,7 @@ How it works:
 - The execution cannot end while a retry is waiting.
 - No retry is scheduled once the execution is cancelled or failed.
 - A failed health check counts as a `DestinationError`, so it is retried.
-- A retried job **runs from the start** and re-sends what it had already written, unless the pipeline uses [`enable_duplicate_records = False`](./deduplication.md).
+- A retried job **runs from the start** and re-sends what it had already written. [`enable_duplicate_records = False`](./deduplication.md) does not stop that: a failed job releases its dedup claims, so the retry claims and sends the same records again. Make the destination idempotent (a Kafka key plus a compacted topic, an upsert by id) when a duplicate matters. A Kafka send that timed out may have been written anyway, so delivery is at least once (see [Kafka retries](../destinations/kafka.md#retries)).
 - `reflowfy test` runs each job once; job retries happen only on the manager/worker path (local and distributed modes).
 
 A retried job's hooks and steps can tell it is a retry:
@@ -170,11 +170,11 @@ A job whose worker **disappeared** (killed, out of memory, network partition) ne
 | Signal | Step retry | Job retry |
 |--------|------------|-----------|
 | Log | `step_retry` (step, attempt, max attempts, error type, wait); `info`, or `debug` for per-record steps | `job_retry_scheduled` (`Job failed (X), retry 1/2 in 30s`), `job_retry_exhausted` (`Job failed (X), not retried: <rule>`) |
-| Job `stats` | `step_retries: {step: n}` (only when non-zero) | `retry_count`, `error_history` (type and short message, last 5), `retry_scheduled`, `retry_in_seconds` |
+| Job `stats` | `step_retries: {step: n}` (only when non-zero) | `retry_count`, `error_history` (type and short message, last 5); `retry_scheduled: true` and `retry_in_seconds` while a retry waits |
 | Metric | `reflowfy_step_retries_total{pipeline, step}`; `step` is `source:<Class>`, the transformation name, or `destination:<Class>` | `reflowfy_jobs_processed_total{status="retry_scheduled"}` |
 | Run stats | | `jobs_retry_scheduled` in `/executions/{id}/stats` |
 
-A job that succeeds after retries keeps `retry_count` and `error_history` in its stats, so it does not look like a first-time success. A job is counted in `reflowfy_jobs_failed_total` only on its final failure.
+These fields appear only for a pipeline with `job_retry`. `retry_scheduled` and `retry_in_seconds` are written only on the stats saved when a retry is scheduled (the job back in `pending`, waiting out its backoff); the next run of the job overwrites its stats, so a job that has since completed or finally failed no longer has them. A job that succeeds after retries keeps `retry_count` and `error_history` in its stats, so it does not look like a first-time success. A job is counted in `reflowfy_jobs_failed_total` only on its final failure.
 
 ## Choosing
 

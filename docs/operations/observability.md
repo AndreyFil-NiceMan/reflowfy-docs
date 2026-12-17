@@ -51,7 +51,7 @@ def define_destination(self, records, runtime_params):
 ```
 
 - `get_logger(name)` returns the logger `reflowfy.<name>`, a child of the framework's logger, so your lines get its handlers and fields. A name that already starts with `reflowfy.` is kept as it is: the framework's own loggers are named after their module (`reflowfy.destinations.api`, not `reflowfy.reflowfy.destinations.api` as in older versions), so a level or filter set on `reflowfy.destinations` reaches them. In a pytest `caplog` filter use `logger.name`, not `__name__`.
-- `extra=` fields are written to JSON log lines (`LOG_JSON=true`, the services' default). The plain-text format, which `reflowfy test` uses unless your shell sets `LOG_JSON`, shows only some of them: run `LOG_JSON=true reflowfy test ...` to see every field.
+- `extra=` fields are written to JSON log lines (`LOG_JSON=true`, the services' default). The plain-text format, which `reflowfy test` uses unless your shell sets `LOG_JSON`, shows only some of them (the job's context, plus the `extra=` fields of a `SkipRecord`/`SkipJob`): run `LOG_JSON=true reflowfy test ...` to see every field.
 - Inside a job you do not need to pass `execution_id`, `job_id` or `pipeline_name`: they are already bound.
 - Use `info` for decisions someone will ask about later ("why did nothing arrive?") and `debug` for volume.
 - **Never log record contents or credentials.** Log counts.
@@ -87,6 +87,7 @@ The shipper batches on a background thread and never blocks job processing. If E
 | `event.action` | Service | Meaning |
 |----------------|---------|---------|
 | `run_accepted`, `run_undeclared_params` | manager | A run was accepted; it passed params the pipeline does not declare (never for a push run's `records`). |
+| `dlq_undeclared_params` | manager | A `POST /dlq/schedule` entry's `job_payload` holds keys the pipeline does not declare (key names only); the answer carries `warnings`. |
 | `plan_start`, `plan_complete`, `plan_aborted`, `plan_abandoned` | manager | Planning progress and its end. |
 | `dispatch_stalled` | manager | No progress for 10 minutes. |
 | `lease_expired`, `orphaned_jobs_requeued` | manager | Jobs whose worker vanished. |
@@ -173,7 +174,7 @@ Each job row has a `stats` JSON, returned by `GET /executions/{id}/jobs`:
 | `records_deduplicated` | Records dropped by content deduplication. |
 | `error`, `error_type` | For a failed job: the message and the exception class. |
 | `step_retries` | `{step: retries}`, only when a step retried. |
-| `retry_count`, `error_history`, `retry_scheduled`, `retry_in_seconds` | Only for a pipeline with `job_retry`. |
+| `retry_count`, `error_history`, `retry_scheduled`, `retry_in_seconds` | Only for a pipeline with `job_retry`, once a job has failed. `retry_scheduled` and `retry_in_seconds` only while a scheduled retry waits; the retry's own outcome replaces them. See [Retries](./retries.md#observability). |
 | `destinations`, `destinations_failed_optional` | Only for a per-record destination or `fan_out`. |
 | `started_pipelines` | `{target: {runs, records}}`, only when the job started child runs. |
 | `record_rate_limit`, `record_rate_tokens`, `record_rate_sends`, `record_rate_carried`, `record_rate_wait_seconds` | Only under a [record rate limit](./executions.md#records-per-minute): the rate, records paid for, paced sends, tokens from an earlier job's leftovers, seconds waited. `record_rate_stopped` when the run ended mid-send. |

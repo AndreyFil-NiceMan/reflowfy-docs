@@ -43,7 +43,7 @@ reflowfy skill install [PATH] [--agent claude|opencode|both] [--docs-url URL] [-
 |---|---|---|
 | `PATH` | `.` | Project directory (must exist). |
 | `--agent` | `both` | Which tool to write for: `claude`, `opencode` or `both`. |
-| `--docs-url` | `$REFLOWFY_DOCS_URL` | The docs server's address (a trailing `/mcp` is accepted). |
+| `--docs-url` | `$REFLOWFY_DOCS_URL` | The docs server's address (a trailing `/mcp` is accepted; a query string is kept). |
 | `--force` | off | Also overwrite an existing `AGENTS.md` / `CLAUDE.md` and `reflowfy-docs` MCP entry. |
 
 What it writes:
@@ -79,6 +79,13 @@ The MCP entries:
 - **No address, no entry.** Without `--docs-url` or `REFLOWFY_DOCS_URL` the skill and
   `AGENTS.md` are still written, but no MCP entry, and the command says so. Run it again with the
   address.
+- **`/mcp` goes on the path.** A query string stays after it:
+  `--docs-url "https://docs.example.com/docs?token=x"` writes
+  `https://docs.example.com/docs/mcp?token=x`.
+- **An address with a credential** (a `user:password@` part, or a credential-named query value
+  such as `?token=` or `?api_key=`) is written to `.mcp.json` / `opencode.json` **as given**,
+  since the server needs it, but the terminal shows it masked (`***`), and the command warns that
+  those files are usually committed. Prefer an address without one.
 
 The command reports each file it wrote and the server the agents read:
 

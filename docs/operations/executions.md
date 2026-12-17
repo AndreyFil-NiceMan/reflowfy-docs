@@ -94,6 +94,7 @@ curl -X POST "http://localhost:8000/pipelines/orders_sync/run?region=eu&mode=loc
 - `rate_limit` overrides the pipeline's rate, in jobs per minute, and `record_rate_limit` its rate in records per minute.
 - A parameter the pipeline does not declare (`?regoin=us`), a misspelt body field, or a JSON body sent to a pipeline that takes only query parameters answers `422` naming the parameter, instead of running on the defaults. This route checks more strictly than the manager's `/run` below.
 - When the manager refuses the run (a `4xx`, for example an invalid parameter), the route answers with the manager's reason as `{"error": ...}` and no `execution_id`, since no execution was created.
+- When the manager could not take the run (it refused the API's token, was unreachable, or answered an error and confirms it has no such execution), the route answers `502` with `{"error": ...}` and **no `execution_id`**: none exists. Only when the API could not ask the manager whether the run started does the `502` carry the `execution_id`, with an error saying to check `GET /executions/{id}/status` before running it again.
 
 A pipeline in a subfolder (`pipelines/team_a/orders.py`) is served at `/pipelines/team_a/orders_sync/run`. `GET /pipelines` lists every pipeline with its parameters, folder and run path, and a `problems` list: project files that failed to load, pipelines whose construction raised, and pipeline names used by two classes. Such a pipeline has no run route; see [`reflowfy validate`](../cli/validate.md).
 
@@ -169,7 +170,7 @@ Notes:
 
 - The answers of pause, resume, cancel and force state carry the execution with its job counters read live from the jobs table, as `GET /executions` does. (They used to show the counters saved at the last checkpoint, for example 0 completed while the run was going.)
 - **Cancel** cannot interrupt a job that is already `running`; it finishes, so a little more data may be delivered after the call returns. Messages already in Kafka for cancelled jobs are skipped by the workers. The response includes `cancelled_jobs`.
-- **Retry failed** re-runs each job from the start, so a job that failed after a partial write sends those records again, unless the run uses [`enable_duplicate_records = False`](./deduplication.md).
+- **Retry failed** re-runs each job from the start, so a job that failed after a partial write sends those records again, also with [`enable_duplicate_records = False`](./deduplication.md): a failed job released its dedup claims. A job reported `failed` after a Kafka send timeout may have written all its messages (delivery is at least once), so make the destination idempotent when a duplicate matters.
 - **Force state** `failed` cancels the jobs no worker has started (they used to stay `pending` with nothing to run them); jobs already `running` finish. It refuses every other state with `422`: `completed` is set by the system, `paused`/`running` by `/pause` and `/resume`, a retry by `/retry-failed`.
 - **Pause during planning** cannot stop the planner halfway (its position in the source lives in memory): planning finishes, and nothing is dispatched until `/resume`.
 

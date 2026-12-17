@@ -129,7 +129,7 @@ Through `reflowfy.testing.run_pipeline`, a missing variable does not raise: the 
 
 ## Redaction in API responses
 
-Every manager route that returns a job, execution, schedule or DLQ row (such as `/executions/{id}/jobs`, `/schedules` and `/dlq`) hides credentials in its `job_payload` and `runtime_params`:
+Every manager route that returns a job, execution, schedule or DLQ row (such as `/executions/{id}/jobs`, `/schedules` and `/dlq/jobs`) hides credentials in its `job_payload` and `runtime_params`:
 
 - the source's declared credential fields, and any credential-named key at any depth, become `"***"`;
 - a URL's password becomes `***` (`postgresql://app:***@db:5432/orders`), and so does a credential in its query (`?api_key=***`, `?sig=***`);
@@ -188,7 +188,7 @@ curl -X POST http://localhost:8000/pipelines/orders/run \
 
 Workers serve no HTTP API and do not need the token.
 
-If the manager refuses the API's token (the two hold different values, or only the manager has one), a run through the API answers `502` with "The manager refused the API's token (HTTP 401): set the same REFLOWFY_API_TOKEN on the API and the manager". No execution is created.
+If the manager refuses the API's token (the two hold different values, or only the manager has one), a run through the API answers `502` with "The manager refused the API's token (HTTP 401): set the same REFLOWFY_API_TOKEN on the API and the manager". No execution is created, so the answer carries no `execution_id`.
 
 ### Docker Compose
 

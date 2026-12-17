@@ -94,10 +94,19 @@ curl -X POST http://localhost:8001/dlq/schedule \
 | Field | Description |
 |-------|-------------|
 | `pipeline_name` | The pipeline to run. An unregistered pipeline answers `404`. |
-| `job_payload` | The **runtime params** of the run, checked as `/run` checks them: params the pipeline refuses answer `422`. |
+| `job_payload` | The **runtime params** of the run, checked as `/run` checks them: params the pipeline refuses answer `422`. A key the pipeline does not declare is accepted but ignored by the run, so the answer carries `warnings` (see below). |
 | `delay_minutes` | When to run it. Defaults to `DLQ_DEFAULT_DELAY_MINUTES` (60). |
 
 Any other field answers `422`. There is no `scheduled_at`: give the delay in `delay_minutes`.
+
+The answer (`201`) is the new entry. When `job_payload` holds keys the pipeline does not declare (a typo the deferred run would silently ignore), it also has `warnings`, with the same hint `/run` gives, and the manager logs `dlq_undeclared_params` (key names only, never values):
+
+```json
+{"id": 12, "pipeline_name": "orders_sync", "status": "pending", "...": "...",
+ "warnings": ["parameters ignored, not declared by orders_sync: 'regoin' (did you mean 'region'?); it declares region"]}
+```
+
+A pipeline that declares no parameters accepts any key without a warning.
 
 When the entry is due, the DLQ scheduler starts an ordinary execution with those params and marks the entry `completed`. Due entries of the same pipeline with identical params become one execution; different params get one execution each. If the run cannot be started, the entry is retried with a backoff, and after `DLQ_MAX_RETRIES` (5) attempts it is moved to the archive.
 
