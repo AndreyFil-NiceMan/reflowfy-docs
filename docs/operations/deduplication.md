@@ -85,7 +85,7 @@ class OrdersPerTenant(AbstractPipeline[TenantParams]):
 Rules:
 
 - `dedup_key = "order_id"` reads `record["order_id"]` at the top level. Records from a built-in source look like `{"data": {...}}`, so use the callable form for a nested field: `staticmethod(lambda record, params: record["data"]["order_id"])`.
-- A record missing the key field **fails the job** with a `KeyError` naming the key (`dedup_key 'order_id': a record has no field 'order_id'`) rather than being sent unchecked.
+- A record missing the key field **fails the job** with a `KeyError` (not retried) naming the key rather than being sent unchecked. The job's error reads `dedup_key 'order_id': a record has no field 'order_id'`, without the extra quotes a plain `KeyError` adds.
 - A key that leaves a field out means a change to that field is **not** re-sent until the claim expires.
 - `dedup_key` with `enable_duplicate_records = True` raises when the pipeline is constructed.
 

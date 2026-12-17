@@ -63,7 +63,7 @@ class UserDetailsPipeline(AbstractPipeline[RuntimeParams]):
         return console_destination()
 ```
 
-Each response becomes one record, `{"data": response_json}`. An id that answers **404** is skipped (the API says it does not exist); each fetch that skipped some logs one `ids_not_found` info line with the count (`ids_not_found`, `ids_requested`), never the ids. Any other failure (5xx, 429, 401/403, a timeout, a dropped connection) raises `SourceError` and fails the job, so it can be retried instead of completing with that id missing. A request httpx refuses to build (an illegal header value, a bad URL) names only the error type in the `SourceError`, since httpx's message quotes the header value.
+Each response becomes one record, `{"data": response_json}`. An id that answers **404** is skipped (the API says it does not exist); each fetch that skipped some logs one `ids_not_found` info line with the count (`ids_not_found`, `ids_requested`), never the ids. Any other failure (5xx, 429, 401/403, a timeout, a dropped connection) raises `SourceError` and fails the job, so it can be retried instead of completing with that id missing. A request httpx refuses to build (an illegal header value, a bad URL) names only the error type in the `SourceError`, since httpx's message quotes the header value; httpx's error is not chained to it either, so the job's stored traceback does not show the value.
 
 With a `POST`/`PUT`/`PATCH` and a dict `body`, `{id}` in its string values is replaced per request:
 

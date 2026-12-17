@@ -128,7 +128,7 @@ same holds for every request body the manager and the API take: `/run`, `/dlq/sc
 `PATCH /executions/{id}/state`, `PATCH /executions/{id}/rate-limit` and the schedule
 pause/resume body.
 
-The answer is `202 Accepted` with the `execution_id`; planning and dispatch continue in the background. An unknown pipeline answers `404` and invalid parameters `422` right away, rather than failing later. On the manager's `/run`, a parameter the pipeline does not declare is ignored and reported in the response's `warnings` (so a typo like `totl=5` does not run silently on defaults); the API's per-pipeline route answers `422` instead.
+The answer is `202 Accepted` with the `execution_id`; planning and dispatch continue in the background. An unknown pipeline answers `404` and invalid parameters `422` right away, rather than failing later. On the manager's `/run`, a parameter the pipeline does not declare is ignored and reported in the response's `warnings` (so a typo like `totl=5` does not run silently on defaults); the API's per-pipeline route answers `422` instead. A `PushPipeline`'s `records` is its input, not an undeclared parameter, so a push run gets no such warning.
 
 ## Inspecting a run
 

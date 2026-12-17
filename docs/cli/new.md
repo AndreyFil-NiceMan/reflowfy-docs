@@ -43,10 +43,12 @@ With `--push` the class is a `PushPipeline` with `records_per_job = 100`: its re
 `{"records": [...]}` in the `/run` body, or from another pipeline's `start_pipeline` /
 `pipeline_destination`. See [PushPipeline](../core-concepts/pipelines/push-pipeline.md).
 
-The test file uses `reflowfy.testing.run_pipeline` on a sample record and is marked
-`@pytest.mark.xfail(strict=True)` because the new pipeline is not implemented yet. **Remove the
-marker** once the pipeline works: with `strict=True` a passing test fails the suite, so the
-marker cannot be forgotten. An existing `tests/test_NAME.py` is left alone.
+The test file uses `reflowfy.testing.run_pipeline` on a sample record. While the pipeline is
+still the stub, the test calls `pytest.xfail` (reported as expected to fail), but only when the
+run failed with the stub's own "is not implemented" error: any other failure, such as a bug in a
+step you have already written, fails the test. Once the pipeline works, the test checks what it
+sent; adjust the expected records to what your pipeline should send. An existing
+`tests/test_NAME.py` is left alone.
 
 ### `new source` / `new destination`
 

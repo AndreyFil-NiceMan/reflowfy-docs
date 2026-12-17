@@ -175,7 +175,8 @@ table or column name needs `{{ name | ident }}`. See [SQL source](../sources/sql
 
 Starter tests written with `reflowfy.testing`; run them with `uv run pytest` after
 `uv add --dev "reflowfy[test]"`. `reflowfy new pipeline` adds a `tests/test_<name>.py` for each
-new pipeline, marked `xfail(strict=True)` until you implement it (remove the marker then).
+new pipeline, which is reported as an expected failure only while the pipeline still raises
+the stub's "is not implemented" error.
 Every JSON file you record into `tests/fixtures/` with `reflowfy test --save-fixture` is
 replayed by pytest. See [Testing pipelines](../testing/testing-pipelines.md).
 

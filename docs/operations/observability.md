@@ -86,7 +86,7 @@ The shipper batches on a background thread and never blocks job processing. If E
 
 | `event.action` | Service | Meaning |
 |----------------|---------|---------|
-| `run_accepted`, `run_undeclared_params` | manager | A run was accepted; it passed params the pipeline does not declare. |
+| `run_accepted`, `run_undeclared_params` | manager | A run was accepted; it passed params the pipeline does not declare (never for a push run's `records`). |
 | `plan_start`, `plan_complete`, `plan_aborted`, `plan_abandoned` | manager | Planning progress and its end. |
 | `dispatch_stalled` | manager | No progress for 10 minutes. |
 | `lease_expired`, `orphaned_jobs_requeued` | manager | Jobs whose worker vanished. |
@@ -105,6 +105,7 @@ The shipper batches on a background thread and never blocks job processing. If E
 | `schedule_trigger`, `schedule_paused`, `schedule_still_paused` | manager | [Schedules](./scheduling.md). |
 | `auth_rejected` | API / manager | A request without a valid API token. |
 | `pipeline_name_conflict` | all | Two pipeline classes use one name; the first is kept, the second ignored. See [`reflowfy validate`](../cli/validate.md). |
+| `health_check_failed` | worker | A destination's health check failed; for an `api_destination` answering a 5xx it carries `status_code` and `probe` (`HEAD`/`OPTIONS`). |
 | `api_params_field_unmatched` | worker | An `api_destination`'s `params_field` is on none of the job's records. |
 | `sql_time_column_unused` | manager / worker | `sql_source(time_column=...)` was set; it splits nothing. |
 | `job_lease_too_short` | manager / worker | The running lease is under 3 heartbeats. |

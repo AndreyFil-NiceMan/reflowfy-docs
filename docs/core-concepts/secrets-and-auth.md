@@ -134,7 +134,7 @@ Every manager route that returns a job, execution, schedule or DLQ row (such as 
 - the source's declared credential fields, and any credential-named key at any depth, become `"***"`;
 - a URL's password becomes `***` (`postgresql://app:***@db:5432/orders`), and so does a credential in its query (`?api_key=***`, `?sig=***`);
 - a `secret()` reference is shown as `{"$secret": "ENV_NAME"}`, since the name is not a secret;
-- passwords inside URLs, and credential values in their queries (`?api_key=***`), are also masked in the `error_message`, `hook_error` and `error` texts, since a driver or HTTP client error can quote the URL it used.
+- passwords inside URLs, and credential values in their queries (`?api_key=***`), are also masked in the `error_message`, `error_traceback` (in `/executions/{id}/jobs` as in `/errors`), `hook_error` and `error` texts, since a driver or HTTP client error can quote the URL it used.
 
 Redaction hides the credentials **inside** a job's `job_payload`, not the payload itself: the
 records a job carries (a `PushPipeline`'s pushed records, a `mock_source`'s data) are returned

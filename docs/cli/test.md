@@ -26,7 +26,7 @@ path, only that file's pipelines are offered; when the file defines several, you
 
 | Option | Default | Description |
 |---|---|---|
-| `-l`, `--limit N` | `100` | Maximum records fetched. Must be 1 or more. |
+| `-l`, `--limit N` | `100` | Maximum records fetched. Must be 1 or more. For a `PushPipeline` it caps the pushed records of the whole run; when it cuts them, a yellow warning says how many are previewed and that production runs them all (`--limit 100: previewing the first 100 of 250 pushed records; production runs all 250`). Raise `-l` to preview every record. |
 | `--dry-run` | off | Print the records instead of sending them. Everything else (including the source read) is real, and the messages a send would make are still built (Kafka keys, headers and values; per-record API URLs; each routed group), so a template naming a missing field or a record that is not JSON fails the dry run as it would fail the send. |
 | `-v`, `--verbose` | `0` | `-v` adds step timings, the runtime params, full tracebacks and the project discovery logs; `-vv` also prints every record and the full source and destination repr (`-v` and below truncate it). |
 | `-p`, `--param KEY=VALUE` | | Set a parameter. Repeatable. Credential-named values (`api_token`, `password`, ...) and URL passwords are masked everywhere the command prints them, `--json` and `-v` included. |
@@ -70,7 +70,8 @@ Values come, in order, from `-p`, then the parameter's default, then a prompt.
 
 - `-p key=value` is coerced to the parameter's declared type. A list or dict parameter takes
   JSON (`-p 'tax_rates={"eu": 0.2}'`); a list also accepts `1,2` or `1 2` (as strings). A value
-  of the wrong type exits with code 2 and `--param <name>: ...`. The plain-list form is a CLI
+  of the wrong type exits with code 2 and `--param <name>: ...`, showing the value you typed
+  (`Parameter 'limit_rows' must be integer, got 'abc'`); a credential-named parameter's value is not shown. The plain-list form is a CLI
   convenience: `/run` and `reflowfy.testing.run_pipeline` require a real list.
 - A key the pipeline does not declare is an error (exit 2) when the pipeline declares
   parameters, with a hint for a close name:
@@ -81,7 +82,8 @@ Values come, in order, from `-p`, then the parameter's default, then a prompt.
   out to use the default.
 - `-p records=...` is only for a `PushPipeline`. On any other pipeline it is an error (exit 2):
   that pipeline reads its records from its own source.
-- A JSON list that does not parse (`[{"a": 1}, {"b"`) is refused, not split at its commas.
+- A JSON list that does not parse (`[{"a": 1}, {"b"`) is refused, not split at its commas, and
+  the error says where it breaks: `not valid JSON (Expecting ':' delimiter at character 16)`.
 - `--no-input` uses defaults and fails on a missing required parameter. Use it in scripts and CI.
 - At a prompt for an optional parameter with no default, Enter leaves it unset.
 - When stdin runs out without `--no-input` (a script, `< /dev/null`), the prompts stop and the

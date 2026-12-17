@@ -81,7 +81,8 @@ for what each part is for.
   calls and record fixtures. Install the test tools with `uv add --dev "reflowfy[test]"`, then
   `uv run pytest`.
 - **`pyproject.toml`** lists `reflowfy>=<installed version>` and sets `package = false` (your
-  code under `src/` is loaded from `PYTHONPATH`, not installed).
+  code under `src/` is loaded from `PYTHONPATH`, not installed). It also sets pytest's
+  `asyncio_mode = "auto"`, so an `async def` test runs with no marker.
 - **The Dockerfiles** are uv-only: they build `FROM` the Reflowfy base image, run
   `uv sync --locked` against your `pyproject.toml` / `uv.lock`, copy `src/`, and run as user
   `10001` (group `0`). See [Docker Compose](../deployment/docker-compose.md).

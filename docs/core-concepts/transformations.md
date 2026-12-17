@@ -47,7 +47,7 @@ class MyPipeline(AbstractPipeline[RuntimeParams]):
         return [enrich_records, tag_category()]
 ```
 
-Steps run in the order returned. If a step returns an empty list, the following steps receive an empty list and nothing is sent.
+Steps run in the order returned. If a step returns an empty list, the following steps receive an empty list and nothing is sent. A batch step that returns anything but a list (or tuple) of records fails the job with a `TransformationError` naming that step: ``returned NoneType; a batch transformation returns a list of records (did it forget `return records`?)``.
 
 ## Chaining and conditional steps
 
@@ -79,7 +79,7 @@ class MyPipeline(AbstractPipeline[MyParams]):
 ```
 
 :::note The list may only grow
-The framework calls `define_transformations()` again before every step. Each call gets the job's **original** records (as fetched, before any step ran) and the current `runtime_params`. So the records a step produced are not what the hook sees: a step that needs to steer later steps writes a key to `runtime_params`, and the next call reads it. A later call may **append** steps, but dropping or renaming a step that already ran fails the job with a `TransformationError`. To decide per step whether it runs, use [`should_apply_transformation`](./per-record-and-async.md#conditional-steps-should_apply_transformation) instead of removing it from the list.
+The framework calls `define_transformations()` again before every step. Each call gets the job's **original** records (as fetched, before any step ran) and the current `runtime_params`. So the records a step produced are not what the hook sees: a step that needs to steer later steps writes a key to `runtime_params`, and the next call reads it. A later call may **append** steps, but dropping or renaming a step that already ran fails the job with a `TransformationError` naming the step that went missing or changed (`define_transformations of pipeline 'orders' changed step 2 from 'add_tax' to 'round' after it had run; ...`). To decide per step whether it runs, use [`should_apply_transformation`](./per-record-and-async.md#conditional-steps-should_apply_transformation) instead of removing it from the list.
 :::
 
 ## Options

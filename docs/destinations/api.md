@@ -183,7 +183,7 @@ followed. Templates in `url`, `params` and `headers` do follow dotted paths.
 | 2xx | Success |
 | 4xx other than 408, 425, 429 | `PermanentDestinationError`: **not retried**, the job fails at once (check the URL, payload and credentials) |
 | 408, 425, 429, 5xx, connection errors | `DestinationError`: retried according to `retry_config` |
-| A request that cannot be built (`ValueError` or `TypeError`, for example a bad URL), or one httpx refuses to send (an illegal header value, a URL with no or a wrong scheme) | `PermanentDestinationError` (`Invalid request: ValueError`, `Invalid request: LocalProtocolError`): **not retried**. Only the error type is named, since httpx quotes the header value (a token or a record value) |
+| A request that cannot be built (`ValueError` or `TypeError`, for example a bad URL), or one httpx refuses to send (an illegal header value, a URL with no or a wrong scheme) | `PermanentDestinationError` (`Invalid request: ValueError`, `Invalid request: LocalProtocolError`): **not retried**. Only the error type is named, since httpx quotes the header value (a token or a record value); httpx's own error is not chained, so the job's stored traceback does not quote it either |
 | 429 or 503 with `Retry-After` | The wait before the next attempt is the server's `Retry-After` (seconds or an HTTP date), capped at `retry_config.max_wait_seconds` |
 
 Error messages carry the status, content type and size, for example
@@ -211,11 +211,15 @@ endpoint idempotent (a PUT or an upsert) when that matters.
 
 Before a job sends, the destination sends one `HEAD` request to the host (the URL up to its first
 `{` placeholder), falling back to `OPTIONS` if `HEAD` fails. A status below 500 counts as
-healthy. A failed probe is retried once after one second before the job fails. On a worker, a
+healthy, and so does `501 Not Implemented` (the server is up and does not handle the probe's
+method). Any other 5xx is unhealthy and logs the warning `health_check_failed` with the
+`status_code` and the `probe` method (`HEAD` or `OPTIONS`), so the job's "health check failed"
+can be traced to the answer. A failed probe is retried once after one second before the job fails. On a worker, a
 healthy result is reused for 30 seconds by every job calling the same host with the same client
 settings.
 
-A stub server used in tests needs to answer `HEAD`. Turn the check off with
+A stub server used in tests passes the check even with no `HEAD` or `OPTIONS` handler, as long
+as it does not answer those with a 5xx other than 501. Turn the check off with
 `health_check_enabled=False`.
 
 ## Deduplication: `dedup_identity`

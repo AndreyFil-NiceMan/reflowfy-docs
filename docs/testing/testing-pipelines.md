@@ -18,7 +18,7 @@ uv add --dev "reflowfy[test]"     # pytest + pytest-asyncio
 uv run pytest
 ```
 
-The pytest plugin ships with `reflowfy` and loads by itself once pytest is installed. `reflowfy init` creates `tests/` with a `conftest.py` (which makes `src/` importable) and a working test for the sample pipeline, and `reflowfy new pipeline <name>` writes `tests/test_<name>.py` beside the new pipeline.
+The pytest plugin ships with `reflowfy` and loads by itself once pytest is installed. `reflowfy init` creates `tests/` with a `conftest.py` (which makes `src/` importable) and a working test for the sample pipeline, and `reflowfy new pipeline <name>` writes `tests/test_<name>.py` beside the new pipeline. The scaffolded `pyproject.toml` sets `asyncio_mode = "auto"`, so `async def` tests need no marker.
 
 ## Hand-written tests
 
@@ -86,7 +86,7 @@ def test_orders_are_taxed():
 What happens:
 
 - **The pipeline** is looked up by name (project discovery runs if it is not registered yet), or pass the class or an instance. The run uses a private copy; the registered instance is never touched.
-- **Params** get their defaults and are validated as a `/run` request would be. Invalid params raise `ValueError`.
+- **Params** get their defaults and are validated as a `/run` request would be. Invalid params raise `ValueError`, and so does a parameter the pipeline does not declare, with a hint for a close name (`not declared by orders: 'regoin' (did you mean 'region'?)`), so a typo cannot run the test on a default. A pipeline that declares no parameters takes any; the reserved execution-context keys always pass.
 - **`records=`** replaces the source: `define_source` is not called. Each record is wrapped as `{"data": record}`, the shape built-in sources return (`wrap=False` to pass them as they are). On a `PushPipeline`, `records=` is the pushed input: the pipeline plans it into jobs of `records_per_job`, as `/run` would, without wrapping.
 - **Transformations run for real**: sync, async and per-record, with `SkipRecord`, `SkipJob`, `record_type` and `validate_steps` behaving exactly as in a job.
 - **Each job's source is checked** as the manager checks it at planning: a source a worker could not rebuild fails the run with `SourceRoundTripError` in `result.error`, and a literal credential in its config logs `literal_secret_serialized`.
