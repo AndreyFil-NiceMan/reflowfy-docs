@@ -71,6 +71,8 @@ async def enrich(record, runtime_params):
 dest = api_destination(url="https://hooks.example.com/ingest", retry_config=RetryConfig(max_attempts=5))
 ```
 
+A destination retry resends only what the failed attempt did not write. A `kafka_destination` and a per-record `api_destination` track which records were acknowledged; a retry sends the rest and logs `destination_retry_resumed` (`records_resent`, `records_already_written`). Before, one transient error on 1 of 50 records re-sent the records already written. A batch `api_destination` (one request per job) still resends its one request.
+
 `sql_source`, `s3_source` and `id_based_api_source` take `retry=` too. A custom `BaseSource` or `BaseTransformation` subclass can set a `retry` class attribute. For a per-record step, each attempt gets the full `timeout`, and `on_error` applies only after the last attempt.
 
 ### What is retried by default
@@ -134,7 +136,7 @@ It is also accepted as an `__init__` keyword argument.
 
 How it works:
 
-- The worker decides: when the error (or anything in its cause chain) matches `retry_on`, not `never_retry`, and retries are left, the job goes back to `pending` with a "not before" time. Otherwise it is `failed` as before.
+- The worker decides: when the error (or anything in its cause chain) matches `retry_on`, not `never_retry`, and retries are left, the job goes back to `pending` with a "not before" time. Otherwise it is `failed` as before, and the log `job_retry_exhausted` says which rule stopped it: `Job failed (ValueError), not retried: ValueError is in never_retry`, `... TemplateError, a ValueError, is in never_retry`, `... none of RuntimeError is in retry_on`, or `2 retries used`. So you know whether to add the error to `retry_on` or take it out of `never_retry`.
 - The execution cannot end while a retry is waiting.
 - No retry is scheduled once the execution is cancelled or failed.
 - A failed health check counts as a `DestinationError`, so it is retried.
@@ -167,7 +169,7 @@ A job whose worker **disappeared** (killed, out of memory, network partition) ne
 
 | Signal | Step retry | Job retry |
 |--------|------------|-----------|
-| Log | `step_retry` (step, attempt, max attempts, error type, wait); `info`, or `debug` for per-record steps | `job_retry_scheduled` (`Job failed (X), retry 1/2 in 30s`), `job_retry_exhausted` |
+| Log | `step_retry` (step, attempt, max attempts, error type, wait); `info`, or `debug` for per-record steps | `job_retry_scheduled` (`Job failed (X), retry 1/2 in 30s`), `job_retry_exhausted` (`Job failed (X), not retried: <rule>`) |
 | Job `stats` | `step_retries: {step: n}` (only when non-zero) | `retry_count`, `error_history` (type and short message, last 5), `retry_scheduled`, `retry_in_seconds` |
 | Metric | `reflowfy_step_retries_total{pipeline, step}`; `step` is `source:<Class>`, the transformation name, or `destination:<Class>` | `reflowfy_jobs_processed_total{status="retry_scheduled"}` |
 | Run stats | | `jobs_retry_scheduled` in `/executions/{id}/stats` |

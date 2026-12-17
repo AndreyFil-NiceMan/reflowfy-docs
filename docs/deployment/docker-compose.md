@@ -44,8 +44,11 @@ loop, [`reflowfy test`](../cli/test.md) is faster: it needs no Docker at all.
 | `reflow-manager` | 8001 | Orchestrator. `EXECUTION_MODE: local`: it plans **and runs** the jobs in-process |
 | `api` | 8000 | Typed run routes, Swagger UI at `/docs` |
 
-The stack has **no Kafka and no worker**: Kafka settings are ignored in `local` mode. A run
-route called without `mode` uses the manager's `EXECUTION_MODE`, so it runs `local`:
+The stack has **no Kafka and no worker**: Kafka settings are ignored in `local` mode, and
+`KAFKA_BOOTSTRAP_SERVERS` is the placeholder `ignored:9092`. A run route called without `mode`
+uses the manager's `EXECUTION_MODE`, so it runs `local`. A run with `?mode=distributed` answers
+`422` (run with `mode=local`, or set Kafka and start workers, [below](#trying-distributed-mode-locally));
+it used to be accepted and fail seconds later with a `KafkaConnectionError`.
 
 ```bash
 curl -X POST "http://localhost:8000/pipelines/my_pipeline/run"
@@ -104,6 +107,23 @@ services:
       MAX_IN_FLIGHT_JOBS: "200"
 ```
 
+### Reaching services on your machine: `host.docker.internal`
+
+A database or API running on your machine (not in a container) is `host.docker.internal` from
+inside the stack, as in `ORDERS_DB_URL` above. Docker Desktop (macOS, Windows) has that name
+built in. On Linux it does not, so the scaffold's `docker-compose.yml` adds it to the manager and
+the API:
+
+```yaml
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+```
+
+Projects made by an older `reflowfy init` lack these two lines: add them under `reflow-manager`
+and `api` (and under a `worker` you add). Without them a source or destination on the host fails
+with a DNS error on Linux. The service on your machine must listen on an address the containers
+can reach (`0.0.0.0`, not only `127.0.0.1`).
+
 ## Trying distributed mode locally
 
 To run jobs over Kafka on real workers, as in production, switch the manager to `distributed` and
@@ -124,6 +144,8 @@ services:
       dockerfile: Dockerfile.worker
       args:
         REFLOWFY_BASE_IMAGE: ${REFLOWFY_BASE_IMAGE:-reflowfy-base:latest}
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
     depends_on:
       reflow-manager:
         condition: service_healthy

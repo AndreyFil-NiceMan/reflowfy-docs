@@ -82,7 +82,8 @@ class SyncPipeline(AbstractPipeline[RuntimeParams]):
   so `aiokafka` batches them. **Order within a partition is the records' order.**
 - If a message fails, the error names its position (`record 3 of 500`), never its contents. Every
   message already handed over is still awaited, and the send is retried according to
-  `retry_config`. A retry re-sends the whole job's messages.
+  `retry_config`. A retry sends only the messages the failed attempt did not get acknowledged
+  (log `destination_retry_resumed`), so they land after the ones already written.
 
 `kafka_destination` no longer takes a `concurrency=` argument (removed in 1.1.4): the batched send
 is faster than the old per-message concurrency.
@@ -191,7 +192,10 @@ kafka_destination(
 )
 ```
 
-A failed send also evicts the shared producer, so the retry gets a fresh connection. See
+A retry sends only the messages that were not acknowledged; the ones already written are not
+sent again. A job re-run later (`job_retry`, `/retry-failed`, a worker that died) starts over
+and sends all its messages. A failed send also evicts the shared producer, so the retry gets a
+fresh connection. See
 [Retries](../operations/retries.md) for job-level retries.
 
 ## Shared producers

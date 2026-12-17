@@ -91,7 +91,7 @@ What happens:
 - **Transformations run for real**: sync, async and per-record, with `SkipRecord`, `SkipJob`, `record_type` and `validate_steps` behaving exactly as in a job.
 - **Each job's source is checked** as the manager checks it at planning: a source a worker could not rebuild fails the run with `SourceRoundTripError` in `result.error`, and a literal credential in its config logs `literal_secret_serialized`.
 - **`define_destination` is called**, so a broken one fails the test, but the records go to an in-memory capture instead of the destination it returned.
-- **The network is blocked.** A request that no mock answers raises `UnmockedCallError`, naming the step and the URL. So does a Kafka connection (any aiokafka producer, consumer or admin client), so `destination="real"` without `allow_network=True` cannot write to a real topic.
+- **The network is blocked.** A request that no mock answers raises `UnmockedCallError`, naming the step and the URL. So does a Kafka connection (any aiokafka producer, consumer or admin client), so `destination="real"` without `allow_network=True` cannot write to a real topic. When a mock or the fixture has the same method and path but another host, query string or body, the error names it, so a base URL read from the environment that differs from the recording is easy to spot: `Close: the fixture recorded GET http://es:9200/orders/_search on http://es:9200, not http://localhost:9200.`
 - **`send=False` still builds the messages** a send would make: Kafka keys, headers and values, per-record API URLs, and each routed group of a per-record destination. A template naming a missing field, or a record that is not JSON, fails the run as the real send would.
 
 Other inputs and options:
@@ -106,6 +106,8 @@ run_pipeline("orders", source=my_source)                       # a source of you
 run_pipeline("orders", records=rows, send=False)               # stop after define_destination
 run_pipeline("orders", records=rows, destination="real", allow_network=True)  # really send
 ```
+
+`destination=` takes `"capture"` (the default), `"real"` or a destination instance. Any other string raises `ValueError`, so a typo such as `"reel"` cannot pass against the capture.
 
 | Argument | Description |
 |----------|-------------|
@@ -247,7 +249,7 @@ Limits of `mock_http`:
 
 For anything a static mock cannot answer, run a small `http.server.ThreadingHTTPServer` inside the test (port 0, a counter, a handler that fails the first N calls), point the pipeline at it (read the base URL from an environment variable or a module constant you patch with `monkeypatch`), and call `run_pipeline(..., allow_network=True)`. Assert the call count, and the `step_retry` log events with pytest's `caplog`; a `SkipRecord(..., extra={...})` logs a `record_skipped` line you can assert the same way.
 
-`run_pipeline(..., destination="real", allow_network=True)` sends to what `define_destination` returned, which is the only way to assert the URL, query, headers and body a destination really sent. Unlike `reflowfy test`, it does not call the destination's `health_check()`. A stub that also serves `reflowfy test` needs a `do_HEAD`, since `api_destination` probes with `HEAD` before it sends there.
+`run_pipeline(..., destination="real", allow_network=True)` sends to what `define_destination` returned, which is the only way to assert the URL, query, headers and body a destination really sent. Unlike `reflowfy test`, it does not call the destination's `health_check()`. A stub that also serves `reflowfy test` needs no `do_HEAD`: `api_destination` probes with `HEAD` (then `OPTIONS`) before it sends, and the `501` that `http.server` answers for a method with no handler counts as healthy.
 
 - A 4xx from the destination shows as `PermanentDestinationError` in `result.error`, and `reflowfy test` prints the same error (its message names the record's position, not the URL, which a per-record URL fills from the record).
 - A destination's own `retry_config` cannot be tested with the default capture, which replaces the destination: use a stub server and `destination="real"` (or `reflowfy test` without `--dry-run`).
@@ -311,7 +313,9 @@ Notes:
 - The run's `execution_id`, `batch_id` and `created_at` are saved and reused on replay, so stamping those needs no `--ignore`.
 - `--freeze-step` is for a step whose calls cannot be recorded (a database driver, gRPC, a raw socket) or that is random.
 - Requests are matched by method, URL and a hash of the body, not by order, so concurrent per-record steps replay correctly. Request headers are never stored; response headers are, without `Set-Cookie`.
-- `--redact` masks only the fields you name. Review the file before committing it.
+- `--redact` masks only the fields you name, plus credentials in stored request URLs (below). Review the file before committing it.
+- Stored request URLs never hold a credential: the password of `scheme://user:pass@host`, credential-named query values (`api_key`, `token`, `key`, `sig`…) and any query parameter named in `--redact` are stored as `***`. A live request is masked the same way before it is looked up, so the fixture still replays (older fixtures too).
+- A `.json` file under the fixture directories that does not parse is collected as a failing `test_fixture[<name>]` with the parse error, so a fixture cut short cannot vanish from the run. A well-formed JSON file that is not a fixture is still left alone.
 - Keep `--limit` small for a pipeline that makes one lookup per record: the file stores one answer per record.
 
 Fixture directories other than `tests/fixtures`:

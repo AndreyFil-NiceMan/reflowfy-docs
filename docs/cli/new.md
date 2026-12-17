@@ -52,7 +52,10 @@ sent; adjust the expected records to what your pipeline should send. An existing
 
 ### `new source` / `new destination`
 
-Reusable connector configurations are plain functions, with no decorator and no registry:
+Reusable connector configurations are plain functions, with no decorator and no registry. The
+generated function is a stub: its body is a commented example and
+`raise NotImplementedError("Configure your source here")` (or `destination`). Until you edit
+it, any pipeline that calls it fails with that error. Replace the `raise` with a `return`:
 
 ```python
 # src/sources/production_elastic.py (generated, then edited)

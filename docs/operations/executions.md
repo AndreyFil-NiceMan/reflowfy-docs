@@ -137,13 +137,13 @@ The answer is `202 Accepted` with the `execution_id`; planning and dispatch cont
 | `GET /executions?pipeline=&state=&limit=50&offset=0` | API, Manager | Executions, newest first, without their `runtime_params`. Filter by pipeline and/or state; page with `limit` (1–500, default 50) and `offset`. An unknown `state` answers `422`. Job counters are read live from the jobs table. |
 | `GET /executions/{id}/status` | API | State, total/completed/failed jobs (deduplicated jobs count as completed), success rate, error message, `no_data`. |
 | `GET /executions/{id}/stats` | Manager | Full statistics (below). |
-| `GET /executions/{id}/jobs?state=&limit=&offset=` | Manager | Job rows, oldest first. Page with `limit`/`offset` on large runs. |
+| `GET /executions/{id}/jobs?state=&limit=&offset=` | Manager | Job rows, oldest first. Page with `limit`/`offset` on large runs. An unknown `state` answers `422` listing the job states (it used to answer an empty list). |
 | `GET /executions/{id}/errors` | Manager | Failed jobs with error messages and tracebacks. |
 | `GET /stats/overview`, `/stats/pipelines`, `/stats/pipelines/{name}`, `/stats/failures` | Manager | Aggregates across runs. |
 
 `/executions/{id}/stats` includes:
 
-- `state`, `total_jobs`, and job counts: `jobs_pending`, `jobs_dispatched`, `jobs_running`, `jobs_completed`, `jobs_failed`, `jobs_cancelled`, `jobs_retry_scheduled`, `deduplicated_jobs`;
+- `state`, `total_jobs`, and job counts: `jobs_pending`, `jobs_dispatched`, `jobs_running`, `jobs_completed`, `jobs_failed`, `jobs_cancelled`, `jobs_retry_scheduled`, `deduplicated_jobs`. `jobs_dispatched` is cumulative: every job that has left the manager, whether it is sent, running or finished (completed, failed or deduplicated). It does not drop as jobs finish; `jobs_pending` and `jobs_running` show what is still to do;
 - `checkpoints` (jobs are saved in groups of `CHECKPOINT_BATCH_SIZE`) and `current_checkpoint`;
 - `runtime_params` (credentials masked; a push run shows `records` as `{"count": n}`), `rate_limit`, `record_rate_limit`, `rate_limit_changed_at` (set by a [change mid-run](#changing-a-rate-mid-run)), `error_message`;
 - `no_data`: true when the run completed with nothing from its source ([above](#a-source-with-no-data));

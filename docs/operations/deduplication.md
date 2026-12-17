@@ -51,7 +51,7 @@ The worker claims those hashes in PostgreSQL in bulk. Records whose hash another
 
 Details worth knowing:
 
-- A claim held by the **same** job counts as won: a job re-run after its worker died is not a duplicate of itself.
+- A claim held by the **same** job counts as won: a job re-run after its worker died is not a duplicate of itself. The flip side: **a crash mid-send can re-send records.** If a worker (or, in local mode, the manager) dies while a job is sending, the job is run again and its claims are still its own, so it sends all its records again, including the ones written before the crash. Dedup stops a record being sent by two *different* jobs, not a re-run of the same job. Make the destination idempotent (a Kafka key plus a compacted topic, an upsert by id) if that matters.
 - A job that fails releases its claims, so its retry can send the records.
 - A job whose transformations dropped every record is not a duplicate; it simply sends nothing.
 - When records were dropped, `define_destination` is called again with only the records that remain, so a destination built from the records (an `api_destination` body, for example) matches what is sent. A [per-record destination or a `fan_out`](../destinations/per-record-destinations.md) is not re-resolved; each record is deduplicated against each of its own destinations, so one record sent to two topics is two independent writes.
@@ -85,7 +85,7 @@ class OrdersPerTenant(AbstractPipeline[TenantParams]):
 Rules:
 
 - `dedup_key = "order_id"` reads `record["order_id"]` at the top level. Records from a built-in source look like `{"data": {...}}`, so use the callable form for a nested field: `staticmethod(lambda record, params: record["data"]["order_id"])`.
-- A record missing the key field **fails the job** with a `KeyError` (not retried) naming the key rather than being sent unchecked. The job's error reads `dedup_key 'order_id': a record has no field 'order_id'`, without the extra quotes a plain `KeyError` adds.
+- A record missing the key field **fails the job** with a `KeyError` (not retried) naming the key rather than being sent unchecked. The job's error reads `dedup_key 'order_id': a record has no field 'order_id'`, without the extra quotes a plain `KeyError` adds. A callable that raises `KeyError` fails the job the same way, naming the function and the key: `dedup_key <lambda>: KeyError 'order_id' (a record or the params lack that key)`.
 - A key that leaves a field out means a change to that field is **not** re-sent until the claim expires.
 - `dedup_key` with `enable_duplicate_records = True` raises when the pipeline is constructed.
 
@@ -108,6 +108,10 @@ Rules:
 ## Retention
 
 Claims are kept for `CONTENT_DEDUP_RETENTION_HOURS` (default `24`), then purged by a sweeper on the manager in chunks of `CONTENT_DEDUP_PURGE_CHUNK_SIZE` rows (default `10000`) per transaction, every `CONTENT_DEDUP_SWEEP_INTERVAL_SECONDS` (default `3600`). After a claim expires the same record is sent again: deduplication means "not twice within the retention window", not "never". For a longer window raise `CONTENT_DEDUP_RETENTION_HOURS` (set it on the manager, which purges; it is the same for every pipeline). For "never", make the destination idempotent as well (a Kafka key plus a compacted topic, an upsert by id). Plan for about 0.6 to 0.7 GB of PostgreSQL storage per 4 million records sent within the retention window.
+
+### Resetting claims in development
+
+Claims live in the `processed_records` table in PostgreSQL. On the local stack, `docker compose down -v` removes the database volume, and with it every claim (and every execution and job). The next run sends everything again. Waiting out `CONTENT_DEDUP_RETENTION_HOURS` does the same, one claim at a time.
 
 ## Observability
 

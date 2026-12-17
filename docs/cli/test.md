@@ -92,6 +92,9 @@ first prompt forever.
 - When stdin runs out without `--no-input` (a script, `< /dev/null`), the prompts stop and the
   run goes on as `--no-input` does: defaults are used and a missing required parameter exits 2.
   A yellow note says so. That only works when stdin actually ends: pass `--no-input` in scripts.
+- When stdin is open but not a terminal (a script, an agent's shell, CI), the first prompt prints
+  a one-time yellow line: `Reading answers from stdin, which is not a terminal`, naming
+  `--no-input` and `-p`. So a run that waits there shows why.
 
 **Choices and the arrow-key picker.** A parameter with choices (a `Literal[...]` type), and the
 pipeline itself when a file defines several, are picked from a menu: ↑/↓ (or `k`/`j`) move,
@@ -112,13 +115,15 @@ never open it.
    each job's source can be rebuilt by a worker (`SourceRoundTripError`, and the
    `literal_secret_serialized` warning for a credential written into the source's config; see
    [Custom sources](../sources/custom-sources.md#the-config-round-trip)). A `PushPipeline` previews one
-   report per job (`Job 1/3: 100 record(s)`). A `define_jobs` written as a generator shows as
+   report per job (`Job 1/3: 100 record(s)`), whose source line shows the record count
+   (`StaticSource(100 records)`), not the records. A `define_jobs` written as a generator shows as
    `🔌 Source: jobs planned by OrdersPipeline.define_jobs`. Hooks see the same reserved keys a worker job has
    (batch 1 of 1, a first attempt).
 3. Fetches up to `--limit` records, applies each transformation and reports records in and out,
    skips with their reasons (`SkipRecord`), steps declined by `should_apply_transformation`, and
    a job dropped with `SkipJob`.
-4. Health-checks and sends to the real destination, unless `--dry-run`.
+4. Health-checks and sends to the real destination, unless `--dry-run`. A job whose
+   transformations dropped every record sends nothing and is not health-checked, as on a worker.
 
 An optional destination of a `fan_out` (`fan_out(d1, d2, optional=[d2])`) that fails does not
 fail the job, as on a worker, but it is reported: a yellow line under the job names the failed
@@ -135,7 +140,9 @@ environment variable (`SHOP_API_URL`) so a stub can stand in. A fixture is recor
 `--save-fixture` against a reachable source; it cannot be written by hand. If you could not run
 it against the real source, say so.
 
-A failing step names itself, the record's position and the line. A batch step that raises
+A failing step names itself, the record's position and the line. Its `Where:` list shows the
+frames of your code (and of installed packages it called), not the framework's or the standard
+library's (`asyncio.to_thread`, the thread pool), so the first line is yours. A batch step that raises
 `SkipRecord` fails with a yellow line saying what to do instead: filter the record out of the
 list, or raise `SkipJob` (see [Skipping](../core-concepts/skipping.md)). A failing per-record route
 (a `@destination(per_record=True)` function) shows `RecordDestinationError` with the

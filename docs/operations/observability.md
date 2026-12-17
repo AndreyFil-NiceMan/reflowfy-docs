@@ -94,16 +94,19 @@ The shipper batches on a background thread and never blocks job processing. If E
 | `execution_no_data`, `execution_no_records` | manager | The run completed with nothing from its source: no jobs planned, or every job fetched 0 records ([no data](./executions.md#a-source-with-no-data)). |
 | `job_processing`, `job_completed`, `job_failed`, `job_empty` | worker | A job's lifecycle. |
 | `job_dropped` | worker | Dropped by `SkipJob` (with `skip_reason`). |
+| `job_sent_nothing` | worker | The transformations dropped every record, so nothing was sent and the destination was not health-checked (with `records_in`). |
 | `records_skipped`, `record_skipped` | worker | Records dropped by `SkipRecord` (the second, per record, only when `extra=` was given). |
 | `records_deduplicated`, `job_deduplicated` | worker | Content deduplication dropped records. |
 | `job_redelivered`, `job_cancelled` | worker | A delivery skipped because the job was already claimed or cancelled. |
-| `step_retry`, `job_retry_scheduled`, `job_retry_exhausted` | worker | [Retries](./retries.md). |
+| `step_retry`, `job_retry_scheduled`, `job_retry_exhausted` | worker | [Retries](./retries.md). `job_retry_exhausted` names the rule that stopped the retry. |
+| `destination_retry_resumed` | worker | A destination retry sent only the records the failed attempt had not written (`records_resent`, `records_already_written`). |
 | `transform_declined` | worker | `should_apply_transformation` said no. |
 | `records_routed`, `destination_optional_failed` | worker | Per-record destinations and `fan_out`. |
 | `pipelines_started`, `pipeline_started`, `pipeline_start_failed` | worker / manager | [Chained runs](./chaining.md). |
 | `hook_fired`, `hook_failed` | manager | Lifecycle hooks. |
 | `schedule_trigger`, `schedule_paused`, `schedule_still_paused` | manager | [Schedules](./scheduling.md). |
 | `auth_rejected` | API / manager | A request without a valid API token. |
+| `run_refused_no_kafka` | manager | A run with `mode=distributed` refused (422) on a stack whose `KAFKA_BOOTSTRAP_SERVERS` is the local placeholder `ignored:9092`. |
 | `pipeline_name_conflict` | all | Two pipeline classes use one name; the first is kept, the second ignored. See [`reflowfy validate`](../cli/validate.md). |
 | `health_check_failed` | worker | A destination's health check failed; for an `api_destination` answering a 5xx it carries `status_code` and `probe` (`HEAD`/`OPTIONS`). |
 | `api_params_field_unmatched` | worker | An `api_destination`'s `params_field` is on none of the job's records. |

@@ -18,7 +18,7 @@ from reflowfy import sql_source
 |---|---|---|---|
 | `connection_url` | `str` | required | SQLAlchemy URL. Pass it as `secret("ENV")` to keep the password out of job messages |
 | `query` | `str` | required | The query. A template: `{{ value }}` is a bound parameter, `{{ name \| ident }}` an identifier |
-| `id_column` | `str` | `None` | Integer column to cut the run into id ranges. Must be a plain identifier and hold integers |
+| `id_column` | `str` | `None` | Integer column to cut the run into id ranges. Must be a plain identifier and hold integers. Use the column's name as the query returns it: a table prefix (`o.id`) raises `SqlTemplateError`; alias the column in the `SELECT` instead |
 | `batch_size` | `int` | `1000` | Width of each id range (ids, not rows). An int of 1 or more, else `ValueError`; a templated value is checked when it is resolved |
 | `params` | `dict` | `None` | Values for hand-written `:name` binds in the query |
 | `retry` | `RetryConfig` | `None` | Retry a failed fetch inside the job. See [Retries](../operations/retries.md) |
@@ -120,7 +120,9 @@ class EventsPipeline(AbstractPipeline[EventsParams]):
 The template is checked before anything runs, and these raise `SqlTemplateError` (exported from `reflowfy`):
 
 - a value inside a string literal: `'{{ x }}'`, or inside a PostgreSQL dollar-quoted string (`$$ … $$`, `$tag$ … $tag$`). The quoted form was removed; write `{{ x }}` unquoted;
-- a plain `{{ x }}` in identifier position: after `FROM`, `JOIN`, `INTO`, `UPDATE`, `TABLE`, `BY` or `AS`, next to a `.`, or inside `"..."`. Use `{{ x | ident }}`;
+- a plain `{{ x }}` in identifier position: after `FROM`, `JOIN`, `INTO`, `UPDATE`, `TABLE`, `BY` or `AS`, next to a `.`, or inside `"..."`. Use `{{ x | ident }}`. A `FROM` that takes a value is not an identifier position: `EXTRACT(YEAR FROM {{ ts }})`, `SUBSTRING(s FROM {{ n }})`, `TRIM(BOTH 'x' FROM {{ s }})` (also `OVERLAY`, `POSITION`) and `a IS [NOT] DISTINCT FROM {{ x }}` bind the value;
+- an empty list or tuple (`IN {{ ids }}` with `ids=[]`): `IN ()` is not valid SQL. Guard the clause, `{% if ids %} AND id IN {{ ids }} {% endif %}`;
+- a dict or set value, which no database binds as one value. Pass a scalar, a date, or a list of them;
 - a parameter the query uses but the run does not set;
 - an `| ident` value that is not an identifier.
 
@@ -172,4 +174,8 @@ PostgreSQL works out of the box (`psycopg2` ships with Reflowfy); for other data
 
 ## Errors and health check
 
-A failed query raises `SourceError` (retried by `retry=` and by `job_retry` by default); a bad template raises `SqlTemplateError`, which is never retried. `health_check()` runs `SELECT 1`.
+A failed query raises `SourceError` (retried by `retry=` and by `job_retry` by default); a bad template raises `SqlTemplateError`, which is never retried. This holds at planning too: a missing table or a wrong password while the manager plans the jobs is a `SourceError`, not SQLAlchemy's own error. `health_check()` runs `SELECT 1`.
+
+Error messages leave out the values bound to the statement. SQLAlchemy's `[parameters: ...]` list is removed, and a value PostgreSQL could not parse is shown as `"…"`. So a job's `error_message` never holds an id or an email from your `WHERE` clause.
+
+A `bytea` (binary) column is serialized like a `bytes` value (`b'...'`), the same on every run. It used to be a memory address that changed each run, so the bytes were lost and content dedup saw a new record every time.

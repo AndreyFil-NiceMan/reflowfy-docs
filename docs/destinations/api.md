@@ -114,6 +114,8 @@ api_destination(
 - Up to 16 requests are in flight per job (`TRANSFORM_CONCURRENCY`, or the `concurrency` of a
   surrounding [`@destination(per_record=True)`](./per-record-destinations.md)), so requests may
   land out of order.
+- After a request fails, no new request starts, but the ones in flight finish. Cancelling one
+  the server already received would lose track of it. Then the first failure is raised.
 - Per-record mode needs no `dedup_identity`: the records are not part of the destination's
   config.
 
@@ -191,6 +193,10 @@ Error messages carry the status, content type and size, for example
 record data. The first 200 characters of the body are logged at debug level only. In per-record
 mode the message also names the record's position (`record 2 of 3: HTTP 404 ...`).
 
+A connection error names the host it could not reach, as `scheme://host[:port]` (never the
+path, query or credentials, which can hold tokens and record values):
+`Request failed: ConnectError: All connection attempts failed (to http://localhost:9000)`.
+
 ```python
 from reflowfy import RetryConfig, api_destination
 
@@ -201,8 +207,11 @@ api_destination(
 )
 ```
 
-A retry re-sends the **whole job**, including requests that were already accepted, so make the
-endpoint idempotent (a PUT or an upsert) when that matters.
+In per-record mode a retry sends only the records the failed attempt did not deliver: requests
+that got a 2xx are not sent again (log `destination_retry_resumed`). In per-job mode a retry
+re-sends the one request. A job re-run later (`job_retry`, `/retry-failed`, a worker that died)
+starts from the beginning and re-sends everything, so make the endpoint idempotent (a PUT or an
+upsert) when that matters.
 
 `PermanentDestinationError` is exported from `reflowfy`, so a custom destination or a
 `retry_on`/`never_retry` setting can refer to it.
@@ -214,7 +223,9 @@ Before a job sends, the destination sends one `HEAD` request to the host (the UR
 healthy, and so does `501 Not Implemented` (the server is up and does not handle the probe's
 method). Any other 5xx is unhealthy and logs the warning `health_check_failed` with the
 `status_code` and the `probe` method (`HEAD` or `OPTIONS`). The job's error names it too:
-`Destination health check failed: API destination: HEAD https://api.example.com answered HTTP 503`. A failed probe is retried once after one second before the job fails. On a worker, a
+`Destination health check failed: API destination: HEAD https://api.example.com answered HTTP 503`.
+A probe that cannot connect names the host the same way:
+`API destination http://localhost:9000: ConnectError: ...`. A failed probe is retried once after one second before the job fails. On a worker, a
 healthy result is reused for 30 seconds by every job calling the same host with the same client
 settings.
 

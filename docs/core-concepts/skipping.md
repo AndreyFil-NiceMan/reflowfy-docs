@@ -121,6 +121,8 @@ def require_records(records: Records, runtime_params: RuntimeParams) -> Records:
 
 Put it last in `define_transformations`. A job whose fetch returned nothing never reaches it: no step runs on an empty fetch, and the job completes with 0 records and no reason.
 
+Without such a step, a job whose transformations dropped every record completes with 0 records and sends nothing: the destination is not health-checked and not called (a batch `api_destination` used to POST a body built from no records). The worker logs `Nothing to send: the transformations dropped all N records` (event `job_sent_nothing`).
+
 Records skipped by earlier steps are still reported when a later step drops the job: the job's stats carry both the record skip reasons and the job's `skip_reason`.
 
 ## Where skips show

@@ -163,7 +163,9 @@ route, and [`reflowfy validate`](../../cli/validate.md) and `GET /pipelines` `pr
 An undeclared query parameter (`?regoin=us`), a misspelt body field, or a JSON body sent to a
 pipeline that takes only query parameters answers **422** naming the parameter (and, for a query
 parameter, the declared ones), instead of running on the defaults. An empty body (`{}`, `null`)
-is fine.
+is fine. A list or dict parameter sent in the query string (`?tags=vip`) answers 422 saying it
+goes in the JSON request body: `parameter(s) ['tags'] go in the JSON request body, not the query
+string (lists and objects): {"tags": [...]}`.
 
 ```bash
 curl -X POST "http://localhost:8000/pipelines/orders/run?mode=local&region=eu&min_amount=10" \

@@ -5,8 +5,10 @@ sidebar_position: 3
 # PushPipeline
 
 An [`AbstractPipeline`](./abstract-pipeline.md) *pulls* its records from a source it defines. A
-`PushPipeline` has them *pushed* in: the caller sends a list of JSON objects, and Reflowfy splits
-it into jobs of `records_per_job` records (default **100**).
+`PushPipeline` has them *pushed* in: the caller sends a non-empty JSON list, and Reflowfy splits
+it into jobs of `records_per_job` records (default **100**). What the items are depends on the
+pipeline: without `define_source` they are the records themselves (usually JSON objects); with
+`define_source` they are keys, of any JSON type (numbers, strings, objects).
 
 The records can be pushed by:
 
@@ -51,7 +53,7 @@ curl -X POST "http://localhost:8000/pipelines/enrich_orders/run?mode=local" \
   -d '{"records": [{"id": 1, "amount": 10}, {"id": 2, "amount": 25}]}'
 ```
 
-The pushed objects are passed as they are: they are **not** wrapped as `{"data": ...}` the way a
+The pushed items are passed verbatim: they are **not** wrapped as `{"data": ...}` the way a
 built-in source wraps what it fetches. Every hook of the job also finds the job's share, as pushed,
 in `runtime_params["pushed_records"]`, a copy that stays unchanged while the steps change the
 records.
@@ -59,7 +61,7 @@ records.
 ## The pushed records are keys
 
 Implement `define_source` and the pushed records become keys (IDs, lookups) that each job fetches
-with. `define_source` is called **once per job**, with that job's share in
+with. A key can be any JSON value: the example below pushes integers. `define_source` is called **once per job**, with that job's share in
 `runtime_params["pushed_records"]`, and returns a source (or a list of records, used as they are):
 
 ```python

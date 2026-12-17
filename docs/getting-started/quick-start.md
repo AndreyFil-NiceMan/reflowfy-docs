@@ -34,60 +34,70 @@ my_project/
 ## 2. Look at the sample pipeline
 
 `src/pipelines/my_pipeline.py` reads generated users from a mock source, keeps the active ones,
-upper-cases their names and prints them. Trimmed, with the transformations as `@transformation`
-functions:
+upper-cases their names, tags each record with the execution id and prints them. Its docstring
+says how to try it. Trimmed (comments, docstrings and the bodies of two steps left out), the
+file reads:
 
 ```python
-from reflowfy import (
-    AbstractPipeline,
-    Records,
-    RuntimeParams,
-    console_destination,
-    mock_source,
-    transformation,
-)
-from reflowfy.sources.mock import generate_sample_data
+from typing import Any, Dict
+
+from reflowfy import AbstractPipeline, BaseTransformation, Records, RuntimeParams, get_logger
+from reflowfy.destinations.console import console_destination
+from reflowfy.sources.mock import generate_sample_data, mock_source
+
+logger = get_logger(__name__)
+
+
+class UppercaseNames(BaseTransformation):
+    name = "uppercase_names"
+    ...                                   # upper-cases data.first_name and data.last_name
+
+
+class FilterActiveUsers(BaseTransformation):
+    name = "filter_active_users"
+
+    def apply(self, records: Records, runtime_params: Dict[str, Any]) -> Records:
+        return [r for r in records if r["data"].get("active", False)]
+
+
+class AddProcessingInfo(BaseTransformation):
+    name = "add_processing_info"
+    ...                                   # adds _processed_by and _execution_id to each record
+
 
 SAMPLE_DATA = generate_sample_data(count=500)
 
 
-class MyParams(RuntimeParams, total=False):
-    """This pipeline's parameters (none yet)."""
+class SimpleTestParams(RuntimeParams, total=False):
+    """The parameters this pipeline accepts (none yet)."""
 
 
-@transformation
-def filter_active_users(records: Records, runtime_params: MyParams) -> Records:
-    return [r for r in records if r["data"].get("active", False)]
+class SimpleTestPipeline(AbstractPipeline[SimpleTestParams]):
+    name = "my_pipeline"                  # the --name you gave reflowfy init
+    rate_limit = 600                      # jobs per minute
 
-
-@transformation
-def uppercase_names(records: Records, runtime_params: MyParams) -> Records:
-    for r in records:
-        r["data"]["first_name"] = r["data"]["first_name"].upper()
-    return records
-
-
-class MyPipeline(AbstractPipeline[MyParams]):
-    name = "my_pipeline"
-
-    def define_source(self, runtime_params: MyParams):
+    def define_source(self, runtime_params: SimpleTestParams):
         return mock_source(data=SAMPLE_DATA, batch_size=10)  # 10 records per job
 
-    def define_transformations(self, records, runtime_params: MyParams):
-        return [filter_active_users, uppercase_names]
-
-    def define_destination(self, records, runtime_params: MyParams):
+    def define_destination(self, records: Records, runtime_params: SimpleTestParams):
         return console_destination(pretty_print=True, max_records_display=10)
+
+    def define_transformations(self, records: Records, runtime_params: SimpleTestParams):
+        return [FilterActiveUsers(), UppercaseNames(), AddProcessingInfo()]
 ```
 
 There is no registration call: any class with a `name` under `src/pipelines/` is discovered
 when a service (or the CLI) starts.
 
+The scaffold writes its steps as `BaseTransformation` subclasses. A plain function with
+`@transformation` does the same with less code; see
+[Transformations](../core-concepts/transformations.md).
+
 This is a trimmed view of the scaffolded file, not a second pipeline to add. If you copy it into
 a new file of the same project, give it a new pipeline `name` and new transformation names:
-the scaffold already defines `my_pipeline`, `filter_active_users` and `uppercase_names`. Two
-transformations with one name make the second file fail to load, and two pipelines with one name
-leave the second ignored. Or replace `src/pipelines/my_pipeline.py` with it.
+the scaffold already defines `my_pipeline`, `filter_active_users`, `uppercase_names` and
+`add_processing_info`. Two transformations with one name make the second file fail to load, and
+two pipelines with one name leave the second ignored.
 [`reflowfy validate`](../cli/validate.md) shows such a clash:
 
 ```bash
@@ -112,10 +122,11 @@ No parameters needed for this pipeline.
 ...
 Fetching records (limit=5)...
 ✓ Fetched 5 records
-  ✓ filter_active_users  5 → 3 records  (-2)
-  ✓ uppercase_names  3 → 3 records  (±0)
+  ✓ filter_active_users  5 → 4 records  (-1)
+  ✓ uppercase_names  4 → 4 records  (±0)
+  ✓ add_processing_info  4 → 4 records  (±0)
 
-📋 Sample output (3 of 3 records):
+📋 Sample output (3 of 4 records):
   Record 1:
     {
       "data": {
@@ -123,13 +134,15 @@ Fetching records (limit=5)...
         "first_name": "FRANK",
         ...
         "active": true
-      }
+      },
+      "_processed_by": "reflowfy",
+      "_execution_id": "3e6a9749-…"
     }
   ...
 
 🏜️  Dry run — skipped destination send
 
-✅ Test complete: 3 records processed
+✅ Test complete: 4 records processed
 ```
 
 `reflowfy test` runs the pipeline through the same per-job code a worker uses. It reads the
@@ -194,6 +207,8 @@ curl -X POST "http://localhost:8000/pipelines/my_pipeline/run"
 :::tip The run's mode
 Without `?mode=`, a run uses the manager's `EXECUTION_MODE`. The scaffolded Compose stack has no
 Kafka and no workers and sets it to `local`. The answer's `mode` is the mode the manager used.
+On that stack `?mode=distributed` answers 422: its `KAFKA_BOOTSTRAP_SERVERS` is the placeholder
+`ignored:9092`, so the message says to run with `mode=local` or set Kafka and start workers.
 :::
 
 Follow the execution:
