@@ -25,7 +25,7 @@ from reflowfy import elastic_source
 | `verify_certs` | `bool` | `True` | Verify TLS certificates |
 | `docs_per_job` | `int` | `None` | Plan `ceil(count / docs_per_job)` jobs. Unset: one job |
 | `max_slices` | `int` | `1024` | Upper bound on the number of jobs `docs_per_job` plans |
-| `window_mode` | `str` | `"snapshot"` | `"snapshot"` or `"range"`; how `docs_per_job` windows are read (see below) |
+| `window_mode` | `str` | `"snapshot"` | `"snapshot"` or `"range"`; how `docs_per_job` windows are read (see below). Any other value raises `ValueError` when the source is built (or, for a `{{ }}` template, once it resolves at planning) |
 | `pit_keep_alive` | `str` | `"30m"` | Lifetime of the point-in-time a snapshot run reads from |
 | `retry` | `RetryConfig` | `None` | Retry a failed fetch inside the job. See [Retries](../operations/retries.md) |
 
@@ -180,4 +180,4 @@ A query that brings its own `search_after` cursor (and a `sort`) is read page by
 
 ## Errors and health check
 
-A failed search raises `SourceError` (retried by `retry=` and by `job_retry` by default). `health_check()` is healthy when the cluster status is green or yellow.
+A failed search raises `SourceError` (retried by `retry=` and by `job_retry` by default). So does an Elasticsearch error while planning (a missing index, for example), as `Failed to plan jobs: ...`, rather than the client's own exception. `health_check()` is healthy when the cluster status is green or yellow.

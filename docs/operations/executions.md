@@ -92,6 +92,8 @@ curl -X POST "http://localhost:8000/pipelines/orders_sync/run?region=eu&mode=loc
 - **List and dict parameters** (for example a `PushPipeline`'s `records`) go in the JSON body.
 - `mode` is `local` or `distributed`. Left out, the manager uses its own `EXECUTION_MODE` (the local Docker stack runs `local`). `local` runs the jobs inside the manager process; `distributed` sends them to Kafka for the worker pool. The `202` answer's `mode` is the mode the manager used.
 - `rate_limit` overrides the pipeline's rate, in jobs per minute, and `record_rate_limit` its rate in records per minute.
+- A parameter the pipeline does not declare (`?regoin=us`), a misspelt body field, or a JSON body sent to a pipeline that takes only query parameters answers `422` naming the parameter, instead of running on the defaults. This route checks more strictly than the manager's `/run` below.
+- When the manager refuses the run (a `4xx`, for example an invalid parameter), the route answers with the manager's reason as `{"error": ...}` and no `execution_id`, since no execution was created.
 
 A pipeline in a subfolder (`pipelines/team_a/orders.py`) is served at `/pipelines/team_a/orders_sync/run`. `GET /pipelines` lists every pipeline with its parameters, folder and run path, and a `problems` list: project files that failed to load, pipelines whose construction raised, and pipeline names used by two classes. Such a pipeline has no run route; see [`reflowfy validate`](../cli/validate.md).
 
@@ -126,14 +128,14 @@ same holds for every request body the manager and the API take: `/run`, `/dlq/sc
 `PATCH /executions/{id}/state`, `PATCH /executions/{id}/rate-limit` and the schedule
 pause/resume body.
 
-The answer is `202 Accepted` with the `execution_id`; planning and dispatch continue in the background. An unknown pipeline answers `404` and invalid parameters `422` right away, rather than failing later. A parameter the pipeline does not declare is ignored and reported in the response's `warnings` (so a typo like `totl=5` does not run silently on defaults).
+The answer is `202 Accepted` with the `execution_id`; planning and dispatch continue in the background. An unknown pipeline answers `404` and invalid parameters `422` right away, rather than failing later. On the manager's `/run`, a parameter the pipeline does not declare is ignored and reported in the response's `warnings` (so a typo like `totl=5` does not run silently on defaults); the API's per-pipeline route answers `422` instead.
 
 ## Inspecting a run
 
 | Route | Service | Returns |
 |-------|---------|---------|
 | `GET /executions?pipeline=&state=&limit=50&offset=0` | API, Manager | Executions, newest first, without their `runtime_params`. Filter by pipeline and/or state; page with `limit` (1–500, default 50) and `offset`. An unknown `state` answers `422`. Job counters are read live from the jobs table. |
-| `GET /executions/{id}/status` | API | State, total/completed/failed jobs, success rate, error message, `no_data`. |
+| `GET /executions/{id}/status` | API | State, total/completed/failed jobs (deduplicated jobs count as completed), success rate, error message, `no_data`. |
 | `GET /executions/{id}/stats` | Manager | Full statistics (below). |
 | `GET /executions/{id}/jobs?state=&limit=&offset=` | Manager | Job rows, oldest first. Page with `limit`/`offset` on large runs. |
 | `GET /executions/{id}/errors` | Manager | Failed jobs with error messages and tracebacks. |

@@ -58,7 +58,13 @@ key (`runtime_params["min_amout"]`) or a wrong type.
 | `x: Annotated[str, Param(internal=True)]` | not a parameter: a key your code writes (see below) |
 
 Supported types are `str`, `int`, `float`, `bool`, `list` and `dict` (`list[int]` counts as
-`list`). A `bool` is not accepted as an `int`; an `int` is accepted as a `float`.
+`list`), or a `Literal` of values. A `bool` is not accepted as an `int`; an `int` is accepted as a
+`float`. Any other annotation (`date`, `Tuple[...]`, `Set[...]`, `Any`) raises `TypeError` naming
+the key (`OrdersParams.since is annotated date: ...`), since no JSON or CLI value could pass it.
+A `Param(default=...)` that its own type or choices refuse raises `ValueError`
+(`OrdersParams.level has a default that fails: ...`). Both are raised when the pipeline is
+constructed, so it is not registered and shows up in `reflowfy validate` and `GET /pipelines`
+`problems` instead of refusing every run.
 
 `Param(description, default=..., internal=False)`:
 
@@ -152,6 +158,11 @@ and `body`: a parameter with one of those names is refused when the routes are b
 - scalar parameters (`str`, `int`, `float`, `bool`, and anything with choices) are **query
   parameters**;
 - `list` and `dict` parameters (a PushPipeline's `records` included) go in the **JSON body**.
+
+An undeclared query parameter (`?regoin=us`), a misspelt body field, or a JSON body sent to a
+pipeline that takes only query parameters answers **422** naming the parameter (and, for a query
+parameter, the declared ones), instead of running on the defaults. An empty body (`{}`, `null`)
+is fine.
 
 ```bash
 curl -X POST "http://localhost:8000/pipelines/orders/run?mode=local&region=eu&min_amount=10" \

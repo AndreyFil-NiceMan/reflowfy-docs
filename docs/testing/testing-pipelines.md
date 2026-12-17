@@ -91,7 +91,8 @@ What happens:
 - **Transformations run for real**: sync, async and per-record, with `SkipRecord`, `SkipJob`, `record_type` and `validate_steps` behaving exactly as in a job.
 - **Each job's source is checked** as the manager checks it at planning: a source a worker could not rebuild fails the run with `SourceRoundTripError` in `result.error`, and a literal credential in its config logs `literal_secret_serialized`.
 - **`define_destination` is called**, so a broken one fails the test, but the records go to an in-memory capture instead of the destination it returned.
-- **The network is blocked.** A request that no mock answers raises `UnmockedCallError`, naming the step and the URL.
+- **The network is blocked.** A request that no mock answers raises `UnmockedCallError`, naming the step and the URL. So does a Kafka connection (any aiokafka producer, consumer or admin client), so `destination="real"` without `allow_network=True` cannot write to a real topic.
+- **`send=False` still builds the messages** a send would make: Kafka keys, headers and values, per-record API URLs, and each routed group of a per-record destination. A template naming a missing field, or a record that is not JSON, fails the run as the real send would.
 
 Other inputs and options:
 
@@ -262,7 +263,7 @@ The test harness runs every run inside a session with one of three modes:
 | `record` | `reflowfy test --save-fixture` | Goes out for real and its answer is stored. |
 | `passthrough` | `allow_network=True`, the `reflowfy test` preview | Goes out for real. |
 
-`UnmockedCallError` is re-raised to the test (instead of landing in `result.error`), so a test can never reach the network by accident.
+`UnmockedCallError` is re-raised to the test (instead of landing in `result.error`), so a test can never reach the network by accident. This holds even when the pipeline swallowed it (`on_error="skip"`, an optional destination, a health check, its own `try`): `run_pipeline`, `apply_transformation` and fixture replays raise the first refusal made during their run, so a fixture never saves `UnmockedCallError` as an expected skip.
 
 ## Recorded fixtures
 

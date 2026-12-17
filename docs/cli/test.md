@@ -27,9 +27,9 @@ path, only that file's pipelines are offered; when the file defines several, you
 | Option | Default | Description |
 |---|---|---|
 | `-l`, `--limit N` | `100` | Maximum records fetched. Must be 1 or more. |
-| `--dry-run` | off | Print the records instead of sending them. Everything else (including the source read) is real. |
+| `--dry-run` | off | Print the records instead of sending them. Everything else (including the source read) is real, and the messages a send would make are still built (Kafka keys, headers and values; per-record API URLs; each routed group), so a template naming a missing field or a record that is not JSON fails the dry run as it would fail the send. |
 | `-v`, `--verbose` | `0` | `-v` adds step timings, the runtime params, full tracebacks and the project discovery logs; `-vv` also prints every record and the full source and destination repr (`-v` and below truncate it). |
-| `-p`, `--param KEY=VALUE` | | Set a parameter. Repeatable. |
+| `-p`, `--param KEY=VALUE` | | Set a parameter. Repeatable. Credential-named values (`api_token`, `password`, ...) and URL passwords are masked everywhere the command prints them, `--json` and `-v` included. |
 | `--no-input` | off | Never prompt; fail (exit 2) if a required parameter is missing, or if the file holds several pipelines. |
 | `--json` | off | Write a machine-readable report to stdout. |
 | `--fail-fast` | off | For a run of several jobs (a `PushPipeline`), stop at the first failed job and exit non-zero. |
@@ -129,7 +129,9 @@ environment variable (`SHOP_API_URL`) so a stub can stand in. A fixture is recor
 `--save-fixture` against a reachable source; it cannot be written by hand. If you could not run
 it against the real source, say so.
 
-A failing step names itself, the record's position and the line. A failing per-record route
+A failing step names itself, the record's position and the line. A batch step that raises
+`SkipRecord` fails with a yellow line saying what to do instead: filter the record out of the
+list, or raise `SkipJob` (see [Skipping](../core-concepts/skipping.md)). A failing per-record route
 (a `@destination(per_record=True)` function) shows `RecordDestinationError` with the
 destination, the record's position and, below it, the function's own exception as the cause.
 

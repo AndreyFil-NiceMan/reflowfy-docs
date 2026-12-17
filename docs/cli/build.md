@@ -33,7 +33,7 @@ Run it from the project root. The Dockerfiles in the current directory are used 
 | `--project` | `PROJECT` | `reflowfy` | Path segment in the image name. |
 | `--push` / `--no-push` | | `--push` | Push the images after building. |
 | `--no-cache` | | off | Build without the Docker layer cache. |
-| `-t`, `--tag` | | `latest` + version | One specific tag instead of the two default ones. |
+| `-t`, `--tag` | `IMAGE_TAG` | `latest` + version | One specific tag instead of the two default ones. `IMAGE_TAG` is the variable `reflowfy deploy` reads, so both use the same tag. |
 
 Values come from flags first, then the environment, then `.env` in the current directory.
 
@@ -42,12 +42,18 @@ Values come from flags first, then the environment, then `.env` in the current d
 - **Docker** with BuildKit (the default in current Docker). A missing `docker` gives a one-line
   error.
 - **`pyproject.toml` and `uv.lock`.** The images run `uv sync --locked`, so the build refuses to
-  start without them, and fails if `uv.lock` is stale: run `uv lock` (or `uv add <package>`)
-  after changing dependencies.
-- **The base image.** The images build `FROM` `REFLOWFY_BASE_IMAGE` (default
-  `reflowfy-base:latest`), which you load from the GitHub Release tar. That image decides the
-  Reflowfy version inside the containers. See
+  start without them (with only `uv.lock` missing it says to run `uv lock`), and fails if
+  `uv.lock` is stale: run `uv lock` (or `uv add <package>`) after changing dependencies.
+- **The base image.** The images build `FROM` `REFLOWFY_BASE_IMAGE` (from the environment, else
+  the project's `.env`, as Docker Compose reads it; default `reflowfy-base:latest`), which you
+  load from the GitHub Release tar. That image decides the Reflowfy version inside the
+  containers. If it is not loaded in Docker, the build prints a yellow warning saying to
+  `docker load` it (only a warning: it may be in a registry the build pulls from). See
   [Installation](../getting-started/installation.md#the-base-image-for-docker-builds).
+
+With `--no-push` the final banner reads `Build Complete (not pushed)`. When docker fails, the
+command names its exit code and points at docker's own output above (with `--push`, it asks
+whether the registry is reachable and you are logged in), and exits 1.
 
 ## What goes into an image
 

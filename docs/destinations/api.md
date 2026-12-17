@@ -183,7 +183,7 @@ followed. Templates in `url`, `params` and `headers` do follow dotted paths.
 | 2xx | Success |
 | 4xx other than 408, 425, 429 | `PermanentDestinationError`: **not retried**, the job fails at once (check the URL, payload and credentials) |
 | 408, 425, 429, 5xx, connection errors | `DestinationError`: retried according to `retry_config` |
-| A request that cannot be built (`ValueError` or `TypeError`, for example a bad URL) | `PermanentDestinationError` (`Invalid request: ValueError`): **not retried** |
+| A request that cannot be built (`ValueError` or `TypeError`, for example a bad URL), or one httpx refuses to send (an illegal header value, a URL with no or a wrong scheme) | `PermanentDestinationError` (`Invalid request: ValueError`, `Invalid request: LocalProtocolError`): **not retried**. Only the error type is named, since httpx quotes the header value (a token or a record value) |
 | 429 or 503 with `Retry-After` | The wait before the next attempt is the server's `Retry-After` (seconds or an HTTP date), capped at `retry_config.max_wait_seconds` |
 
 Error messages carry the status, content type and size, for example

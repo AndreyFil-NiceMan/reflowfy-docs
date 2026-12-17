@@ -36,7 +36,7 @@ class DailyReport(AbstractPipeline[ReportParams]):
 | Field | Description |
 |-------|-------------|
 | `name` | Unique per pipeline. Shows in logs and in the execution id (`sched-<name>-<hex>`). |
-| `cron` | 5-field cron: minute, hour, day of month, month, day of week. |
+| `cron` | 5-field cron: minute, hour, day of month, month, day of week, or an alias such as `@daily`. Any other number of fields is refused (a 6-field expression with seconds would fire every second). |
 | `params` | The runtime params of each run, validated like a `/run` request. |
 
 How schedules behave:
@@ -107,7 +107,7 @@ When the entry is due, the DLQ scheduler starts an ordinary execution with those
 | `GET /dlq/jobs?pipeline_name=&status_filter=&limit=&offset=` | List entries. |
 | `GET /dlq/jobs/{id}` | One entry. |
 | `DELETE /dlq/jobs/{id}` | Cancel a `pending` entry (`400` if it already ran). |
-| `POST /dlq/jobs/{id}/dispatch` | Run one entry now. |
+| `POST /dlq/jobs/{id}/dispatch` | Run one entry now; returns its `execution_id`, and `execution_ids` as the pipeline route does. |
 | `POST /dlq/pipelines/{name}/dispatch` | Run all pending entries of a pipeline now; returns the `execution_ids`. |
 | `GET /archive/jobs`, `GET /archive/jobs/{id}` | Entries that ran out of attempts. |
 | `GET /stats/dlq` | Counts. |

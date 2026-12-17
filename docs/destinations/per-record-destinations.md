@@ -106,7 +106,7 @@ class RoutedOrders(AbstractPipeline[OrdersParams]):
 - Parameters after `(record, runtime_params)` are **options**, passed when you build the
   destination (`by_region(env="prod")`). They are checked against the function's signature when
   it is built, so an unknown or missing option raises `TypeError` in `define_destination`, not
-  on every record. A misspelt option gets a hint: `did you mean 'evn' → 'env'?`. A function with no options can be returned bare (`return by_region`).
+  on every record. A misspelt option gets a hint: `did you mean 'evn' → 'env'?`. A function with no options can be returned bare (`return by_region`). A function that does not take `(record, runtime_params)` first is refused at decoration with a `TypeError`.
 - The function may be `async def` (for example to look up a route in a service). A plain `def`
   runs its records one after another in a thread; `timeout` with a plain `def` raises
   `TypeError` at decoration, since a running sync function cannot be interrupted.

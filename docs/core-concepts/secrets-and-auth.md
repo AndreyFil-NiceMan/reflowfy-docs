@@ -134,7 +134,7 @@ Every manager route that returns a job, execution, schedule or DLQ row (such as 
 - the source's declared credential fields, and any credential-named key at any depth, become `"***"`;
 - a URL's password becomes `***` (`postgresql://app:***@db:5432/orders`), and so does a credential in its query (`?api_key=***`, `?sig=***`);
 - a `secret()` reference is shown as `{"$secret": "ENV_NAME"}`, since the name is not a secret;
-- passwords inside URLs are also masked in the `error_message`, `hook_error` and `error` texts, since a driver error can quote its connection URL.
+- passwords inside URLs, and credential values in their queries (`?api_key=***`), are also masked in the `error_message`, `hook_error` and `error` texts, since a driver or HTTP client error can quote the URL it used.
 
 Redaction hides the credentials **inside** a job's `job_payload`, not the payload itself: the
 records a job carries (a `PushPipeline`'s pushed records, a `mock_source`'s data) are returned
@@ -155,6 +155,12 @@ The same applies to run parameters: a credential passed as a parameter (`{"api_t
   prints.
 - **A source's repr**, shown by `reflowfy test`, in logs and in tracebacks, masks the source's
   secret fields, credential-named keys, URL passwords and credential values in URL queries.
+- **`reflowfy test`** masks credential-named parameters (`-p api_token=...`) and URL passwords
+  everywhere it prints them: the parameter lines, the `-v` runtime params, start listings and
+  `--json`.
+- **API errors.** When httpx refuses to build a request (an illegal header value, a bad URL), its
+  message quotes the value, so `api_destination` and `id_based_api_source` name only the error
+  type, and the health-check log withholds the message.
 
 ## Bearer token for the API and the manager
 

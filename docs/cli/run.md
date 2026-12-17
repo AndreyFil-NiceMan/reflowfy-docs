@@ -28,10 +28,14 @@ Run it from the project root. It is `docker compose up` (and, with `--build`,
 - **Docker** on `PATH`. Without it the command stops with a one-line error
   (`'docker' was not found on PATH; …`) instead of a traceback.
 - **`pyproject.toml` and `uv.lock`** for `--build`: the images install your dependencies with
-  `uv sync --locked`. If either is missing the command exits with
-  `Missing uv.lock. The images install dependencies from uv.lock: run reflowfy init for a pyproject.toml, then uv lock.`
+  `uv sync --locked`. If either is missing the command exits: with only `uv.lock` missing,
+  `Missing uv.lock. The images install dependencies from uv.lock: run uv lock here.`; without a
+  `pyproject.toml`, it says to run `reflowfy init` for one, then `uv lock`.
 - **The Reflowfy base image**, loaded with `docker load` (see
-  [Installation](../getting-started/installation.md#the-base-image-for-docker-builds)).
+  [Installation](../getting-started/installation.md#the-base-image-for-docker-builds)). With
+  `--build`, a base image (`REFLOWFY_BASE_IMAGE` from the environment, else `.env`) that is not
+  loaded in Docker prints a yellow warning saying to `docker load` it. Only a warning: the image
+  may be in a registry the build can pull from.
 
 ## Examples
 
