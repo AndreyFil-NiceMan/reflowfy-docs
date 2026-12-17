@@ -154,6 +154,13 @@ The shipper batches on a background thread and never blocks job processing. If E
 | `lease_expired` | Its worker vanished too often (`JOB_MAX_ATTEMPTS`). |
 | `invalid` | A Kafka message that is not a job. |
 
+**Which exception class a failed job is counted under.** An error that escapes one of your
+hooks (`define_transformations`, `define_destination`, the source's `fetch`...) is wrapped in a
+`PipelineError` naming the step. The job's `error_type`, the types in `error_history`, the retry
+logs and `reflowfy_jobs_failed_total{error_type}` name the error it wrapped (`SourceError`,
+`ConnectionError`, `KeyError`...), not `PipelineError`; the message still names the step. Its
+subclasses, such as `RecordValidationError` and `StepOutputError`, are counted as they are.
+
 Labels are low-cardinality on purpose. Never put an id, a message or a record value in a label: ids belong in logs and traces.
 
 The scaffolded Docker Compose stack starts Prometheus (`:9090`) and Grafana (`:3000`) with a provisioned **Reflowfy Overview** dashboard.

@@ -95,7 +95,7 @@ curl -X POST http://localhost:8001/dlq/schedule \
 |-------|-------------|
 | `pipeline_name` | The pipeline to run. An unregistered pipeline answers `404`. |
 | `job_payload` | The **runtime params** of the run, checked as `/run` checks them: params the pipeline refuses answer `422`. A key the pipeline does not declare is accepted but ignored by the run, so the answer carries `warnings` (see below). |
-| `delay_minutes` | When to run it. Defaults to `DLQ_DEFAULT_DELAY_MINUTES` (60). |
+| `delay_minutes` | When to run it, in minutes from now. Defaults to `DLQ_DEFAULT_DELAY_MINUTES` (60). `0` or a negative value makes the entry due at once: it runs at the scheduler's next poll. |
 
 Any other field answers `422`. There is no `scheduled_at`: give the delay in `delay_minutes`.
 
@@ -108,7 +108,7 @@ The answer (`201`) is the new entry. When `job_payload` holds keys the pipeline 
 
 A pipeline that declares no parameters accepts any key without a warning.
 
-When the entry is due, the DLQ scheduler starts an ordinary execution with those params and marks the entry `completed`. Due entries of the same pipeline with identical params become one execution; different params get one execution each. If the run cannot be started, the entry is retried with a backoff, and after `DLQ_MAX_RETRIES` (5) attempts it is moved to the archive.
+When the entry is due, the DLQ scheduler starts an ordinary execution with those params and marks the entry `completed`. The execution's `runtime_params` also hold `_dlq_source: true` and `_dlq_job_ids` (the DLQ entries it ran), so a hook or step can tell a DLQ run apart, and undeclared keys of `job_payload` stay in them as sent: kept, but not read by the pipeline's parameter handling. Due entries of the same pipeline with identical params become one execution; different params get one execution each. If the run cannot be started, the entry is retried with a backoff, and after `DLQ_MAX_RETRIES` (5) attempts it is moved to the archive.
 
 | Route (manager) | Purpose |
 |-----------------|---------|

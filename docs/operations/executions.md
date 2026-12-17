@@ -90,8 +90,9 @@ curl -X POST "http://localhost:8000/pipelines/orders_sync/run?region=eu&mode=loc
 
 - **Scalar parameters** (`str`, `int`, `float`, `bool`, and anything with `choices`) are query parameters.
 - **List and dict parameters** (for example a `PushPipeline`'s `records`) go in the JSON body.
-- `mode` is `local` or `distributed`. Left out, the manager uses its own `EXECUTION_MODE` (the local Docker stack runs `local`). `local` runs the jobs inside the manager process; `distributed` sends them to Kafka for the worker pool. The `202` answer's `mode` is the mode the manager used.
+- `mode` is `local` or `distributed`. Left out, the manager uses its own `EXECUTION_MODE` (the local Docker stack runs `local`). `local` runs the jobs inside the manager process; `distributed` sends them to Kafka for the worker pool. The answer's `mode` is the mode the manager used.
 - `rate_limit` overrides the pipeline's rate, in jobs per minute, and `record_rate_limit` its rate in records per minute.
+- The route answers `200 OK` with the `execution_id` once the manager has taken the run; planning and dispatch go on in the background. (The manager's own `/run` below answers `202 Accepted`.)
 - A parameter the pipeline does not declare (`?regoin=us`), a misspelt body field, or a JSON body sent to a pipeline that takes only query parameters answers `422` naming the parameter, instead of running on the defaults. This route checks more strictly than the manager's `/run` below.
 - When the manager refuses the run (a `4xx`, for example an invalid parameter), the route answers with the manager's reason as `{"error": ...}` and no `execution_id`, since no execution was created.
 - When the manager could not take the run (it refused the API's token, was unreachable, or answered an error and confirms it has no such execution), the route answers `502` with `{"error": ...}` and **no `execution_id`**: none exists. Only when the API could not ask the manager whether the run started does the `502` carry the `execution_id`, with an error saying to check `GET /executions/{id}/status` before running it again.
@@ -139,7 +140,7 @@ The answer is `202 Accepted` with the `execution_id`; planning and dispatch cont
 | `GET /executions/{id}/status` | API | State, total/completed/failed jobs (deduplicated jobs count as completed), success rate, error message, `no_data`. |
 | `GET /executions/{id}/stats` | Manager | Full statistics (below). |
 | `GET /executions/{id}/jobs?state=&limit=&offset=` | Manager | Job rows, oldest first. Page with `limit`/`offset` on large runs. An unknown `state` answers `422` listing the job states (it used to answer an empty list). |
-| `GET /executions/{id}/errors` | Manager | Failed jobs with error messages and tracebacks. |
+| `GET /executions/{id}/errors` | API, Manager | Failed jobs with error messages and tracebacks. |
 | `GET /stats/overview`, `/stats/pipelines`, `/stats/pipelines/{name}`, `/stats/failures` | Manager | Aggregates across runs. |
 
 `/executions/{id}/stats` includes:
@@ -157,17 +158,18 @@ Finished executions and their jobs are deleted after `EXECUTION_RETENTION_HOURS`
 
 ## Controlling a run
 
-| Action | Route (manager) | Effect |
+| Action | Route | Effect |
 |--------|-----------------|--------|
 | Pause | `POST /executions/{id}/pause` | Stops sending within about a second; jobs in flight finish. `409` if not running. |
 | Resume | `POST /executions/{id}/resume` | Marks it `running` and starts a new dispatch loop. `404` for an unknown execution, `409` if not paused. |
 | Cancel | `POST /executions/{id}/cancel` | Moves the run to `cancelled` and marks every job no worker has started `cancelled`. `409` if already finished. |
-| Retry failed | `POST /executions/{id}/retry-failed[?error_contains=text]` | Requeues the failed jobs (optionally only those whose error contains the text), reopens the run and restarts dispatch. `409` while paused. |
+| Retry failed | `POST /executions/{id}/retry-failed[?error_contains=text]` | Requeues the failed jobs (optionally only those whose error contains the text), reopens the run and restarts dispatch. `404` for an unknown execution, `409` while paused. Also on the API service. |
 | Change rates | `PATCH /executions/{id}/rate-limit` | Changes the job and/or record rate while the run goes on. See [Changing a rate mid-run](#changing-a-rate-mid-run). `409` if already finished. |
 | Force state | `PATCH /executions/{id}/state` | Administrative override: only `failed` (with `error_message`) or `cancelled`, from a non-terminal state. Either one marks every job no worker has started `cancelled`, as `/cancel` does. |
 
 Notes:
 
+- The routes are the manager's (`:8001`). The API service (`:8000`) forwards `GET /executions`, `GET /executions/{id}/errors`, `POST /executions/{id}/retry-failed` (with `error_contains`) and `PATCH /executions/{id}/rate-limit` to it with the API token: the manager's `404`, `409` or `422` is passed on as it is, and any other error, or no answer, is a `502` `{"error": "Executions are unavailable"}`. A failed run's `error_message` points at `/executions/<id>/errors`, which the API now answers too. Pause, resume, cancel and force state are on the manager only.
 - The answers of pause, resume, cancel and force state carry the execution with its job counters read live from the jobs table, as `GET /executions` does. (They used to show the counters saved at the last checkpoint, for example 0 completed while the run was going.)
 - **Cancel** cannot interrupt a job that is already `running`; it finishes, so a little more data may be delivered after the call returns. Messages already in Kafka for cancelled jobs are skipped by the workers. The response includes `cancelled_jobs`.
 - **Retry failed** re-runs each job from the start, so a job that failed after a partial write sends those records again, also with [`enable_duplicate_records = False`](./deduplication.md): a failed job released its dedup claims. A job reported `failed` after a Kafka send timeout may have written all its messages (delivery is at least once), so make the destination idempotent when a duplicate matters.
@@ -295,7 +297,9 @@ curl -X PATCH http://localhost:8001/executions/$ID/rate-limit \
 
 The API service has the same route (`PATCH /executions/{id}/rate-limit` on `:8000`) and forwards
 it. Give `rate_limit` (jobs per minute), `record_rate_limit` (records per minute) or both; a field
-left out keeps its rate, and `0` or `null` lifts that limit. A running, paused or still-planning
+left out keeps its rate, and `0` or `null` lifts that limit. The answer's `new` shows a lifted
+limit as `null`, while the execution row and `/executions/{id}/stats` store it as `0`: both mean
+no limit (the `0` keeps a resumed run from falling back to the pipeline's own rate). A running, paused or still-planning
 execution can change; a finished one answers `409`, an unknown one `404`, an empty body `422`.
 
 The change applies to **every job and record sent after it**, within about a second:

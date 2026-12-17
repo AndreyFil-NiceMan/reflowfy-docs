@@ -87,7 +87,7 @@ What happens:
 
 - **The pipeline** is looked up by name (project discovery runs if it is not registered yet), or pass the class or an instance. The run uses a private copy; the registered instance is never touched.
 - **Params** get their defaults and are validated as a `/run` request would be. Invalid params raise `ValueError`, and so does a parameter the pipeline does not declare, with a hint for a close name (`not declared by orders: 'regoin' (did you mean 'region'?)`), so a typo cannot run the test on a default. A pipeline that declares no parameters takes any; the reserved execution-context keys always pass.
-- **`records=`** replaces the source: `define_source` is not called. Each record is wrapped as `{"data": record}`, the shape built-in sources return (`wrap=False` to pass them as they are). On a `PushPipeline`, `records=` is the pushed input: the pipeline plans it into jobs of `records_per_job`, as `/run` would, without wrapping.
+- **`records=`** replaces the source: `define_source` is not called. Each record is wrapped as `{"data": record}`, the shape built-in sources return (`wrap=False` to pass them as they are). On a `PushPipeline`, `records=` is the pushed input: the pipeline plans it into jobs of `records_per_job`, as `/run` would, without wrapping. `records=` takes a list or any iterable of records (a generator works). A dict or a string raises `ValueError` (`records must be a list of records, got dict (wrap one record in a list: records=[record])`), and so does a dict among `jobs=`: `list()` of a dict is its keys and of a string its characters, so the test used to run on the record's field names.
 - **Transformations run for real**: sync, async and per-record, with `SkipRecord`, `SkipJob`, `record_type` and `validate_steps` behaving exactly as in a job.
 - **Each job's source is checked** as the manager checks it at planning: a source a worker could not rebuild fails the run with `SourceRoundTripError` in `result.error`, and a literal credential in its config logs `literal_secret_serialized`.
 - **`define_destination` is called**, so a broken one fails the test, but the records go to an in-memory capture instead of the destination it returned.
@@ -165,6 +165,12 @@ assert_sent(result, expected, ordered=False, ignore=["processed_at"])
 assert_skipped(result, reason="customer not found", count=2)
 assert_job_dropped(result, reason="nothing to do")
 ```
+
+When the run failed, `assert_skipped` and `assert_job_dropped` say so first, since the count they
+check was cut short by it (`pipeline 'orders' failed (KeyError: ...), so the run stopped early:
+expected 2 record(s) skipped ...`), and the pipeline's error is chained to the `AssertionError`.
+A job error raised through a sync call no longer opens its traceback with an unrelated
+`RuntimeError: no running event loop`.
 
 :::tip
 To assert a log line with pytest's `caplog`, use the logger's real name: `get_logger(__name__)` returns the logger `reflowfy.<your module>`, so `caplog.at_level(logging.INFO, logger=module.logger.name)` (or no `logger=` at all), not `logger=__name__`.
@@ -371,4 +377,4 @@ plus collection of fixture files as tests, configured with the `reflowfy_fixture
 
 ## What a test run does not cover
 
-`run_pipeline` sends to a capture, so `result.sent` never shows a Kafka topic, a routed group or an optional destination failing; test routing by asking the router directly. Content deduplication, rate limits, job retries, schedules, lifecycle hooks and the real send need the manager, PostgreSQL and Kafka: run the stack with `reflowfy run --build` for those.
+`run_pipeline` sends to a capture, so `result.sent` never shows a Kafka topic, a routed group or an optional destination failing; test routing by asking the router directly. Content deduplication, rate limits (`rate_limit` and `record_rate_limit` are not applied: jobs run and send as fast as they can), job retries, schedules, lifecycle hooks and the real send need the manager, PostgreSQL and Kafka: run the stack with `reflowfy run --build` for those.

@@ -88,7 +88,15 @@ Each source declares the configuration keys that hold credentials (`secret_field
 | `id_based_api_source` | `auth_token`, `headers` |
 | custom source | whatever you list in `secret_fields` (see [Custom sources](../sources/custom-sources.md#credentials)) |
 
-Beyond those, any key whose name looks like a credential, at any depth, is treated as one: names containing `password`, `passwd`, `pwd`, `secret`, `token`, `api_key` / `api-key` / `apikey`, `authorization`, `credential`, `cookie` or `private_key`, and the exact names `auth`, `basic_auth` and `http_auth`. So is the password of any `scheme://user:password@host` string, and the value of a URL query parameter whose name looks like a credential (the names above, plus the exact names `key`, `sig`, `signature` and `code`): `https://api.example.com/x?api_key=abc&page=2` is shown as `https://api.example.com/x?api_key=***&page=2`.
+A declared field that holds a **mapping** (`id_based_api_source`'s `headers`) hides **every value**
+in it except the headers that describe the request rather than who sends it: `Accept`,
+`Accept-Encoding`, `Accept-Language`, `Cache-Control`, `Content-Encoding`, `Content-Language`,
+`Content-Type` and `User-Agent` (in any case, `_` or `-`). So a literal `X-Key` header is hidden,
+and logs the [literal-credential warning](#the-warning-for-literal-credentials); pass it as
+`headers={"X-Key": secret("API_KEY")}`. (Only credential-named keys used to be hidden, so
+`X-Key` was shown in every route returning the job, with no warning.)
+
+Beyond those, any key whose name looks like a credential, at any depth, is treated as one: names containing `password`, `passwd`, `pwd`, `secret`, `token`, `api_key` / `api-key` / `apikey`, `authorization`, `credential`, `cookie` or `private_key`, and the exact names `auth`, `basic_auth` and `http_auth`. A dict under such a key (`auth={"user": ..., "pass": ...}`) has all its values hidden, whatever their keys. So is the password of any `scheme://user:password@host` string, and the value of a URL query parameter whose name looks like a credential (the names above, plus the exact names `key`, `sig`, `signature` and `code`): `https://api.example.com/x?api_key=abc&page=2` is shown as `https://api.example.com/x?api_key=***&page=2`.
 
 ### Testing a secret
 

@@ -23,14 +23,14 @@ from reflowfy import api_destination
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `url` | `str` | required | Target URL. In per-record mode it may hold `{field}` placeholders |
-| `method` | `str` | `"POST"` | HTTP method, e.g. `POST`, `PUT`, `PATCH` |
+| `method` | `str` | `"POST"` | HTTP method, e.g. `POST`, `PUT`, `PATCH`. `GET` and `HEAD` take no `body` |
 | `headers` | `dict \| callable` | `None` | Request headers. Per-record mode: values may hold `{field}` placeholders, or pass a function of the record |
 | `auth_type` | `str` | `None` | `"bearer"`, `"apikey"` or `"basic"` |
 | `auth_token` | `str` | `None` | The credential. For `"basic"` pass `"user:password"` |
 | `timeout` | `float \| None` | `30.0` | Request timeout in seconds: a number `> 0`, or `None` for no timeout. Anything else (a string, `0`, a negative number, a `bool`) raises `ValueError` naming `timeout=` when the destination is built, in `define_destination` |
 | `params` | `dict` | `None` | URL query parameters. Per-record mode: values may hold `{field}` placeholders |
 | `body` | any | `None` | Per-job mode: the request body, sent verbatim |
-| `retry_config` | `RetryConfig` | 3 attempts | Retry policy. See [Errors and retries](#errors-and-retries) |
+| `retry_config` | `RetryConfig` | 3 attempts | Retry policy. Anything but a `RetryConfig` or `None` raises `TypeError` when the destination is built. See [Errors and retries](#errors-and-retries) |
 | `health_check_enabled` | `bool` | `True` | Probe the host before sending |
 | `dedup_identity` | any JSON value | `None` | What identifies this destination for content deduplication |
 | `per_record` | `bool` | `False` | One request per record |
@@ -53,6 +53,10 @@ By default the destination sends **exactly one request per job**, with `body` ve
 - a `dict` or `list` is sent as JSON (`Content-Type: application/json`);
 - a `str` or `bytes` is sent as a raw body (set your own `Content-Type` in `headers`);
 - `None` sends a request with no body.
+
+`body=` with `method="GET"` or `"HEAD"` raises `ValueError` when the destination is built
+(`method=GET sends no body; pass the values as params= or use POST/PUT/PATCH`): many servers drop
+or refuse such a body, so it used to be a silent mistake.
 
 The records are not added to the body for you. Build it from `records` in `define_destination`:
 
@@ -124,6 +128,12 @@ api_destination(
 `{field}` placeholders in `params` values are filled from each record. A value that is a single
 placeholder (`"{field}"`) keeps the record value's type, so a list repeats the parameter; anything
 else is formatted as text. `httpx` does the URL encoding.
+
+A filled `params` value must be a scalar or a list of scalars. A record whose value is a dict, or a
+list holding a dict or a list, fails the job before any request is sent, with a `ValueError` naming
+the parameter and the record's position (`params['v'] on record 2 of 3 is a dict; a query parameter
+is a scalar or a list of scalars`); it used to be sent as its Python repr (`v={'a': 1}`). Send such
+a value in the body, or JSON-encode it in a transformation.
 
 `params_field="query"` merges the dict in `record["query"]` over `params` (the record wins on a
 shared key, and a `None` value removes a parameter) and leaves that field out of the body:

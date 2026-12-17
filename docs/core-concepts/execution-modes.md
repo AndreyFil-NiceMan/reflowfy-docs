@@ -76,7 +76,7 @@ Best for: production, large datasets, parallel processing at scale.
 
 - The pipeline run route, `POST /pipelines/[folder/]<name>/run`, takes a `mode` query parameter,
   `local` or `distributed`. Left out, the manager's `EXECUTION_MODE` applies, so the local
-  Compose stack (no Kafka, no workers) runs `local`. The `202` answer's `mode` is the mode the
+  Compose stack (no Kafka, no workers) runs `local`. The answer (`200 OK`) reports in `mode` the mode the
   manager used. (Before, the route defaulted to `distributed`.) On a stack whose
   `KAFKA_BOOTSTRAP_SERVERS` is the scaffold's placeholder `ignored:9092`, `mode=distributed`
   answers `422` right away instead of failing seconds later with a `KafkaConnectionError`.

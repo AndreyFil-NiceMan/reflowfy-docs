@@ -23,7 +23,7 @@ def enrich_records(records: Records, runtime_params: RuntimeParams) -> Records:
     return [{**record, "_execution_id": execution_id, "_processed": True} for record in records]
 ```
 
-The decorator can be used bare (`@transformation`) or called (`@transformation("enrich_v2")`, or `@transformation(name="enrich_v2")`). The step's **name** defaults to the function's name and is what appears in logs, metrics and `reflowfy test` output. It must be unique: defining two transformations with the same name raises a `ValueError` when the second one is defined.
+The decorator can be used bare (`@transformation`) or called (`@transformation("enrich_v2")`, or `@transformation(name="enrich_v2")`). The step's **name** defaults to the function's name and is what appears in logs, metrics and `reflowfy test` output. It must be unique: defining two transformations with the same name raises a `ValueError` when the second one is defined. A `@transformation` (or a `BaseTransformation` class) declared *inside* `define_transformations` is fine, although that hook runs again before every step: the same declaration registers again and replaces itself, so its closure holds the current call's values. A different function or class under the same name is still refused.
 
 The function must take the records (or, per record, the record) and `runtime_params` as its first two parameters. One that takes fewer is refused at decoration with a `TypeError` (`... must take the record(s) and runtime_params as its first two parameters`), rather than at its first call.
 

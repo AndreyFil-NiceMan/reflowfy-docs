@@ -37,6 +37,11 @@ def define_destination(self, records, runtime_params):
 - A **required** destination that fails (after its own retries) or is unhealthy fails the job. An
   **optional** one is logged (`destination_optional_failed` / `destination_optional_unhealthy`),
   counted in the job's stats as `destinations_failed_optional`, and the job still completes.
+- An optional destination whose health check failed is **not sent to** in that job: the warning
+  `destination_optional_unhealthy` is logged, then `destination_optional_failed` (`its health
+  check failed, so it was not sent to`, with the number of records not written there), and it is
+  counted in `destinations_failed_optional` like one whose send failed. It used to be sent to
+  anyway, and its retries cost every job seconds to reach the same failure.
 - A `fan_out` inside a `fan_out` is not allowed.
 
 :::note

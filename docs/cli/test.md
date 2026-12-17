@@ -81,10 +81,14 @@ first prompt forever.
   `❌ --param regoin: not a parameter of orders — did you mean 'region'?`. A pipeline that
   declares no parameters still gets every `-p` key, with a warning.
 - An empty value (`-p limit=`) is accepted only for a string parameter. For an int, float,
-  bool, list or dict parameter it exits 2, with a message telling you to leave the `--param`
-  out to use the default.
+  bool, list or dict parameter it exits 2 (`empty value for an integer parameter; leave the
+  --param out to use the default`).
 - `-p records=...` is only for a `PushPipeline`. On any other pipeline it is an error (exit 2):
   that pipeline reads its records from its own source.
+- `records` is a list. One JSON object (`-p 'records={"id": 1}'`) exits 2 with
+  `--param records: one JSON object, but records is a list; wrap it: -p 'records=[{"id": 1}]'`,
+  as `/run` and `reflowfy.testing` refuse it. (It used to become a one-record list.) The
+  plain-list forms are unchanged: `-p records=1,2,3`, and objects separated by commas.
 - A JSON list that does not parse (`[{"a": 1}, {"b"`) is refused, not split at its commas, and
   the error says where it breaks: `not valid JSON (Expecting ':' delimiter at character 16)`.
 - `--no-input` uses defaults and fails on a missing required parameter. Use it in scripts and CI.
@@ -124,6 +128,11 @@ never open it.
    a job dropped with `SkipJob`.
 4. Health-checks and sends to the real destination, unless `--dry-run`. A job whose
    transformations dropped every record sends nothing and is not health-checked, as on a worker.
+
+`reflowfy test` does not apply the pipeline's `rate_limit` or `record_rate_limit` (attributes,
+`define_rate_limit` / `define_record_rate_limit`): it runs each job once, as fast as it can.
+Rate limits are applied by the manager and the workers; see
+[Rate limits](../operations/executions.md#rate-limits).
 
 An optional destination of a `fan_out` (`fan_out(d1, d2, optional=[d2])`) that fails does not
 fail the job, as on a worker, but it is reported: a yellow line under the job names the failed

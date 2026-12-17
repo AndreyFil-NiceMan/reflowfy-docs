@@ -21,8 +21,8 @@ from reflowfy import kafka_destination
 |---|---|---|---|
 | `bootstrap_servers` | `str \| list` | required | Broker addresses; a comma-separated string is split |
 | `topic` | `str` | required | Target topic. Checked when the destination is built: 1-249 characters of letters, digits, `.`, `_` and `-`, and not `.` or `..`; anything else raises `ValueError` |
-| `compression_type` | `str` | `"gzip"` | Producer compression: `gzip`, `snappy`, `lz4` or `zstd`. See [Compression](#compression) |
-| `retry_config` | `RetryConfig` | 3 attempts | Retry policy for the send. See [Retries](#retries) |
+| `compression_type` | `str \| None` | `"gzip"` | Producer compression: `gzip`, `snappy`, `lz4`, `zstd`, or `None` for none. See [Compression](#compression) |
+| `retry_config` | `RetryConfig` | 3 attempts | Retry policy for the send. Anything but a `RetryConfig` or `None` raises `TypeError` when the destination is built. See [Retries](#retries) |
 | `security_protocol` | `str` | `None` | e.g. `"SASL_PLAINTEXT"`, `"SASL_SSL"` |
 | `sasl_mechanism` | `str` | `None` | e.g. `"SCRAM-SHA-256"` |
 | `sasl_username` | `str` | `None` | SASL username |
@@ -224,7 +224,11 @@ closed after `DESTINATION_POOL_IDLE_SECONDS` (default 300). See
 `gzip` (the default) works out of the box. `snappy`, `lz4` and `zstd` need their Python library
 in the image, and Reflowfy does not install them: add `python-snappy`, `lz4` or `zstandard` to
 your project's dependencies. Without it the producer cannot start, and the job fails its health
-check with an error naming the cause.
+check with an error naming the cause. `compression_type=None` sends uncompressed.
+
+Any other value (`"brotli"`, `"GZIP"`) raises `ValueError` when the destination is built, in
+`define_destination`: `kafka_destination: compression_type must be one of gzip, snappy, lz4, zstd or
+None, got 'brotli'`. It used to fail at the first send with a bare `Invalid compression type!`.
 
 ## Consumer lag health check
 
