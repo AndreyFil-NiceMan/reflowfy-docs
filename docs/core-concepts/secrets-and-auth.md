@@ -139,12 +139,15 @@ Through `reflowfy.testing.run_pipeline`, a missing variable does not raise: the 
 
 ## Redaction in API responses
 
-Every manager route that returns a job, execution, schedule or DLQ row (such as `/executions/{id}/jobs`, `/schedules` and `/dlq/jobs`) hides credentials in its `job_payload` and `runtime_params`:
+Every manager route that returns a job, execution, schedule or DLQ row (such as `/executions/{id}/jobs`, `/schedules` and `/dlq/jobs`) hides credentials in its `job_payload` and `runtime_params`. `/executions/{id}/jobs` and `/executions/{id}/stats` are served by the manager only; the public API does not have them:
 
 - the source's declared credential fields, and any credential-named key at any depth, become `"***"`;
 - a URL's password becomes `***` (`postgresql://app:***@db:5432/orders`), and so does a credential in its query (`?api_key=***`, `?sig=***`);
 - a `secret()` reference is shown as `{"$secret": "ENV_NAME"}`, since the name is not a secret;
-- passwords inside URLs, and credential values in their queries (`?api_key=***`), are also masked in the `error_message`, `error_traceback` (in `/executions/{id}/jobs` as in `/errors`), `hook_error` and `error` texts, since a driver or HTTP client error can quote the URL it used.
+- passwords inside URLs, and credential values in their queries (`?api_key=***`), are also masked in the `error_message`, `error_traceback` (in `/executions/{id}/jobs` as in `/errors`), `hook_error` and `error` texts, since a driver or HTTP client error can quote the URL it used;
+- the same goes for a job's `stats.error` and the `message` of each `error_history` entry in `/executions/{id}/jobs`. The worker now stores them masked, and rows stored before are masked when served.
+
+Only URL passwords and credential values in URL queries are found in free text. A credential written any other way, such as `token=abc` in your own exception message, is **not** masked: keep credentials out of the messages you raise.
 
 Redaction hides the credentials **inside** a job's `job_payload`, not the payload itself: the
 records a job carries (a `PushPipeline`'s pushed records, a `mock_source`'s data) are returned
@@ -168,6 +171,10 @@ The same applies to run parameters: a credential passed as a parameter (`{"api_t
 - **`reflowfy test`** masks credential-named parameters (`-p api_token=...`) and URL passwords
   everywhere it prints them: the parameter lines, the `-v` runtime params, start listings and
   `--json`.
+- **Job errors and exceptions.** The worker's `Job failed` log line masks URL passwords in the
+  error. Every logged exception does too: `error.message` and `error.stack_trace` in the JSON log,
+  the traceback in the text log. As in the API, only URL passwords and credential query values
+  are masked, not a credential written elsewhere in a message.
 - **API errors.** When httpx refuses to build a request (an illegal header value, a bad URL), its
   message quotes the value, so `api_destination` and `id_based_api_source` name only the error
   type, and the health-check log withholds the message.
@@ -188,7 +195,7 @@ curl -X POST http://localhost:8000/pipelines/orders/run \
 ```
 
 - `/health` and `/metrics` stay open, so liveness/readiness probes and Prometheus keep working.
-- CORS preflight (`OPTIONS`) requests pass.
+- CORS preflight (`OPTIONS`) requests pass. CORS on the API and the manager allows any origin but not credentials (cookies): the token is a header the caller sets, so a browser client sends it itself.
 - Everything else answers `401` with `WWW-Authenticate: Bearer realm="reflowfy"`, the Swagger UI at `/docs` included.
 - The OpenAPI document declares a bearer scheme, `bearerAuth`, so Swagger's **Authorize**
   button sends the token and generated clients know about it. `/docs` itself still needs the
