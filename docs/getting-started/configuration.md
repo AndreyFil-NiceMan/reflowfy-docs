@@ -172,6 +172,7 @@ In `local` mode the manager also runs the jobs, so the worker settings below app
 | `KAFKA_HEARTBEAT_INTERVAL_MS` | `3000` | Consumer-group heartbeat. |
 | `KAFKA_MAX_POLL_INTERVAL_MS` | `3600000` | Longest a job may take between polls before the broker rebalances. |
 | `JOB_HEARTBEAT_SECONDS` | `30` | How often a running job's lease is refreshed. Keep `JOB_RUNNING_LEASE_SECONDS` at least three heartbeats (both services warn at startup otherwise). |
+| `WORKER_HEARTBEAT_SECONDS` | `10` | How often each worker writes its row for [`GET /system/health`](../operations/observability.md#platform-health). Three missed beats make it `stale`. |
 | `TRANSFORM_CONCURRENCY` | `16` | Default records in flight for per-record steps and per-record destinations without their own `concurrency=`. |
 | `DESTINATION_POOL_IDLE_SECONDS` | `300` | Pooled Kafka producers / HTTP clients unused this long are closed. |
 | `PIPELINE_START_MAX_RECORDS` | `10000` | Records one job may push to one started run. |

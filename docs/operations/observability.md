@@ -108,6 +108,9 @@ The shipper batches on a background thread and never blocks job processing. If E
 | `record_rate_paced`, `record_rate_stopped`, `record_rate_job_too_long` | worker | A job waited for its [record rate limit](./executions.md#records-per-minute); stopped because its run ended; would take too long at that rate. |
 | `record_rate_db_error`, `record_rate_lookup_failed`, `record_rate_give_back_failed` | worker | The record bucket could not be read or written (waited out, sent at the planned rate, or unused tokens dropped). |
 | `rate_limit_changed` | manager | A rate was [changed mid-run](./executions.md#changing-a-rate-mid-run). |
+| `worker_registered`, `worker_stopped` | worker | A worker wrote its [presence row](#platform-health) when it connected; marked it stopped after draining. |
+| `worker_heartbeat_failed`, `worker_heartbeat_restored`, `worker_stop_not_recorded` | worker | The presence row could not be written (logged once per outage; jobs go on), was written again, or could not be marked stopped. |
+| `system_health_probe_failed` | manager | A part of `GET /system/health` (Postgres, Kafka, the worker rows) could not be checked; that part reads `down`. |
 
 ## Metrics
 
@@ -149,6 +152,38 @@ The shipper batches on a background thread and never blocks job processing. If E
 Labels are low-cardinality on purpose. Never put an id, a message or a record value in a label: ids belong in logs and traces.
 
 The scaffolded Docker Compose stack starts Prometheus (`:9090`) and Grafana (`:3000`) with a provisioned **Reflowfy Overview** dashboard.
+
+## Platform health
+
+`GET /system/health` (on the manager, and through the API with the token) says whether each part of the platform works, as `ok`, `degraded` or `down`. The top `status` is the worst part's.
+
+```json
+{
+  "status": "degraded",
+  "mode": "distributed",
+  "components": [
+    {"name": "manager", "status": "ok", "detail": "reflow-manager 1.4.0"},
+    {"name": "postgres", "status": "ok", "detail": "31 of 200 connections · 1.2 ms"},
+    {"name": "kafka", "status": "ok", "detail": "reflow.jobs lag 2,184 over 6 partitions",
+     "lag": 2184, "partitions": [{"partition": 0, "lag": 0}, "..."]},
+    {"name": "workers", "status": "degraded",
+     "detail": "5 online · 3 busy · 1 stale · partition 5 held by no worker"}
+  ],
+  "workers": [{"hostname": "worker-7f9c", "status": "online", "partitions": [0],
+               "current_job_id": "…", "job_outcomes": {"completed": 412, "failed": 3, "redelivered": 1}, "heartbeat_at": "…"}]
+}
+```
+
+| Part | `degraded` / `down` when |
+|------|--------------------------|
+| `manager` | `degraded`: a background component (a scheduler, the start poller) failed to start; `down` while starting. |
+| `postgres` | `degraded` at 90 % of `max_connections`; `down` when the round trip fails. |
+| `kafka` (distributed) | `degraded`: the job topic has no partitions; `down`: not reached within 5 s. `lag` is how far the workers' group is behind, per partition. |
+| `workers` (distributed) | `down`: no worker online; `degraded`: a partition of the job topic is held by no online worker, so its jobs wait. |
+
+Each worker writes its own row every `WORKER_HEARTBEAT_SECONDS` (10): its partitions, the job in hand and its deliveries since it started, by outcome (`job_outcomes`: the `status` labels of `reflowfy_jobs_processed_total`, so a redelivered or superseded delivery is not counted as completed). A worker that missed three of its own beats is `stale` (killed, or it cannot reach Postgres); one that drained on SIGTERM is `stopped`. Stopped and stale workers are listed for an hour; their rows are deleted after a day. In local mode the manager runs the jobs, so there are no workers and no Kafka part.
+
+The web console's **System** page shows this report, and its **Overview** strip shows each part.
 
 ## Job stats
 
