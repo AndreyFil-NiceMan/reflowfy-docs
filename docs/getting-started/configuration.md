@@ -31,7 +31,7 @@ credentials, so keep it out of git (the scaffold has no `.gitignore`: add one).
 | `PROJECT` | `reflowfy` | Path segment in image names: `$REGISTRY/$PROJECT/reflowfy-api`. |
 | `REFLOWFY_BASE_IMAGE` | `reflowfy-base:latest` | Base image (Reflowfy + its dependencies) the service images build `FROM`. Load it from the GitHub Release tar: `docker load < reflowfy-base-<version>.tar.gz`. |
 | `IMAGE_TAG` | _(blank)_ | Tag `reflowfy deploy` deploys. Blank uses the installed Reflowfy version. |
-| `PYTHON_IMAGE`, `REFLOWFY_VERSION` | `python:3.11-slim`, _(blank)_ | Only for building the base image itself (maintainers). Ignored when building your service images. |
+| `PYTHON_IMAGE`, `REFLOWFY_VERSION` | `python:3.12-slim`, _(blank)_ | Only for building the base image itself (maintainers). Ignored when building your service images. |
 
 ### Kubernetes / OpenShift
 
