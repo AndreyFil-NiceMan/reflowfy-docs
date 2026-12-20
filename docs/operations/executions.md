@@ -271,7 +271,8 @@ executions. Without that cap, all of its jobs (up to `MAX_IN_FLIGHT_JOBS`) could
 every worker while other runs' jobs queued behind them.
 
 - **How many.** About `RECORD_RATE_BACKLOG_SECONDS` (5) worth of records, counted in jobs of the
-  size its finished jobs had. The manager reads their size every 30 seconds.
+  size its finished jobs had. The manager reads their size as soon as the first job finishes,
+  then every 30 seconds.
 - **Lower bound.** Never fewer than `RECORD_RATE_JOBS_IN_FLIGHT` (2) jobs per 6000 records/min:
   one job sending and one queued behind it.
 - **Upper bound.** Never more than `MAX_IN_FLIGHT_JOBS`.
