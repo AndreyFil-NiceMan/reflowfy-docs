@@ -104,6 +104,23 @@ services:
       MAX_IN_FLIGHT_JOBS: "200"
 ```
 
+## Run history in ClickHouse
+
+The Compose file has a ClickHouse service under the `analytics` profile, off unless asked for:
+
+```bash
+# .env
+ANALYTICS_ENABLED=true
+
+docker compose --profile analytics up -d
+CLICKHOUSE_URL=http://localhost:8123 CLICKHOUSE_PASSWORD=reflowfy reflowfy analytics init
+```
+
+The manager reaches it as `http://clickhouse:8123` (user `default`, password
+`CLICKHOUSE_PASSWORD`, default `reflowfy`). To use another ClickHouse, set `CLICKHOUSE_URL`,
+`CLICKHOUSE_USER` and `CLICKHOUSE_PASSWORD` in `.env` and leave the profile off. See
+[Run history](../operations/history.md).
+
 ## Trying distributed mode locally
 
 To run jobs over Kafka on real workers, as in production, switch the manager to `distributed` and
