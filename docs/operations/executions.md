@@ -125,6 +125,7 @@ The answer is `202 Accepted` with the `execution_id`; planning and dispatch cont
 - `state`, `total_jobs`, and job counts: `jobs_pending`, `jobs_dispatched`, `jobs_running`, `jobs_completed`, `jobs_failed`, `jobs_cancelled`, `jobs_retry_scheduled`, `deduplicated_jobs`;
 - `checkpoints` (jobs are saved in groups of `CHECKPOINT_BATCH_SIZE`) and `current_checkpoint`;
 - `runtime_params` (credentials masked; a push run shows `records` as `{"count": n}`), `rate_limit`, `record_rate_limit`, `rate_limit_changed_at` (set by a [change mid-run](#changing-a-rate-mid-run)), `error_message`;
+- `record_rate`: what the [record rate limit](#what-the-limit-did-to-a-run) did to the jobs so far (`null` without one);
 - `no_data`: true when the run completed with nothing from its source ([above](#a-source-with-no-data));
 - `parent_execution_id`, `depth` and `child_pipelines` (see [Chaining pipelines](./chaining.md));
 - `hooks`: when the [lifecycle hook](./chaining.md#lifecycle-hooks) fired, finished, and its error if any.
@@ -258,15 +259,115 @@ A record sent to two destinations (a list, `fan_out`) costs two tokens: it is tw
 
 If the run is cancelled or failed while a job waits for tokens, the job stops sending and ends
 `cancelled` (`record_rate_stopped` in its stats, counted as
-`reflowfy_jobs_processed_total{status="record_rate_stopped"}`). A job whose records would take
-longer to send than 80% of the worker's Kafka poll interval logs `record_rate_job_too_long`: plan
-smaller jobs.
+`reflowfy_jobs_processed_total{status="record_rate_stopped"}`). A long job is
+[parked between slices](#long-jobs-park-between-slices) rather than kept on its worker; one that
+cannot be parked and whose records would take longer to send than 80% of the worker's Kafka poll
+interval logs `record_rate_job_too_long`: plan smaller jobs.
 
 Each limited job's `stats` show `record_rate_limit`, `record_rate_tokens` (records paid for),
 `record_rate_sends` (paced sends: 1 for one batch, one per slice or request),
 `record_rate_carried` (tokens it got from an earlier job's leftovers) and
 `record_rate_wait_seconds`. `reflowfy_record_rate_wait_seconds_total{pipeline}` counts the time
 spent waiting, so a throttled run is not mistaken for a slow destination.
+
+`reflowfy test` sends at the same limits (see [its page](../cli/test.md#rate-limits)), so a
+limited pipeline tried locally is as slow against the real destination as it is on the workers.
+
+#### Long jobs park between slices
+
+A worker runs one job at a time, so a job waiting for tokens keeps its worker. A job whose
+records take longer than `RECORD_RATE_PARK_SECONDS` (30) to send at the run's rate does not wait
+on its worker. Instead it is **parked**:
+
+1. The first delivery fetches and transforms the job's records as usual, then saves them on the
+   job's row, before it sends anything.
+2. It sends one slice: about `RECORD_RATE_PARK_SECONDS` of the rate, at least one record.
+3. It hands the job back: `pending`, with the position it reached and the time the bucket has
+   its next token. The worker takes the next message meanwhile.
+4. The manager sends the job again at that time, behind whatever other runs queued meanwhile.
+   Any worker resumes it from the saved records (no fetch, no transformations), asks
+   `define_destination` again for the next slice, and sends it.
+5. The last slice completes the job.
+
+For example, 1000 records in one job at 1 record a minute used to hold a worker for about 17
+hours. Now each delivery sends one record and frees the worker until the next token, a minute
+later. Measured with six such jobs on a pool of six workers, a job was on a worker 1.3% of the
+time, each still sent one record a minute, and an unlimited run of 60 records finished in about
+2 seconds. Before parking, five of those six jobs had sent nothing after 3 minutes, and the
+unlimited runs had not finished after 60 seconds.
+
+What it guarantees:
+
+- **A crash re-sends one slice at most.** The records are saved before the first send, and each
+  park saves only the position. A worker killed mid-slice leaves the job at its last saved
+  position, so the [lease](#leases-and-heartbeats) re-run sends that slice again, never the
+  records before it.
+- **Every copy of the message resumes.** The position lives on the job's row, not in the Kafka
+  message, so a late copy of the original message resumes the job too.
+- **Started pipelines are started once.** [`start_pipeline`](./chaining.md)
+  requests are saved with the records, and the child runs start when the last slice completes.
+- **Deduplication claims each slice as it sends it.** A slice another job already sent is
+  dropped, and the job parks on.
+- **The run's end clears it.** A failed slice keeps the saved records, so `job_retry` or
+  `/retry-failed` sends on from the position. A cancel drops them.
+- **Each park resets the job's attempts**, so a long job is never failed by `JOB_MAX_ATTEMPTS`.
+- **Parked jobs count as in flight.** They take their place in the run's
+  [in-flight window](#jobs-in-flight-under-a-record-limit) and are sent first, so a run does not
+  start every job it planned just to park them all.
+- **A park after the run ended stops the job.** If the run was cancelled or failed while the
+  slice was sending, the job ends `cancelled`, and its error says how many records were not
+  sent.
+
+A job is not parked, and keeps its worker as before, when it sends to a pipeline
+(`pipeline_destination`), when its destination cannot be paced per record, or when its saved
+records would not be JSON. Each case is logged as `record_rate_park_unavailable` with its
+`reason`. `RECORD_RATE_PARK_SECONDS=0` turns parking off.
+
+What you see:
+
+- **Logs.** `job_parked` (records sent, records left, `resume_in_seconds`) and `job_resumed`.
+- **Metric.** `reflowfy_jobs_processed_total{status="parked"}`, one count per park.
+- **Job stats.** The job's `stats` add up all its deliveries, with `record_rate_parks`. While the
+  job is parked they also show `parked`, `records_left` and `resume_in_seconds`. The job row's
+  `parked_sent` is the position.
+- **Run stats.** `record_rate` in `/executions/{id}/stats` adds `jobs_parked` and `parks`.
+
+#### Jobs in flight under a record limit
+
+A job waiting for tokens keeps its worker busy, and a worker runs one job at a time. So a limited
+run keeps only a few seconds of its rate in flight, leaving the other workers free for other
+executions. Without that cap, all of its jobs (up to `MAX_IN_FLIGHT_JOBS`) could sit asleep on
+every worker while other runs' jobs queued behind them.
+
+- **How many.** About `RECORD_RATE_BACKLOG_SECONDS` (5) worth of records, counted in jobs of the
+  size its finished jobs had. The manager reads their size as soon as the first job finishes,
+  then every 30 seconds.
+- **Lower bound.** Never fewer than `RECORD_RATE_JOBS_IN_FLIGHT` (2) jobs per 6000 records/min:
+  one job sending and one queued behind it.
+- **Upper bound.** Never more than `MAX_IN_FLIGHT_JOBS`.
+
+For example, at 600 records/min the run starts with 2 jobs in flight. Once its jobs turn out to
+hold 10 records each, it keeps 5. A [change of rate mid-run](#changing-a-rate-mid-run) moves the
+cap, and lifting the limit brings back the full window. The manager logs
+`record_rate_in_flight_capped` (with `in_flight_cap`, `record_rate_limit` and `records_per_job`)
+whenever the cap changes, and `record_rate_in_flight_uncapped` when the limit is lifted.
+
+The cap is per execution, so many limited runs at once can still fill the worker pool.
+
+#### What the limit did to a run
+
+- **Per job.** `record_rate_paced`, logged by the worker for each job that waited, carries
+  `record_rate_limit`, `record_rate_tokens`, `record_rate_sends`, `record_rate_carried`,
+  `wait_seconds`, `send_seconds` and the `records_per_minute` the job reached.
+- **Per run.** When a limited run ends (completed, failed or cancelled), the manager logs
+  `record_rate_summary` with `record_rate_jobs_limited`, `record_rate_jobs_waited`,
+  `record_rate_jobs_stopped`, `record_rate_records` and `record_rate_wait_seconds`.
+- **In the stats.** `/executions/{id}/stats` shows the same totals as `record_rate`, which is
+  `null` for a run that never had a record limit:
+
+```json
+"record_rate": {"jobs_limited": 12, "jobs_waited": 9, "jobs_stopped": 0, "records": 240, "wait_seconds": 41.2, "jobs_parked": 0, "parks": 0}
+```
 
 ### Changing a rate mid-run
 
@@ -301,6 +402,9 @@ The new rates are saved on the execution, so a resumed run keeps them, and the s
 |----------|---------|-------------|
 | `EXECUTION_MODE` | `local` in the scaffolded compose | `local` or `distributed`, the manager's default mode. |
 | `MAX_IN_FLIGHT_JOBS` | `1000` | Jobs `dispatched` or `running` at once per execution. |
+| `RECORD_RATE_BACKLOG_SECONDS` | `5` | Seconds of its rate a [record-limited](#jobs-in-flight-under-a-record-limit) run keeps in flight. |
+| `RECORD_RATE_PARK_SECONDS` | `30` | Worker: seconds of records a [record-limited](#long-jobs-park-between-slices) job sends before it parks; `0` never parks. |
+| `RECORD_RATE_JOBS_IN_FLIGHT` | `2` | Fewest jobs in flight per 6000 records/min for a record-limited run. |
 | `CHECKPOINT_BATCH_SIZE` | `1000` | Jobs saved per planning group. |
 | `DRIVER_LEASE_SECONDS` | `60` | How long before another manager takes over an execution's dispatch. |
 | `JOB_HEARTBEAT_SECONDS` | `30` | Worker heartbeat interval for a running job. |
