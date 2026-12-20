@@ -33,7 +33,7 @@ Logs are one ECS-shaped JSON object per line:
 }
 ```
 
-Every line carries `@timestamp`, `log.level`, `message`, `service.name`, `service.version`, `service.environment` and `host.name`; in Kubernetes also `kubernetes.pod.name`, `kubernetes.namespace` and `kubernetes.node.name`. Inside a job, `execution_id`, `job_id` and `pipeline_name` are bound automatically. A failure adds `error.type`, `error.message` and `error.stack_trace`.
+Every line carries `@timestamp`, `log.level`, `message`, `service.name`, `service.version`, `service.environment` and `host.name`; in Kubernetes also `kubernetes.pod.name`, `kubernetes.namespace` and `kubernetes.node.name`. Inside a job, `execution_id`, `job_id` and `pipeline_name` are bound automatically, and with tracing on, `trace.id` and `span.id` (see [Traces](#traces)). A failure adds `error.type`, `error.message` and `error.stack_trace`.
 
 **Filter on `event.action`, not on the message.** It is a stable snake_case name for what happened (`job_completed`, `job_failed`, `records_skipped`, ...).
 
@@ -217,4 +217,4 @@ OTEL_EXPORTER_OTLP_ENDPOINT=http://apm-server:8200
 OTEL_TRACES_SAMPLER_ARG=0.1      # 10% head sampling
 ```
 
-The API and manager are auto-instrumented. The manager opens a span per run and passes the trace context to the worker inside the job message, so a trace continues across the Kafka hop. When the optional `opentelemetry-instrumentation-logging` package is installed, log lines also carry the trace id, linking logs and traces.
+The API and manager are auto-instrumented. The manager opens a span per run and passes the trace context to the worker inside the job message, so a trace continues across the Kafka hop. Every log line written inside a span carries its ECS `trace.id` and `span.id`, so in Kibana a line links to its trace and a trace to its lines. Nothing extra to install.

@@ -174,7 +174,8 @@ DATABASE_URL=postgresql://reflowfy:...@pg.prod:5432/reflowfy
 uses for TCP keepalives).
 
 Finished executions and their jobs are deleted after `EXECUTION_RETENTION_HOURS` (24) by
-default; set it to `0` on the manager to keep them.
+default; set it to `0` on the manager to keep them. One with a failed job is kept
+`FAILED_EXECUTION_RETENTION_HOURS` (168).
 
 ## Monitoring
 

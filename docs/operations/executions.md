@@ -131,7 +131,7 @@ The answer is `202 Accepted` with the `execution_id`; planning and dispatch cont
 
 Every row the API returns hides credentials: declared secret fields, credential-named keys (`password`, `token`, `Authorization`, ...) and passwords inside URLs.
 
-Finished executions and their jobs are deleted after `EXECUTION_RETENTION_HOURS` (default `24`; `0` keeps them forever).
+Finished executions and their jobs are deleted after `EXECUTION_RETENTION_HOURS` (default `24`; `0` keeps them forever). A run with a failed job is kept longer, `FAILED_EXECUTION_RETENTION_HOURS` (default `168`, never less than `EXECUTION_RETENTION_HOURS`; `0` keeps them forever), so `POST /executions/{id}/retry-failed` still finds its jobs. The child-run requests a purged run made go with it.
 
 ## Controlling a run
 
@@ -303,3 +303,4 @@ The new rates are saved on the execution, so a resumed run keeps them, and the s
 | `JOB_MAX_ATTEMPTS` | `3` | Claims before a job whose worker keeps vanishing is failed. |
 | `JOB_LEASE_SWEEP_SECONDS` | `60` | How often the dispatch loop sweeps for expired leases. |
 | `EXECUTION_RETENTION_HOURS` | `24` | Finished executions and jobs older than this are deleted; `0` keeps them. |
+| `FAILED_EXECUTION_RETENTION_HOURS` | `168` | The same for an execution with a failed job (never shorter than the line above); `0` keeps them. |
