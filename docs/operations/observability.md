@@ -108,6 +108,7 @@ The shipper batches on a background thread and never blocks job processing. If E
 | `record_rate_paced`, `record_rate_stopped`, `record_rate_job_too_long` | worker | A job waited for its [record rate limit](./executions.md#records-per-minute); stopped because its run ended; would take too long at that rate. |
 | `rate_limit_paced` | cli | A job of a `reflowfy test` run waited for the pipeline's jobs-per-minute [rate limit](../cli/test.md#rate-limits) (`record_rate_paced` is logged there too, for the record limit). |
 | `record_rate_in_flight_capped`, `record_rate_in_flight_uncapped`, `record_rate_summary` | manager | A record-limited run's [in-flight cap](./executions.md#jobs-in-flight-under-a-record-limit) changed or was lifted; [what the limit did](./executions.md#what-the-limit-did-to-a-run) to a run, at its end. |
+| `job_parked`, `job_resumed`, `record_rate_park_unavailable`, `parked_plan_missing` | worker | A long record-limited job [parked](./executions.md#long-jobs-park-between-slices) after a slice, was resumed, could not be parked (`reason`), or had a position but no saved records (run from the start). |
 | `record_rate_db_error`, `record_rate_lookup_failed`, `record_rate_give_back_failed` | worker | The record bucket could not be read or written (waited out, sent at the planned rate, or unused tokens dropped). |
 | `rate_limit_changed` | manager | A rate was [changed mid-run](./executions.md#changing-a-rate-mid-run). |
 
@@ -141,6 +142,7 @@ The shipper batches on a background thread and never blocks job processing. If E
 | `skipped` | Dropped with `SkipJob` (stored as `completed` with 0 records). |
 | `deduplicated` | Every record had already been sent. |
 | `retry_scheduled` | Failed and will run again (`job_retry`). |
+| `parked` | Sent a slice under its record rate limit and went back to the queue for the rest ([parking](./executions.md#long-jobs-park-between-slices)). |
 | `redelivered` | A second delivery of a job already claimed; skipped. |
 | `superseded` | Ran, but lost the job to another worker before saving its outcome. |
 | `cancelled` | Its execution was cancelled before it ran. |
@@ -171,7 +173,7 @@ Each job row has a `stats` JSON, returned by `GET /executions/{id}/jobs`:
 | `retry_count`, `error_history`, `retry_scheduled`, `retry_in_seconds` | Only for a pipeline with `job_retry`. |
 | `destinations`, `destinations_failed_optional` | Only for a per-record destination or `fan_out`. |
 | `started_pipelines` | `{target: {runs, records}}`, only when the job started child runs. |
-| `record_rate_limit`, `record_rate_tokens`, `record_rate_sends`, `record_rate_carried`, `record_rate_wait_seconds` | Only under a [record rate limit](./executions.md#records-per-minute): the rate, records paid for, paced sends, tokens from an earlier job's leftovers, seconds waited. `record_rate_stopped` when the run ended mid-send. |
+| `record_rate_limit`, `record_rate_tokens`, `record_rate_sends`, `record_rate_carried`, `record_rate_wait_seconds` | Only under a [record rate limit](./executions.md#records-per-minute): the rate, records paid for, paced sends, tokens from an earlier job's leftovers, seconds waited. `record_rate_stopped` when the run ended mid-send. `record_rate_parks` for a [parked](./executions.md#long-jobs-park-between-slices) job (and, while parked, `parked`, `records_left`, `resume_in_seconds`). |
 
 The rule throughout: a job that was dropped, deduplicated, skipped or retried never looks like an ordinary success, in logs, job stats **or** metrics.
 
