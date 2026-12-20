@@ -75,6 +75,7 @@ const mainSidebar: SidebarsConfig[string] = [
       'operations/scheduling',
       'operations/chaining',
       'operations/observability',
+      'operations/history',
     ],
   },
   {
@@ -95,6 +96,7 @@ const mainSidebar: SidebarsConfig[string] = [
       'cli/check',
       'cli/test',
       'cli/skill',
+      'cli/analytics',
       'cli/version',
     ],
   },

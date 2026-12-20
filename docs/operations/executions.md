@@ -137,7 +137,7 @@ Each of these routes declares its answer in the OpenAPI document (`/openapi.json
 
 The API service publishes the same declarations for the manager routes it forwards. You can generate a typed client from its document, as the web console does.
 
-Finished executions and their jobs are deleted after `EXECUTION_RETENTION_HOURS` (default `24`; `0` keeps them forever). A run with a failed job is kept longer, `FAILED_EXECUTION_RETENTION_HOURS` (default `168`, never less than `EXECUTION_RETENTION_HOURS`; `0` keeps them forever), so `POST /executions/{id}/retry-failed` still finds its jobs. The child-run requests a purged run made go with it.
+Finished executions and their jobs are deleted after `EXECUTION_RETENTION_HOURS` (default `24`; `0` keeps them forever). A run with a failed job is kept longer, `FAILED_EXECUTION_RETENTION_HOURS` (default `168`, never less than `EXECUTION_RETENTION_HOURS`; `0` keeps them forever), so `POST /executions/{id}/retry-failed` still finds its jobs. The child-run requests a purged run made go with it. With [run history](./history.md) on, a run is purged only once it is copied to ClickHouse (or `ANALYTICS_MAX_HOLD_HOURS` later).
 
 ## Controlling a run
 
@@ -146,7 +146,7 @@ Finished executions and their jobs are deleted after `EXECUTION_RETENTION_HOURS`
 | Pause | `POST /executions/{id}/pause` | Stops sending within about a second; jobs in flight finish. `409` if not running. |
 | Resume | `POST /executions/{id}/resume` | Marks it `running` and starts a new dispatch loop. |
 | Cancel | `POST /executions/{id}/cancel` | Moves the run to `cancelled` and marks every job no worker has started `cancelled`. `409` if already finished. |
-| Retry failed | `POST /executions/{id}/retry-failed[?error_contains=text]` | Requeues the failed jobs (optionally only those whose error contains the text), reopens the run and restarts dispatch. `409` while paused. |
+| Retry failed | `POST /executions/{id}/retry-failed[?error_contains=text]` | Requeues the failed jobs (optionally only those whose error contains the text), reopens the run and restarts dispatch. `409` while paused, and, with [run history](./history.md) on, while the run's failures are not copied yet (`?force=true` retries anyway). |
 | Change rates | `PATCH /executions/{id}/rate-limit` | Changes the job and/or record rate while the run goes on. See [Changing a rate mid-run](#changing-a-rate-mid-run). `409` if already finished. |
 | Force state | `PATCH /executions/{id}/state` | Administrative override: only `failed` (with `error_message`) or `cancelled`, from a non-terminal state. |
 
