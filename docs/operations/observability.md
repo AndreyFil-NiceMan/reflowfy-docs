@@ -106,6 +106,8 @@ The shipper batches on a background thread and never blocks job processing. If E
 | `auth_rejected` | API / manager | A request without a valid API token. |
 | `job_lease_too_short` | manager / worker | The running lease is under 3 heartbeats. |
 | `record_rate_paced`, `record_rate_stopped`, `record_rate_job_too_long` | worker | A job waited for its [record rate limit](./executions.md#records-per-minute); stopped because its run ended; would take too long at that rate. |
+| `rate_limit_paced` | cli | A job of a `reflowfy test` run waited for the pipeline's jobs-per-minute [rate limit](../cli/test.md#rate-limits) (`record_rate_paced` is logged there too, for the record limit). |
+| `record_rate_in_flight_capped`, `record_rate_in_flight_uncapped`, `record_rate_summary` | manager | A record-limited run's [in-flight cap](./executions.md#jobs-in-flight-under-a-record-limit) changed or was lifted; [what the limit did](./executions.md#what-the-limit-did-to-a-run) to a run, at its end. |
 | `record_rate_db_error`, `record_rate_lookup_failed`, `record_rate_give_back_failed` | worker | The record bucket could not be read or written (waited out, sent at the planned rate, or unused tokens dropped). |
 | `rate_limit_changed` | manager | A rate was [changed mid-run](./executions.md#changing-a-rate-mid-run). |
 
