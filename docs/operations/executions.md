@@ -263,6 +263,9 @@ Each limited job's `stats` show `record_rate_limit`, `record_rate_tokens` (recor
 `record_rate_wait_seconds`. `reflowfy_record_rate_wait_seconds_total{pipeline}` counts the time
 spent waiting, so a throttled run is not mistaken for a slow destination.
 
+`reflowfy test` sends at the same limits (see [its page](../cli/test.md#rate-limits)), so a
+limited pipeline tried locally is as slow against the real destination as it is on the workers.
+
 #### Jobs in flight under a record limit
 
 A job waiting for tokens keeps its worker busy, and a worker runs one job at a time. So a limited
