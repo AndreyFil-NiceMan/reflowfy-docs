@@ -61,6 +61,8 @@ Credentials are masked as the API shows them. History is kept `ANALYTICS_RETENTI
 
 3. Check it: `reflowfy analytics status` exits 0 when every table is there and ready.
 
+To read the history back over HTTP, see [Reading the history](./history-api.md).
+
 The manager does not create or change tables. If they are missing it copies nothing and logs
 `analytics_sync_failed` naming them, until `reflowfy analytics init` runs.
 

@@ -114,17 +114,23 @@ clickhouse:
   database: reflowfy
   users:
     writer: reflowfy_writer            # INSERT and SELECT on the database
+    reader: ''                         # SELECT only, for /analytics/*; empty = the writer reads
   writerPassword: change-me            # or existingSecret: a Secret with key writer-password
+  readerPassword: ''                   # or key reader-password in existingSecret
   caSecret: ''                         # a Secret with key ca.crt, for a private CA
   cluster: ''                          # a replicated cluster
 analytics:
   enabled: true
   retentionDays: 30
   maxHoldHours: 72
+  maxRangeDays: 0                      # the longest range of one /analytics request; 0 = the retention
+  queryTimeoutSeconds: 10
+  maxResultRows: 100000
 ```
 
 Only the reflow-manager gets the settings; `analytics.enabled` without `clickhouse.endpoint`
-fails the render. See [Run history](../operations/history.md).
+fails the render. See [Run history](../operations/history.md) and
+[Reading the history](../operations/history-api.md).
 
 ## API authentication
 

@@ -76,6 +76,7 @@ const mainSidebar: SidebarsConfig[string] = [
       'operations/chaining',
       'operations/observability',
       'operations/history',
+      'operations/history-api',
     ],
   },
   {
