@@ -125,6 +125,7 @@ The answer is `202 Accepted` with the `execution_id`; planning and dispatch cont
 - `state`, `total_jobs`, and job counts: `jobs_pending`, `jobs_dispatched`, `jobs_running`, `jobs_completed`, `jobs_failed`, `jobs_cancelled`, `jobs_retry_scheduled`, `deduplicated_jobs`;
 - `checkpoints` (jobs are saved in groups of `CHECKPOINT_BATCH_SIZE`) and `current_checkpoint`;
 - `runtime_params` (credentials masked; a push run shows `records` as `{"count": n}`), `rate_limit`, `record_rate_limit`, `rate_limit_changed_at` (set by a [change mid-run](#changing-a-rate-mid-run)), `error_message`;
+- `record_rate`: what the [record rate limit](#what-the-limit-did-to-a-run) did to the jobs so far (`null` without one);
 - `no_data`: true when the run completed with nothing from its source ([above](#a-source-with-no-data));
 - `parent_execution_id`, `depth` and `child_pipelines` (see [Chaining pipelines](./chaining.md));
 - `hooks`: when the [lifecycle hook](./chaining.md#lifecycle-hooks) fired, finished, and its error if any.
@@ -262,6 +263,42 @@ Each limited job's `stats` show `record_rate_limit`, `record_rate_tokens` (recor
 `record_rate_wait_seconds`. `reflowfy_record_rate_wait_seconds_total{pipeline}` counts the time
 spent waiting, so a throttled run is not mistaken for a slow destination.
 
+#### Jobs in flight under a record limit
+
+A job waiting for tokens keeps its worker busy, and a worker runs one job at a time. So a limited
+run keeps only a few seconds of its rate in flight, leaving the other workers free for other
+executions. Without that cap, all of its jobs (up to `MAX_IN_FLIGHT_JOBS`) could sit asleep on
+every worker while other runs' jobs queued behind them.
+
+- **How many.** About `RECORD_RATE_BACKLOG_SECONDS` (5) worth of records, counted in jobs of the
+  size its finished jobs had. The manager reads their size every 30 seconds.
+- **Lower bound.** Never fewer than `RECORD_RATE_JOBS_IN_FLIGHT` (2) jobs per 6000 records/min:
+  one job sending and one queued behind it.
+- **Upper bound.** Never more than `MAX_IN_FLIGHT_JOBS`.
+
+For example, at 600 records/min the run starts with 2 jobs in flight. Once its jobs turn out to
+hold 10 records each, it keeps 5. A [change of rate mid-run](#changing-a-rate-mid-run) moves the
+cap, and lifting the limit brings back the full window. The manager logs
+`record_rate_in_flight_capped` (with `in_flight_cap`, `record_rate_limit` and `records_per_job`)
+whenever the cap changes, and `record_rate_in_flight_uncapped` when the limit is lifted.
+
+The cap is per execution, so many limited runs at once can still fill the worker pool.
+
+#### What the limit did to a run
+
+- **Per job.** `record_rate_paced`, logged by the worker for each job that waited, carries
+  `record_rate_limit`, `record_rate_tokens`, `record_rate_sends`, `record_rate_carried`,
+  `wait_seconds`, `send_seconds` and the `records_per_minute` the job reached.
+- **Per run.** When a limited run ends (completed, failed or cancelled), the manager logs
+  `record_rate_summary` with `record_rate_jobs_limited`, `record_rate_jobs_waited`,
+  `record_rate_jobs_stopped`, `record_rate_records` and `record_rate_wait_seconds`.
+- **In the stats.** `/executions/{id}/stats` shows the same totals as `record_rate`, which is
+  `null` for a run that never had a record limit:
+
+```json
+"record_rate": {"jobs_limited": 12, "jobs_waited": 9, "jobs_stopped": 0, "records": 240, "wait_seconds": 41.2}
+```
+
 ### Changing a rate mid-run
 
 ```bash
@@ -295,6 +332,8 @@ The new rates are saved on the execution, so a resumed run keeps them, and the s
 |----------|---------|-------------|
 | `EXECUTION_MODE` | `local` in the scaffolded compose | `local` or `distributed`, the manager's default mode. |
 | `MAX_IN_FLIGHT_JOBS` | `1000` | Jobs `dispatched` or `running` at once per execution. |
+| `RECORD_RATE_BACKLOG_SECONDS` | `5` | Seconds of its rate a [record-limited](#jobs-in-flight-under-a-record-limit) run keeps in flight. |
+| `RECORD_RATE_JOBS_IN_FLIGHT` | `2` | Fewest jobs in flight per 6000 records/min for a record-limited run. |
 | `CHECKPOINT_BATCH_SIZE` | `1000` | Jobs saved per planning group. |
 | `DRIVER_LEASE_SECONDS` | `60` | How long before another manager takes over an execution's dispatch. |
 | `JOB_HEARTBEAT_SECONDS` | `30` | Worker heartbeat interval for a running job. |
