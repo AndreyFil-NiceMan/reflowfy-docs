@@ -119,7 +119,9 @@ every job of the run takes from one bucket for each, which starts with one token
 second's worth. A destination pays as on a worker: a token per record (per destination of a
 `fan_out`), sent in slices or per request, and a batch `api_destination` fails under a record
 limit. A pipeline the run starts has its own limits. `--record-rate-limit` replaces the
-pipeline's record limit; `--dry-run` sends nothing, so it waits for nothing.
+pipeline's record limit (the jobs-per-minute limit is always the pipeline's); `--dry-run`
+checks the limits but sends nothing, so it waits for nothing. One difference: a job takes its
+jobs-per-minute token when it sends, so a job that sends nothing (empty, dropped) takes none.
 
 ```
 ⏱  Rate limit: 600 records/min (sends wait for it, as on the workers)
