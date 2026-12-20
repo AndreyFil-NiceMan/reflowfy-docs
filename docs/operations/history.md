@@ -67,7 +67,8 @@ The manager does not create or change tables. If they are missing it copies noth
 ## How the copy behaves
 
 - **Once per deployment.** With several managers, one copies (a lease in Postgres); the others
-  stand by and take over within a minute if it stops.
+  stand by and take over within a minute if it stops. A manager restarted on the same host
+  (a container restart, even a killed one) takes the copy back at once.
 - **Every row once.** A batch the manager sent but did not see confirmed (it was killed
   mid-insert) is sent again with the same insert token, and ClickHouse keeps it once.
 - **The purge waits for it.** A finished run is deleted from Postgres only after it is copied,
@@ -75,9 +76,10 @@ The manager does not create or change tables. If they are missing it copies noth
   a ClickHouse that is down for days does not fill Postgres).
 - **`/retry-failed` waits for it.** Retrying a failed job overwrites its row in Postgres, so
   before it requeues anything the manager copies the failures it is about to retry (only those
-  `error_contains` picks) and waits for that copy, a few seconds at most. A retry right after a
+  `error_contains` picks) and waits for that copy. The whole check answers within 7 seconds, well inside the public
+  API's 10 s to the manager, even when ClickHouse does not answer at all. A retry right after a
   run ended just works. When they still cannot be copied (ClickHouse is down, or another
-  manager holds the sync) the route answers `409` ("History of N failed job(s) is not synced
+  manager holds the sync, or the 7 seconds ran out) the route answers `409` ("History of N failed job(s) is not synced
   yet"): try again once ClickHouse is back, or pass `?force=true` to retry now and leave those
   failures out of history. The public API passes `force` on to the manager.
 
@@ -87,6 +89,7 @@ The manager does not create or change tables. If they are missing it copies noth
 |---|---|
 | `analytics_sync_start` / `analytics_disabled` | at the manager's start |
 | `analytics_sync_lease` | this manager took (or gave up) the copy |
+| `analytics_lease_freed` | a restarted manager took back the copy its previous process held |
 | `analytics_synced` | rows copied, per table |
 | `analytics_sync_failed` | an insert failed (logged once a minute while it lasts) |
 | `analytics_batch_resent` | a batch was sent again after a restart |
@@ -95,5 +98,5 @@ The manager does not create or change tables. If they are missing it copies noth
 
 Metrics, each labelled `stream` (`executions`, `jobs` — their steps go with them — and `pipeline_starts`; an error before any table is read, such as missing tables, is `schema`):
 `reflowfy_analytics_rows_synced_total`, `reflowfy_analytics_sync_errors_total`,
-`reflowfy_analytics_sync_lag_seconds` (how old the oldest row of the batch being copied is; 0 when nothing is waiting)
+`reflowfy_analytics_sync_lag_seconds` (how old the oldest row not yet copied is; 0 when nothing is waiting. It keeps growing while nothing can be copied, missing tables or ClickHouse refusing included, so alert on it. Only the manager that holds the copy reports it)
 and `reflowfy_analytics_rows_dropped_total` (history lost to the hold or a forced retry).
