@@ -280,7 +280,7 @@ on its worker. Instead it is **parked**:
    its next token. The worker takes the next message meanwhile.
 4. The manager sends the job again at that time, behind whatever other runs queued meanwhile.
    Any worker resumes it from the saved records (no fetch, no transformations), asks
-   `define_destination` again for the records left, and sends the next slice.
+   `define_destination` again for the next slice, and sends it.
 5. The last slice completes the job.
 
 For example, 1000 records in one job at 1 record a minute used to hold a worker for about 17
@@ -305,6 +305,12 @@ What it guarantees:
 - **The run's end clears it.** A failed slice keeps the saved records, so `job_retry` or
   `/retry-failed` sends on from the position. A cancel drops them.
 - **Each park resets the job's attempts**, so a long job is never failed by `JOB_MAX_ATTEMPTS`.
+- **Parked jobs count as in flight.** They take their place in the run's
+  [in-flight window](#jobs-in-flight-under-a-record-limit) and are sent first, so a run does not
+  start every job it planned just to park them all.
+- **A park after the run ended stops the job.** If the run was cancelled or failed while the
+  slice was sending, the job ends `cancelled`, and its error says how many records were not
+  sent.
 
 A job is not parked, and keeps its worker as before, when it sends to a pipeline
 (`pipeline_destination`), when its destination cannot be paced per record, or when its saved
