@@ -11,7 +11,7 @@ description: What's shipped in Reflowfy today, what's being built next, and what
 Where Reflowfy is headed — what's available today, what we're actively building, and what's
 on the horizon. This is a living document; priorities may shift as the project grows.
 
-## ✅ Shipped — v1.1 (current: 1.1.15)
+## ✅ Shipped — v1.1 (current: 1.1.16)
 
 Available today and documented across this site.
 
