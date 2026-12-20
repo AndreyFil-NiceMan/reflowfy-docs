@@ -131,6 +131,12 @@ The answer is `202 Accepted` with the `execution_id`; planning and dispatch cont
 
 Every row the API returns hides credentials: declared secret fields, credential-named keys (`password`, `token`, `Authorization`, ...) and passwords inside URLs.
 
+### What each route answers
+
+Each of these routes declares its answer in the OpenAPI document (`/openapi.json`, shown at `/docs`). The declaration lists every field a client can rely on, with the values a state field can take. The manager checks every answer against its declaration before sending it. An answer can carry more keys than the declaration names, for example a field added in a newer version, so a client should ignore keys it does not know. A field that a newer version adds is `null` on rows written before that version.
+
+The API service publishes the same declarations for the manager routes it forwards. You can generate a typed client from its document, as the web console does.
+
 Finished executions and their jobs are deleted after `EXECUTION_RETENTION_HOURS` (default `24`; `0` keeps them forever). A run with a failed job is kept longer, `FAILED_EXECUTION_RETENTION_HOURS` (default `168`, never less than `EXECUTION_RETENTION_HOURS`; `0` keeps them forever), so `POST /executions/{id}/retry-failed` still finds its jobs. The child-run requests a purged run made go with it.
 
 ## Controlling a run
