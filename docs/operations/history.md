@@ -74,9 +74,12 @@ The manager does not create or change tables. If they are missing it copies noth
   or at most `ANALYTICS_MAX_HOLD_HOURS` later (logged `analytics_history_dropped` and counted, so
   a ClickHouse that is down for days does not fill Postgres).
 - **`/retry-failed` waits for it.** Retrying a failed job overwrites its row in Postgres, so
-  while the run's failures are not copied yet the route answers `409` ("History of N failed
-  job(s) is not synced yet") and the manager copies them at once. Try again a moment later, or
-  pass `?force=true` to retry now and leave those failures out of history.
+  before it requeues anything the manager copies the failures it is about to retry (only those
+  `error_contains` picks) and waits for that copy, a few seconds at most. A retry right after a
+  run ended just works. When they still cannot be copied (ClickHouse is down, or another
+  manager holds the sync) the route answers `409` ("History of N failed job(s) is not synced
+  yet"): try again once ClickHouse is back, or pass `?force=true` to retry now and leave those
+  failures out of history. The public API passes `force` on to the manager.
 
 ## Watching it
 
