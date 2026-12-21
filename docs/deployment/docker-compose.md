@@ -87,7 +87,8 @@ The Compose file passes these from `.env` (with defaults) to the API and the man
 | `LOG_DESTINATION` | `stdout` | `stdout`, `elastic` or `both`. |
 | `LOG_LEVEL` / `LOG_JSON` | `INFO` / `true` | |
 | `ELASTIC_LOG_*` | | Log shipping to Elasticsearch. |
-| `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_TRACES_SAMPLER_ARG` | _(empty)_, `0.1` | Tracing. |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_TRACES_SAMPLER`, `OTEL_TRACES_SAMPLER_ARG` | _(empty)_, `traceidratio`, `0.1` | Tracing. |
+| `REFLOWFY_TRACE_SAMPLE_RATIO`, `REFLOWFY_TRACE_KEEP_ERRORS`, `REFLOWFY_TRACE_SLOW_JOB_SECONDS`, `REFLOWFY_TRACE_STEPS` | _(empty)_, `true`, _(empty)_, `true` | [Which jobs keep their trace](../operations/observability.md#traces). |
 | `POSTGRES_IMAGE`, `PGADMIN_IMAGE`, `REFLOWFY_BASE_IMAGE` | | Images. |
 
 The manager also gets `DATABASE_URL`, `PIPELINE_MODULE: pipelines`, `EXECUTION_MODE: local`; the
