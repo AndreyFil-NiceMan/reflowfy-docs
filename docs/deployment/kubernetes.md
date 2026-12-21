@@ -103,6 +103,35 @@ The values `reflowfy deploy` sets come from its flags. Anything else can be set 
 | `podSecurityContext` / `securityContext` | `{}` | Pod and container security contexts. The images run as UID `10001`, GID `0`, so `runAsNonRoot: true` works. |
 | `busybox.image` | `busybox:1.36` | Init-container image. |
 
+## Run history in ClickHouse
+
+Off by default. Point the manager at your ClickHouse (the chart never deploys one), after
+making its tables with [`reflowfy analytics init`](../cli/analytics.md):
+
+```yaml
+clickhouse:
+  endpoint: https://ch.internal:8443   # the HTTP interface
+  database: reflowfy
+  users:
+    writer: reflowfy_writer            # INSERT and SELECT on the database
+    reader: ''                         # SELECT only, for /analytics/*; empty = the writer reads
+  writerPassword: change-me            # or existingSecret: a Secret with key writer-password
+  readerPassword: ''                   # or key reader-password in existingSecret
+  caSecret: ''                         # a Secret with key ca.crt, for a private CA
+  cluster: ''                          # a replicated cluster
+analytics:
+  enabled: true
+  retentionDays: 30
+  maxHoldHours: 72
+  maxRangeDays: 0                      # the longest range of one /analytics request; 0 = the retention
+  queryTimeoutSeconds: 10
+  maxResultRows: 100000
+```
+
+Only the reflow-manager gets the settings; `analytics.enabled` without `clickhouse.endpoint`
+fails the render. See [Run history](../operations/history.md) and
+[Reading the history](../operations/history-api.md).
+
 ## API authentication
 
 Set a token and both the API and the manager require `Authorization: Bearer <token>` on every

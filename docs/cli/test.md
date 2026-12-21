@@ -32,6 +32,7 @@ path, only that file's pipelines are offered; when the file defines several, you
 | `--no-input` | off | Never prompt; fail (exit 2) if a required parameter is missing. |
 | `--json` | off | Write a machine-readable report to stdout. |
 | `--fail-fast` | off | For a run of several jobs (a `PushPipeline`), stop at the first failed job and exit non-zero. |
+| `--record-rate-limit N` | the pipeline's | Records per minute to send at, as the run request's `record_rate_limit`. `0` means no limit. |
 | `--follow-starts` / `--no-follow-starts` | follow | Run the pipelines a job starts (`start_pipeline`, `pipeline_destination`) at the call, or only list them. |
 | `--save-fixture PATH` | | Record this run to a fixture file. Never sends. |
 | `--fixture PATH` | | Replay a fixture offline and compare with its expected output. |
@@ -92,7 +93,8 @@ never open it.
 3. Fetches up to `--limit` records, applies each transformation and reports records in and out,
    skips with their reasons (`SkipRecord`), steps declined by `should_apply_transformation`, and
    a job dropped with `SkipJob`.
-4. Health-checks and sends to the real destination, unless `--dry-run`.
+4. Health-checks and sends to the real destination, unless `--dry-run`, at the pipeline's
+   [rate limits](#rate-limits).
 
 `reflowfy test` reads the **real** source and lets any outside call a step makes go through.
 If the source or an API is unreachable, it fails with that error. For an offline check, use
@@ -108,6 +110,27 @@ it against the real source, say so.
 A failing step names itself, the record's position and the line. Logs are plain text (set
 `LOG_JSON=true` in your shell for JSON) and use the same events as the worker, so
 `LOG_DESTINATION=elastic` ships a CLI run's logs too, as `service.name: cli`.
+
+## Rate limits
+
+The sends wait for the pipeline's `rate_limit` (jobs per minute) and `record_rate_limit`
+(records per minute), as an execution's workers do: the limits are resolved once per run, and
+every job of the run takes from one bucket for each, which starts with one token and holds a
+second's worth. A destination pays as on a worker: a token per record (per destination of a
+`fan_out`), sent in slices or per request, and a batch `api_destination` fails under a record
+limit. A pipeline the run starts has its own limits. `--record-rate-limit` replaces the
+pipeline's record limit (the jobs-per-minute limit is always the pipeline's); `--dry-run`
+checks the limits but sends nothing, so it waits for nothing. One difference: a job takes its
+jobs-per-minute token when it sends, so a job that sends nothing (empty, dropped) takes none.
+
+```
+⏱  Rate limit: 600 records/min (sends wait for it, as on the workers)
+⏱  Paced by its record rate limit (600/min): 10 records in 0.90s, waited 0.90s
+```
+
+A job that waited logs `record_rate_paced` (or `rate_limit_paced` for the jobs limit), and the
+`--json` batch carries `record_rate: {records_per_minute, records, wait_seconds}` and
+`rate_limit: {jobs_per_minute, wait_seconds}` when the limit is set.
 
 ## Exit codes
 
