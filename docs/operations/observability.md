@@ -237,6 +237,10 @@ per span; `SkipRecord`s are only counted). Spans carry counts, names and error t
 record values, error messages, a `SkipJob`'s reason or credentials. A job stopped by a cancel is
 not marked failed.
 
+When you upgrade with tracing on, let the manager start on the new version before the workers: it
+adds the `pipeline_starts.traceparent` column that a traced job's `start_pipeline` request is saved
+with.
+
 The run's planning is a `plan` span on the manager, in a trace of its own. Every job's
 `process_job` **links** to it (the `traceparent` travels in the job's message), and the plan of
 a run started with `start_pipeline` links to the job that asked for it. Health checks and
