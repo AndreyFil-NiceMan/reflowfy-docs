@@ -215,6 +215,7 @@ Tracing is off until you set an OTLP endpoint:
 
 ```bash
 OTEL_EXPORTER_OTLP_ENDPOINT=http://apm-server:8200
+OTEL_TRACES_SAMPLER=traceidratio  # without it, the next line is ignored
 OTEL_TRACES_SAMPLER_ARG=0.1      # 10% of requests and jobs
 ```
 
@@ -231,9 +232,10 @@ process_job
     └── send KafkaDestination      (one per destination, with a fan-out or a per-record destination)
 ```
 
-A step's retries are events on its span, and so are the records an `on_error="skip"` step
-dropped (20 at most per span). Spans carry counts, names and error types, never record values,
-error messages or credentials.
+A step's retries are events on its span, and so are the records whose call raised (20 at most
+per span; `SkipRecord`s are only counted). Spans carry counts, names and error types, never
+record values, error messages, a `SkipJob`'s reason or credentials. A job stopped by a cancel is
+not marked failed.
 
 The run's planning is a `plan` span on the manager, in a trace of its own. Every job's
 `process_job` **links** to it (the `traceparent` travels in the job's message), and the plan of
@@ -248,11 +250,12 @@ there. Set these where jobs run (the workers; the manager in local mode):
 | `REFLOWFY_TRACE_SAMPLE_RATIO` | what `OTEL_TRACES_SAMPLER` / `_ARG` say | The share of ordinary jobs whose trace is kept (`0` to `1`). |
 | `REFLOWFY_TRACE_KEEP_ERRORS` | `true` | Keep every failed job's trace. |
 | `REFLOWFY_TRACE_SLOW_JOB_SECONDS` | _(blank: off)_ | Also keep a job that ran at least this long. |
-| `REFLOWFY_TRACE_STEPS` | `true` | A span per step; `false`: one span per job. |
-| `REFLOWFY_TRACE_MAX_BUFFERED_SPANS` | `500` | Spans held per job; the rest are dropped and counted on the job's span (`reflowfy.spans_dropped`). |
+| `REFLOWFY_TRACE_STEPS` | `true` | A span per step; `false`: one span per job, without the steps' events. |
+| `REFLOWFY_TRACE_MAX_BUFFERED_SPANS` | `500` | Spans held per job besides its steps (and as many failed ones again); the rest are dropped and counted on the job's span (`reflowfy.spans_dropped`). |
 
 The job's row says which trace is its own and whether it was kept: `trace_id` and `trace_kept`
-in its `stats` (`GET /executions/{id}/jobs`). A process sends the spans it still holds when it
+in its `stats` (`GET /executions/{id}/jobs`); with `job_retry`, each `error_history` entry has the
+`trace_id` of the run that failed. A process sends the spans it still holds when it
 stops.
 
 Every log line written inside a span carries its ECS `trace.id` and `span.id`, so in Kibana a line links to its trace and a trace to its lines. Nothing extra to install.
