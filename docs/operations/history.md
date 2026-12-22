@@ -11,6 +11,11 @@ ClickHouse. Reflowfy never deploys, backs up or upgrades ClickHouse: you point i
 Postgres stays the source of truth. Nothing in a run waits on ClickHouse: if ClickHouse is
 down, runs go on and the copy catches up when it is back.
 
+With history on, the [web console](./observability.md) reads it too: the Overview's totals over 7
+or 30 days, each pipeline's success rate and p95 job time in the Pipelines list, a pipeline's
+trends, slowest steps and errors, and runs Postgres no longer holds, down to each job's attempts,
+errors, steps and [trace](./observability.md#traces). Such a run cannot be retried: its jobs are gone from Postgres.
+
 ## What is copied
 
 | Table | One row per | Holds |
