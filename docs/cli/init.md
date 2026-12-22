@@ -78,13 +78,41 @@ for what each part is for.
   prints them with `console_destination`. It declares its parameters as a `RuntimeParams`
   TypedDict, so it is the pattern to copy.
 - **Starter tests** run the sample pipeline with `reflowfy.testing` and show how to mock HTTP
-  calls and record fixtures. Install the test tools with `uv add --dev "reflowfy[test]"`, then
-  `uv run pytest`.
+  calls and record fixtures. Run them with `uv run pytest`.
 - **`pyproject.toml`** lists `reflowfy>=<installed version>` and sets `package = false` (your
-  code under `src/` is loaded from `PYTHONPATH`, not installed).
+  code under `src/` is loaded from `PYTHONPATH`, not installed). Its `dev` group brings the test
+  tools (`reflowfy[test]`); the images leave that group out. It also turns on
+  [type checking](#type-checking).
 - **The Dockerfiles** are uv-only: they build `FROM` the Reflowfy base image, run
   `uv sync --locked` against your `pyproject.toml` / `uv.lock`, copy `src/`, and run as user
   `10001` (group `0`). See [Docker Compose](../deployment/docker-compose.md).
+
+## Type checking
+
+`pyproject.toml` has a `[tool.pyright]` section, so mistakes in a pipeline show up as you type.
+VS Code reads it with its Python extension. In a terminal, run `uv sync` once and then:
+
+```bash
+uvx pyright
+```
+
+It reports a hook with no `return`, a plain function listed as a step, and a setting of the wrong
+type (`rate_limit = "5"`). The generated hooks have `@override` (from `typing_extensions`), so a
+misspelled hook is reported too. Keep `@override` on the hooks you add.
+
+A type checker cannot see that `ratelimit = 5` was meant to be `rate_limit`, because Python accepts
+any name on a class. [`reflowfy validate`](./validate.md) and `reflowfy test` stop on that one.
+
+A project made before this section existed can copy it:
+
+```toml
+[tool.pyright]
+include = ["src", "tests"]
+extraPaths = ["src"]
+venvPath = "."
+venv = ".venv"
+typeCheckingMode = "standard"
+```
 
 ## Running it again
 
@@ -98,7 +126,7 @@ for what each part is for.
 ```bash
 cd my_project
 reflowfy test my_pipeline --dry-run   # no Docker, fastest loop
-uv add --dev "reflowfy[test]" && uv run pytest
+uv run pytest
 reflowfy run --build                  # the full local stack
 ```
 

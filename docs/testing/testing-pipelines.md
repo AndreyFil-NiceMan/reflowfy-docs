@@ -14,9 +14,12 @@ sidebar_position: 1
 ## Setup
 
 ```bash
-uv add --dev "reflowfy[test]"     # pytest + pytest-asyncio
 uv run pytest
 ```
+
+A project made by `reflowfy init` has the test tools (`reflowfy[test]`: pytest and
+pytest-asyncio) in its `dev` group. In an older project, add them once with
+`uv add --dev "reflowfy[test]"`.
 
 The pytest plugin ships with `reflowfy` and loads by itself once pytest is installed. `reflowfy init` creates `tests/` with a `conftest.py` (which makes `src/` importable) and a working test for the sample pipeline, and `reflowfy new pipeline <name>` writes `tests/test_<name>.py` beside the new pipeline.
 

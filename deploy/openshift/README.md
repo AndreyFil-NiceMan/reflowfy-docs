@@ -34,21 +34,22 @@ args in `buildconfig.yaml` point it at yours.
 
 ## Deploy a prebuilt image (air-gapped, or your own registry)
 
-Build on a machine with internet access. `SITE_URL` is baked into the pages, so use the real
-Route host; a new host needs a new build.
+Each [release](https://github.com/AndreyFil-NiceMan/reflowfy-docs/releases) of this repository
+has the image attached as `reflowfy-docs-<version>.tar.gz`. Load it and push it to your
+registry:
 
 ```bash
-docker build --platform linux/amd64 \
-  --build-arg SITE_URL=https://<host> --build-arg DOCS_VERSION=1.1.16 \
-  -t <registry>/reflowfy-docs:1.1.16 .
-docker push <registry>/reflowfy-docs:1.1.16
+docker load -i reflowfy-docs-1.1.18.tar.gz
+docker tag reflowfy-docs:1.1.18 <registry>/reflowfy-docs:1.1.18
+docker push <registry>/reflowfy-docs:1.1.18
 ```
 
-If that machine cannot reach the registry, carry the image over with
-`docker save <image> | gzip > reflowfy-docs.tar.gz` and `docker load -i reflowfy-docs.tar.gz`.
+The image fits any host: the server writes `SITE_URL` into the pages when it starts (a changed
+host needs a restart, not a new build). To try it locally:
+`docker run -p 8080:8080 reflowfy-docs:1.1.18`.
 
-Set the three values marked `CHANGE` in `../openshift-prebuilt/kustomization.yaml` (image, tag,
-host), then:
+Set the four values marked `CHANGE` in `../openshift-prebuilt/kustomization.yaml` (image, tag,
+`SITE_URL`, host), then:
 
 ```bash
 oc new-project reflowfy-docs
@@ -63,6 +64,13 @@ oc create secret docker-registry registry-pull --docker-server=<registry> \
   --docker-username=<user> --docker-password=<token>
 oc secrets link default registry-pull --for=pull
 ```
+
+## Release an image
+
+Actions → Release → Run workflow, with the Reflowfy release the docs describe (`1.1.18`). It
+builds the image from the chosen branch, checks that it runs, creates the tag and the GitHub
+Release, and attaches the image. For docs changed again for the same Reflowfy release, add a
+number: `1.1.18-1`. Running it for an existing tag rebuilds that tag's commit.
 
 ## Versions
 
@@ -111,6 +119,7 @@ with `NODE_EXTRA_CA_CERTS=<ca.pem>`.
 | Variable | Default | |
 |---|---|---|
 | `PORT` | `8080` | |
+| `SITE_URL` | the build's | the address users open, `https://<host>`; needs a writable `/tmp` |
 | `MCP_ALLOWED_HOSTS` | unset | the Route host(s), comma-separated, to make `/mcp` refuse other `Host` headers |
 | `LOG_LEVEL` | `INFO` | |
 | `ACCESS_LOG` | `false` | `true` logs every request |

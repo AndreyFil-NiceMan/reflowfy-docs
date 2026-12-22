@@ -32,7 +32,7 @@ Inside a project made by `reflowfy init`, `reflowfy` is already a dependency in
 
 | Need | Install |
 |---|---|
-| Test your pipelines with pytest (`reflowfy.testing`, the `mock_http` fixture) | `uv add --dev "reflowfy[test]"` |
+| Test your pipelines with pytest (`reflowfy.testing`, the `mock_http` fixture) | `uv add --dev "reflowfy[test]"` (already there in a project made by `reflowfy init`) |
 | The S3 source (`s3_source`) | `uv add boto3` |
 
 ## Verify

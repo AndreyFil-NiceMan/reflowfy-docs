@@ -1,11 +1,13 @@
 # The Reflowfy docs in one image: the site, the agent bundle (pages as Markdown, search
 # index, llms.txt) and the MCP server, served by one process on port 8080.
 #
-#   docker build --build-arg SITE_URL=https://reflowfy-docs.apps.example.com -t reflowfy-docs .
-#   docker run -p 8080:8080 reflowfy-docs      # site at /, MCP at /mcp, health at /healthz
+#   docker build -t reflowfy-docs .
+#   docker run -p 8080:8080 -e SITE_URL=https://docs.example.com reflowfy-docs
+#                                              # site at /, MCP at /mcp, health at /healthz
 #
 # SITE_URL is the address users reach it at (the OpenShift Route): it goes into the pages'
-# links, the sitemap and llms.txt. Runs as any UID with GID 0 (OpenShift restricted SCC).
+# links, the sitemap and llms.txt. Set it when running the image (needs a writable /tmp), or
+# as a build arg to fix it in the image. Runs as any UID with GID 0 (OpenShift restricted SCC).
 #
 # Behind a proxy or without Docker Hub: override NODE_IMAGE / PYTHON_IMAGE / UV_IMAGE, and
 # NPM_CONFIG_REGISTRY / UV_DEFAULT_INDEX for a package mirror.
@@ -13,6 +15,8 @@
 ARG NODE_IMAGE=docker.io/library/node:20-bookworm-slim
 ARG PYTHON_IMAGE=docker.io/library/python:3.12-slim
 ARG UV_IMAGE=ghcr.io/astral-sh/uv:0.8
+# Keep the default equal to PLACEHOLDER in agent/reflowfy_docs/address.py.
+ARG SITE_URL=https://reflowfy-docs.invalid
 
 FROM ${UV_IMAGE} AS uv
 
@@ -20,7 +24,6 @@ FROM ${UV_IMAGE} AS uv
 FROM ${NODE_IMAGE} AS site
 ARG SITE_URL
 ARG NPM_CONFIG_REGISTRY
-RUN test -n "$SITE_URL" || { echo "--build-arg SITE_URL=https://<route host> is required" >&2; exit 1; }
 WORKDIR /src
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
