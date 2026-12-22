@@ -140,6 +140,33 @@ The API service publishes the same declarations for the manager routes it forwar
 
 Finished executions and their jobs are deleted after `EXECUTION_RETENTION_HOURS` (default `24`; `0` keeps them forever). A run with a failed job is kept longer, `FAILED_EXECUTION_RETENTION_HOURS` (default `168`, never less than `EXECUTION_RETENTION_HOURS`; `0` keeps them forever), so `POST /executions/{id}/retry-failed` still finds its jobs. The child-run requests a purged run made go with it. With [run history](./history.md) on, a run is purged only once it is copied to ClickHouse (or `ANALYTICS_MAX_HOLD_HOURS` later).
 
+## Live updates
+
+`GET /events` on the API is a stream of [server-sent events](https://developer.mozilla.org/docs/Web/API/Server-sent_events)
+with the executions as they change. The web console follows it instead of polling.
+
+```bash
+curl -N -H "Authorization: Bearer $REFLOWFY_API_TOKEN" \
+  "http://localhost:8000/events?execution=<execution_id>"
+```
+
+| Event | Data |
+|-------|------|
+| `executions` | The rows of `GET /executions` that changed. The first one holds every execution followed: the newest 200 and the open ones. |
+| `execution` | With `?execution=`: that run's `GET /executions/{id}/stats`, each time it changes. |
+
+- The end of a run is always sent on a stream that has named the run. A run that ended while you had
+  no stream open is not: when you open one again, an open run its first event does not name has ended.
+- The manager reads the executions about once a second, once for all open streams, and only while
+  there is one. It reads less often when a read takes long.
+- A comment (`: keep-alive`) is sent every 10 seconds, so a proxy that closes quiet connections
+  after 30 seconds (OpenShift's router by default) keeps the stream open.
+- The stream ends when the manager stops or cannot read its database. Read `GET /executions` and
+  open the stream again after a wait; the console does so by itself, and polls every 2–3 seconds
+  meanwhile. It does the same behind a proxy that does not pass streams on.
+- A proxy must not collect the answer before passing it on. nginx is told so by a header
+  (`X-Accel-Buffering: no`).
+
 ## Controlling a run
 
 | Action | Route (manager) | Effect |

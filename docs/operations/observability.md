@@ -124,6 +124,9 @@ space in the address if you use one: `https://kibana.internal/s/ops`.
 | `worker_registered`, `worker_stopped` | worker | A worker wrote its [presence row](#platform-health) when it connected; marked it stopped after draining. |
 | `worker_heartbeat_failed`, `worker_heartbeat_restored`, `worker_stop_not_recorded` | worker | The presence row could not be written (logged once per outage; jobs go on), was written again, or could not be marked stopped. |
 | `system_health_probe_failed` | manager | A part of `GET /system/health` (Postgres, Kafka, the worker rows) could not be checked; that part reads `down`. |
+| `live_feed_started`, `live_feed_stopped` | manager | The first console opened the [live updates](./executions.md#live-updates); the last one left. |
+| `live_feed_failed` | manager | The executions could not be read, so every open stream was ended; consoles poll until they can open one again. |
+| `live_stream_unavailable`, `live_stream_lost` | API | The manager gave no stream (a 502 to the caller); an open one broke off. |
 
 ## Metrics
 
@@ -144,6 +147,8 @@ space in the address if you use one: `https://kibana.internal/s/ops`.
 | `reflowfy_executions_no_data_total` | counter | `pipeline`, `reason` | Executions that completed with no data from their source: `no_jobs` or `no_records`. |
 | `reflowfy_active_workers` | gauge | | Worker running (1) or stopped (0). |
 | `reflowfy_dlq_depth` | gauge | | Pending entries in the DLQ queue. |
+| `reflowfy_live_streams` | gauge | | Open [live update](./executions.md#live-updates) streams on this manager. |
+| `reflowfy_live_feed_read_seconds` | histogram | | Time of the one read a round that all of them share. |
 | `reflowfy_logs_dropped_total` | counter | | Log lines the Elasticsearch shipper dropped. |
 
 `status` values of `reflowfy_jobs_processed_total`:
