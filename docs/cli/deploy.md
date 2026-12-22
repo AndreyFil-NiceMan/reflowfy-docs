@@ -104,7 +104,7 @@ No flags: set these in the environment or `.env`. They are the variables
 | Env var | Default | Description |
 |---|---|---|
 | `ANALYTICS_ENABLED` | `false` | Copy finished runs to your ClickHouse. |
-| `CLICKHOUSE_URL` | _(required when on)_ | Its HTTP interface, e.g. `https://ch.internal:8443`, as the cluster reaches it. |
+| `CLICKHOUSE_URL` | _(required when on)_ | Its HTTP interface, e.g. `https://ch.internal:8443`, as the cluster reaches it, without a user or password in it. |
 | `CLICKHOUSE_USER` / `CLICKHOUSE_PASSWORD` | `default` / | The manager's user: `INSERT` and `SELECT`. |
 | `CLICKHOUSE_QUERY_USER` / `CLICKHOUSE_QUERY_PASSWORD` | | A `SELECT`-only user for `/analytics/*`. |
 | `CLICKHOUSE_EXISTING_SECRET` | | A secret with the key `writer-password` (and `reader-password`, `collector-password`), used instead of the passwords. |
