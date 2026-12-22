@@ -60,7 +60,11 @@ the pods, even with an unchanged tag. See [`reflowfy deploy`](../cli/deploy.md) 
 ### Rancher and other Kubernetes clusters
 
 `reflowfy deploy` targets OpenShift unless told otherwise. For Rancher (RKE2, K3s) or any other
-cluster, set the platform and the DNS names to serve. `oc` is not needed:
+cluster, set the platform and the DNS names to serve. `oc` is not needed.
+
+A Service is reachable only inside the cluster. OpenShift has a router and makes a DNS name for each
+Route, so nothing else is needed there. Other clusters have no Routes: they need an Ingress, served
+by the cluster's ingress controller, and DNS names you choose.
 
 ```bash
 # .env
