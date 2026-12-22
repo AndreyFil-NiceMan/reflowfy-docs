@@ -15,7 +15,7 @@ Show the health of a **deployed** stack: the pods of the `reflowfy` Helm release
 ## Usage
 
 ```bash
-reflowfy check
+reflowfy check [--namespace <ns>]
 ```
 
 It runs:
@@ -24,8 +24,8 @@ It runs:
 kubectl get pods -l app.kubernetes.io/instance=reflowfy
 ```
 
-in the namespace of your current `kubectl` context (switch with
-`kubectl config set-context --current --namespace <ns>`, or `oc project <ns>`). It needs
+in the namespace given with `--namespace` or `NAMESPACE` (in `.env`, the one `reflowfy deploy`
+uses), else the namespace of your current `kubectl` context. It needs
 `kubectl` on `PATH`; without it the command stops with a one-line error, and a failing
 `kubectl` exits with its exit code.
 

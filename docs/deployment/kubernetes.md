@@ -4,7 +4,7 @@ sidebar_position: 2
 
 # Kubernetes / KEDA
 
-Reflowfy deploys to Kubernetes or OpenShift with a Helm chart that ships inside the package. In
+Reflowfy deploys to OpenShift, Rancher or any other Kubernetes cluster with a Helm chart that ships inside the package. In
 the cluster the manager runs in `distributed` mode: jobs go to Kafka and a pool of workers,
 optionally autoscaled by KEDA on consumer lag.
 
@@ -21,7 +21,8 @@ flowchart LR
 
 ## Prerequisites
 
-- A Kubernetes or OpenShift cluster, `kubectl` or `oc` logged in, and Helm 3.
+- A Kubernetes or OpenShift cluster, `kubectl` or `oc` logged in, and Helm 3. The namespace must
+  exist.
 - A container registry the cluster can pull from.
 - A Kafka cluster, with the job topic created (default `reflow.jobs`). Its partition count is the
   most workers that can run jobs at once.
@@ -52,9 +53,42 @@ reflowfy check     # kubectl get pods for the release
 
 `reflowfy deploy` installs the release `reflowfy` in `NAMESPACE`, sets the images to
 `<registry>/<project>/reflowfy-<service>:<tag>` (tag: the installed Reflowfy version unless
-`--tag`) with `pullPolicy: Always`, makes the API and manager Services `ClusterIP`, and on
-OpenShift exposes them as the Routes `reflowfy-api` and `reflowfy-manager`. Every deploy rolls
+`--tag`) with `pullPolicy: Always`, makes the API and manager Services `ClusterIP`, and
+exposes them as the OpenShift Routes `reflowfy-api` and `reflowfy-manager`, or as an Ingress (below). Every deploy rolls
 the pods, even with an unchanged tag. See [`reflowfy deploy`](../cli/deploy.md) for every flag.
+
+### Rancher and other Kubernetes clusters
+
+`reflowfy deploy` targets OpenShift unless told otherwise. For Rancher (RKE2, K3s) or any other
+cluster, set the platform and the DNS names to serve. `oc` is not needed:
+
+```bash
+# .env
+DEPLOY_PLATFORM=kubernetes
+INGRESS_API_HOST=reflowfy.apps.example.com
+INGRESS_MANAGER_HOST=reflowfy-manager.apps.example.com
+INGRESS_CLASS=nginx             # optional: the cluster's default class when blank
+INGRESS_TLS_SECRET=apps-tls     # optional: an existing TLS secret, for https
+```
+
+```bash
+kubectl config use-context my-rancher   # the kubeconfig Rancher gives you for the cluster
+kubectl create namespace data-team      # once
+reflowfy deploy
+reflowfy check
+```
+
+Point both names at the cluster's ingress controller. What differs from an OpenShift deploy:
+
+- One Ingress, `reflowfy`, serves the hosts you gave. A service without a host is reached with
+  `kubectl port-forward`; the command prints the line.
+- The chart's PostgreSQL pod gets an `fsGroup`, so it can write to its volume. OpenShift assigns
+  one by itself.
+- `--pg-route` is refused, because it creates an OpenShift Route. Use
+  `kubectl port-forward svc/reflowfy-postgresql 5432:5432`.
+
+The Ingress turns off ingress-nginx's 1 MB request limit, because the body of a `PushPipeline` run
+holds every pushed record.
 
 ## What the chart deploys
 
@@ -63,6 +97,7 @@ the pods, even with an unchanged tag. See [`reflowfy deploy`](../cli/deploy.md) 
 | `reflowfy-api` Deployment + Service (8000) | Typed run routes, Swagger UI, `/health`, `/metrics`. |
 | `reflowfy-reflow-manager` Deployment + Service (8001) | Planning, dispatch loop, schedules, recovery. `EXECUTION_MODE` is not set, so it runs `distributed`. |
 | `reflowfy-worker` Deployment | Kafka consumers. `terminationGracePeriodSeconds: 120`. |
+| `reflowfy` Ingress | With `ingress.apiHost` and/or `ingress.managerHost` set. |
 | `ScaledObject` + `TriggerAuthentication` | With KEDA enabled (SASL credentials passed to KEDA's Kafka scaler). |
 | PostgreSQL (Bitnami subchart) | When `postgresql.enabled` (`--deploy-postgres`, the default). |
 | Secrets | Kafka SASL, API token, Elasticsearch log password, when given as values. |
@@ -98,6 +133,8 @@ The values `reflowfy deploy` sets come from its flags. Anything else can be set 
 | `observability.logDestination` | `both` | `stdout`, `elastic` or `both`. |
 | `observability.elasticLog.*` | | `url`, `index`, `username`, `password` or `existingSecret`, `verifyCerts`, `caCerts`. |
 | `observability.otel.endpoint` | _(empty)_ | OTLP endpoint for traces; empty disables. |
+| `ingress.apiHost` / `ingress.managerHost` | _(empty)_ | Hosts the Ingress serves (`--api-host`, `--manager-host`). |
+| `ingress.className` / `ingress.tlsSecret` / `ingress.annotations` | / / ingress-nginx body limit off | Ingress class, TLS secret and annotations. |
 | `auth.apiToken` / `auth.existingSecret` / `auth.existingSecretKey` | / / `token` | API authentication, below. |
 | `global.imagePullSecrets` | `[]` | Pull secrets (`--image-pull-secret`). |
 | `podSecurityContext` / `securityContext` | `{}` | Pod and container security contexts. The images run as UID `10001`, GID `0`, so `runAsNonRoot: true` works. |
@@ -110,15 +147,15 @@ route except `/health` and `/metrics` (so probes and Prometheus keep working). T
 the token to the manager.
 
 ```bash
-# The chart stores it in a secret named <release>-api-token
-helm upgrade reflowfy <chart> --reuse-values --set auth.apiToken="$(openssl rand -hex 32)"
+# In .env: the chart stores it in a secret named reflowfy-api-token
+REFLOWFY_API_TOKEN=...
 
-# Or reference a secret you manage
-kubectl create secret generic reflowfy-api-token --from-literal=token=...
-helm upgrade reflowfy <chart> --reuse-values --set auth.existingSecret=reflowfy-api-token
+# Or reference a secret you manage, holding the token under the key "token"
+REFLOWFY_API_TOKEN_SECRET=my-reflowfy-token
 ```
 
-`reflowfy deploy` has no flag for it: run the `helm` command it prints with the extra `--set`.
+Keep it in `.env` (or pass `--api-token` / `--api-token-secret`) on every deploy: a token set on the
+release by hand is reset by the next `reflowfy deploy`.
 See [Secrets and auth](../core-concepts/secrets-and-auth.md).
 
 ## Your pipelines' environment variables
@@ -182,7 +219,7 @@ default; set it to `0` on the manager to keep them.
 # Pods of the release
 reflowfy check
 
-# Executions (manager, through its Route or a port-forward)
+# Executions (manager, through its Route, its Ingress host or a port-forward)
 kubectl port-forward svc/reflowfy-reflow-manager 8001:8001
 curl localhost:8001/executions/<execution_id>/stats
 curl localhost:8001/stats/overview

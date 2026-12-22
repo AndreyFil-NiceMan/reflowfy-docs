@@ -37,6 +37,9 @@ credentials, so keep it out of git (the scaffold has no `.gitignore`: add one).
 
 | Variable | Default | Description |
 |---|---|---|
+| `DEPLOY_PLATFORM` | `openshift` | `openshift` (Routes) or `kubernetes` (Rancher or any other cluster, an Ingress). |
+| `INGRESS_API_HOST` / `INGRESS_MANAGER_HOST` | _(blank)_ | With `kubernetes`: DNS names the Ingress serves the API and the manager on. Blank: not exposed. |
+| `INGRESS_CLASS` / `INGRESS_TLS_SECRET` | _(blank)_ | With `kubernetes`: ingress class (blank: the cluster's default) and an existing TLS secret. |
 | `NAMESPACE` | `reflowfy` | Namespace to deploy into. |
 | `IMAGE_PULL_SECRET` | _(blank)_ | Name of an `imagePullSecret` for a private registry. |
 
@@ -143,7 +146,7 @@ deployments in Kubernetes). Defaults are what the code uses when a variable is u
 | `HOST` / `PORT` | `0.0.0.0` / `8001` | Bind address and port. |
 | `EXECUTION_MODE` | `distributed` | `local` runs jobs in the manager process; `distributed` sends them to Kafka. A run's `mode` overrides it. The scaffolded Compose file sets `local`. |
 | `MAX_IN_FLIGHT_JOBS` | `1000` | Jobs per execution kept `dispatched`/`running` at once; the window is topped up as jobs finish. |
-| `CHECKPOINT_BATCH_SIZE` | `1000` | Jobs saved per planning batch (reported as "checkpoints" in stats). |
+| `CHECKPOINT_BATCH_SIZE` | `1000` | Jobs saved per planning batch (reported as "checkpoints" in stats). Written in inserts of about 4 MiB when the jobs carry many records. |
 | `DRIVER_LEASE_SECONDS` | `60` | How long another manager waits before taking over an execution whose dispatch loop stopped heartbeating. |
 | `JOB_LEASE_SWEEP_SECONDS` | `60` | How often expired job leases are checked. |
 | `JOB_RUNNING_LEASE_SECONDS` | `300` | A `running` job with no worker heartbeat for this long goes back to `pending`. |

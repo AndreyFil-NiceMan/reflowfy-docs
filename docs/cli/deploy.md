@@ -4,9 +4,10 @@ sidebar_position: 5
 
 # reflowfy deploy
 
-Deploy the API, ReflowManager and workers to Kubernetes or OpenShift with the Helm chart that
-ships inside the package. It runs `helm upgrade --install reflowfy <chart>` in your namespace,
-then (on OpenShift) creates Routes for the API and the manager.
+Deploy the API, ReflowManager and workers to OpenShift, Rancher or any other Kubernetes cluster
+with the Helm chart that ships inside the package. It runs `helm upgrade --install reflowfy <chart>`
+in your namespace, then exposes the API and the manager the way the cluster does it: Routes on
+OpenShift, an Ingress elsewhere.
 
 :::warning Build first
 `reflowfy deploy` does **not** build images. Run [`reflowfy build`](./build.md) first; deploy
@@ -23,14 +24,31 @@ Options are read from flags, then the environment, then `.env` in the current di
 
 ## Prerequisites
 
-1. `helm` (Helm 3) on `PATH` and `kubectl`/`oc` logged in to the cluster. A missing `helm`
-   gives a one-line error.
+1. `helm` (Helm 3) on `PATH` and `kubectl` or `oc` logged in to the cluster: Helm deploys to the
+   cluster your current context points at. A missing `helm` gives a one-line error.
 2. The images built and pushed (`reflowfy build`), and the cluster able to pull them
    (`--image-pull-secret` for a private registry).
 3. An existing Kafka cluster, with the job topic created (default `reflow.jobs`).
 4. KEDA installed in the cluster, if you use `--keda`.
+5. The namespace. The command does not create it: `kubectl create namespace <ns>` (or
+   `oc new-project <ns>`).
 
 ## Options
+
+### Platform
+
+| Option | Env var | Default | Description |
+|---|---|---|---|
+| `--platform` | `DEPLOY_PLATFORM` | `openshift` | `openshift`: creates the Routes `reflowfy-api` and `reflowfy-manager` with `oc`. `kubernetes`: Rancher (RKE2, K3s) or any other cluster; needs no `oc`. |
+| `--api-host` | `INGRESS_API_HOST` | | `kubernetes` only. DNS name the Ingress serves the API on. |
+| `--manager-host` | `INGRESS_MANAGER_HOST` | | `kubernetes` only. DNS name the Ingress serves the manager on. |
+| `--ingress-class` | `INGRESS_CLASS` | the cluster's default | `kubernetes` only. For example `nginx` or `traefik`. |
+| `--ingress-tls-secret` | `INGRESS_TLS_SECRET` | | `kubernetes` only. An existing TLS secret in the namespace that covers the hosts. |
+
+A service without a host is not exposed. With neither host there is no Ingress, and the command
+prints the `kubectl port-forward` lines that reach the services. The Ingress options are refused
+on OpenShift. See
+[Rancher and other Kubernetes clusters](../deployment/kubernetes.md#rancher-and-other-kubernetes-clusters).
 
 ### Images
 
@@ -65,7 +83,7 @@ even when the tag did not change.
 | `--deploy-postgres` / `--no-deploy-postgres` | `DEPLOY_POSTGRES` | `--deploy-postgres` | Deploy PostgreSQL (Bitnami subchart). `--no-deploy-postgres` uses `DATABASE_URL` from the environment / `.env` (required then). |
 | `--postgres-image` | `POSTGRES_IMAGE` | chart default | Custom PostgreSQL image (e.g. from an internal mirror). |
 | `--postgres-password` | `POSTGRES_PASSWORD` | | Password for the `reflowfy` user and the superuser. Applied when the database is first created. |
-| `--pg-route` / `--no-pg-route` | `POSTGRES_ROUTE_ENABLED` | `--no-pg-route` | OpenShift passthrough Route (TLS) so desktop pgAdmin/psql can connect. Requires `--postgres-password`. Publishes the database on the apps domain: turn it off afterwards. |
+| `--pg-route` / `--no-pg-route` | `POSTGRES_ROUTE_ENABLED` | `--no-pg-route` | `openshift` only. Passthrough Route (TLS) so desktop pgAdmin/psql can connect. Requires `--postgres-password`. Publishes the database on the apps domain: turn it off afterwards. |
 
 ### Workers and KEDA
 
@@ -85,13 +103,21 @@ even when the tag did not change.
 | `--elastic-log-url` | `ELASTIC_LOG_URL` | Elasticsearch for shipped logs. |
 | `--elastic-log-username` / `--elastic-log-password` | `ELASTIC_LOG_USERNAME` / `ELASTIC_LOG_PASSWORD` | Its credentials (the password goes into a chart-managed secret). |
 
+### API token
+
+| Option | Env var | Description |
+|---|---|---|
+| `--api-token` | `REFLOWFY_API_TOKEN` | Bearer token the API and the manager require, stored in a chart-managed secret. Sent on every deploy: one set on the release by hand is reset by the next deploy. |
+| `--api-token-secret` | `REFLOWFY_API_TOKEN_SECRET` | An existing secret holding the token under the key `token`, used instead. |
+
+With neither, the command warns that both services accept every request.
+
 ## What it does not set
 
-There is no flag for the API token (`REFLOWFY_API_TOKEN`) or for the environment variables your
-pipelines read (`secret("ENV")`). The token is a chart value (`auth.apiToken` or
-`auth.existingSecret`); see [Kubernetes](../deployment/kubernetes.md#api-authentication). The
-command prints the full `helm` command (secret values masked) before it runs, which you can
-reuse with extra `--set` values.
+There is no flag for the environment variables your pipelines read (`secret("ENV")`); see
+[Kubernetes](../deployment/kubernetes.md#your-pipelines-environment-variables). The command
+prints the full `helm` command (secret values masked) before it runs, which you can reuse with
+extra `--set` values.
 
 ## Example
 
@@ -112,8 +138,16 @@ reflowfy deploy
 reflowfy check
 ```
 
-After the deploy, the command prints how to check the pods, routes and (with KEDA) the
-`ScaledObject`:
+On a Rancher cluster, add to `.env`:
+
+```bash
+DEPLOY_PLATFORM=kubernetes
+INGRESS_API_HOST=reflowfy.apps.example.com
+INGRESS_MANAGER_HOST=reflowfy-manager.apps.example.com
+```
+
+After the deploy, the command prints how to check the pods, the Routes or Ingress and (with KEDA)
+the `ScaledObject`. On OpenShift:
 
 ```bash
 oc get pods -n data-team
