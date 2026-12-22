@@ -1,0 +1,40 @@
+# The Reflowfy docs from an image you built and pushed to your own registry (an air-gapped
+# cluster, Artifactory): the same Deployment, Service and Route as ../openshift, without the
+# in-cluster build. Set the three values marked CHANGE. See ../openshift/README.md.
+#
+#   oc apply -k deploy/openshift-prebuilt
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../openshift
+images:
+  - name: reflowfy-docs
+    newName: registry.example.com/reflowfy-docs   # CHANGE: your registry's image
+    newTag: "1.1.16"                              # CHANGE: the tag you pushed
+patches:
+  - patch: |-
+      $patch: delete
+      apiVersion: build.openshift.io/v1
+      kind: BuildConfig
+      metadata:
+        name: reflowfy-docs
+  - patch: |-
+      $patch: delete
+      apiVersion: image.openshift.io/v1
+      kind: ImageStream
+      metadata:
+        name: reflowfy-docs
+  # Without this annotation OpenShift leaves the image above alone.
+  - target:
+      kind: Deployment
+      name: reflowfy-docs
+    patch: |-
+      - op: remove
+        path: /metadata/annotations/image.openshift.io~1triggers
+  - target:
+      kind: Route
+      name: reflowfy-docs
+    patch: |-
+      - op: replace
+        path: /spec/host
+        value: reflowfy-docs.apps.example.com   # CHANGE: the host in the image's SITE_URL
