@@ -36,7 +36,7 @@ it is a name of your own, start it with _)
 | A misspelled setting or hook, such as `ratelimit` | Use the name it suggests. Python accepts any name on a class, so the setting would have no effect. |
 | A parameter or schedule no run can satisfy | Fix the declaration it names. |
 
-A name of your own that your code reads, such as `self.rate_limits` in `define_rate_limit`, is not
+A name of your own that your code reads, such as `self.rate_limits["eu"]`, is not
 reported. If another one is, start it with `_`.
 
 The API returns the same list as `problems` in `GET /pipelines`, and the services log a
