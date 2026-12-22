@@ -96,6 +96,7 @@ The shipper batches on a background thread and never blocks job processing. If E
 | `job_dropped` | worker | Dropped by `SkipJob` (with `skip_reason`). |
 | `records_skipped`, `record_skipped` | worker | Records dropped by `SkipRecord` (the second, per record, only when `extra=` was given). |
 | `records_deduplicated`, `job_deduplicated` | worker | Content deduplication dropped records. |
+| `dedup_waiting` | worker | A job waits for a running job that holds some of its records ([overlapping runs](./deduplication.md#overlapping-runs)). |
 | `job_redelivered`, `job_cancelled` | worker | A delivery skipped because the job was already claimed or cancelled. |
 | `step_retry`, `job_retry_scheduled`, `job_retry_exhausted` | worker | [Retries](./retries.md). |
 | `transform_declined` | worker | `should_apply_transformation` said no. |
@@ -143,6 +144,7 @@ The shipper batches on a background thread and never blocks job processing. If E
 | `failed` | Failed for good. |
 | `skipped` | Dropped with `SkipJob` (stored as `completed` with 0 records). |
 | `deduplicated` | Every record had already been sent. |
+| `dedup_waiting` | Sent nothing and went back to the queue: a running job holds some of its records ([overlapping runs](./deduplication.md#overlapping-runs)). |
 | `retry_scheduled` | Failed and will run again (`job_retry`). |
 | `parked` | Sent a slice under its record rate limit and went back to the queue for the rest ([parking](./executions.md#long-jobs-park-between-slices)). |
 | `redelivered` | A second delivery of a job already claimed; skipped. |
@@ -170,6 +172,7 @@ Each job row has a `stats` JSON, returned by `GET /executions/{id}/jobs`:
 | `records_skipped`, `record_skip_reasons` | Records dropped and why (`{"reason": count}`). |
 | `skip_reason` | Why the job was dropped with `SkipJob`. |
 | `records_deduplicated` | Records dropped by content deduplication. |
+| `dedup_waits` | Times the job waited for another job's records, only when it did. |
 | `error`, `error_type` | For a failed job: the message and the exception class. |
 | `step_retries` | `{step: retries}`, only when a step retried. |
 | `retry_count`, `error_history`, `retry_scheduled`, `retry_in_seconds` | Only for a pipeline with `job_retry`. |
