@@ -7,8 +7,8 @@ sidebar_position: 6
 Show the health of a **deployed** stack: the pods of the `reflowfy` Helm release.
 
 :::note Not a pipeline check
-`reflowfy check` does not validate your pipelines or your local stack. To check a pipeline, run
-[`reflowfy test`](./test.md); for the local Compose stack, use `docker compose ps` or the
+`reflowfy check` does not validate your pipelines or your local stack. To check that the project
+loads, run [`reflowfy validate`](./validate.md); to run a pipeline, [`reflowfy test`](./test.md); for the local Compose stack, use `docker compose ps` or the
 `/health` routes.
 :::
 

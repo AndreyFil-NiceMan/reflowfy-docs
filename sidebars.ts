@@ -95,6 +95,7 @@ const mainSidebar: SidebarsConfig[string] = [
       'cli/deploy',
       'cli/check',
       'cli/test',
+      'cli/validate',
       'cli/skill',
       'cli/version',
     ],
