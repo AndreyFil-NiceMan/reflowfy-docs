@@ -304,6 +304,11 @@ What it guarantees:
   dropped, and the job parks on.
 - **The run's end clears it.** A failed slice keeps the saved records, so `job_retry` or
   `/retry-failed` sends on from the position. A cancel drops them.
+- **PostgreSQL holds the saved records.** By default each resume reads all of the job's saved
+  records and sends one slice of them. For jobs of several MB, set `worker.parkChunks: true` in
+  the Helm chart (`REFLOWFY_PARK_CHUNKS=1` on the workers): the records are then saved in parts
+  of up to 100 records or 1 MiB, and a resume reads only the part it needs. Upgrade the manager
+  and every worker to 1.1.18 or later before turning it on.
 - **Each park resets the job's attempts**, so a long job is never failed by `JOB_MAX_ATTEMPTS`.
 - **Parked jobs count as in flight.** They take their place in the run's
   [in-flight window](#jobs-in-flight-under-a-record-limit) and are sent first, so a run does not
@@ -399,7 +404,7 @@ The new rates are saved on the execution, so a resumed run keeps them, and the s
 | `RECORD_RATE_BACKLOG_SECONDS` | `5` | Seconds of its rate a [record-limited](#jobs-in-flight-under-a-record-limit) run keeps in flight. |
 | `RECORD_RATE_PARK_SECONDS` | `30` | Worker: seconds of records a [record-limited](#long-jobs-park-between-slices) job sends before it parks; `0` never parks. |
 | `RECORD_RATE_JOBS_IN_FLIGHT` | `2` | Fewest jobs in flight per 6000 records/min for a record-limited run. |
-| `CHECKPOINT_BATCH_SIZE` | `1000` | Jobs saved per planning group. |
+| `CHECKPOINT_BATCH_SIZE` | `1000` | Jobs saved per planning group. A group whose jobs carry many records is written in several inserts of about 4 MiB, so a large push does not spike PostgreSQL's memory. |
 | `DRIVER_LEASE_SECONDS` | `60` | How long before another manager takes over an execution's dispatch. |
 | `JOB_HEARTBEAT_SECONDS` | `30` | Worker heartbeat interval for a running job. |
 | `JOB_RUNNING_LEASE_SECONDS` | `300` | A running job without a heartbeat this long is re-run. |
