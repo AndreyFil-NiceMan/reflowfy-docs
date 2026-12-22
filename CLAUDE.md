@@ -77,6 +77,14 @@ DOCS_SITE_ROOT=../build uv run python -m reflowfy_docs.server     # http://local
 uv run pytest -q
 ```
 
-`SITE_URL`/`BASE_URL` (env) set the site's `url`/`baseUrl` at build time; the image takes
-`SITE_URL` as a build arg (the Route's host). CI (`.github/workflows/ci.yml`) builds the site,
-typechecks, bundles, runs `agent/tests`, and builds and smoke-tests the image.
+`SITE_URL`/`BASE_URL` (env) set the site's `url`/`baseUrl` at build time. The image is built for
+no host (`https://reflowfy-docs.invalid`, `PLACEHOLDER` in `reflowfy_docs/address.py`) and the
+server writes its `SITE_URL` env into a copy of the site when it starts, so one released image
+fits every cluster; a `SITE_URL` build arg fixes the address in the image instead.
+
+`.github/workflows/release.yml` (run by hand with a version, or on a published GitHub Release)
+attaches the image to the Release as `reflowfy-docs-<version>.tar.gz`. The version is the
+Reflowfy release the docs describe, plus `-1`, `-2`… for docs-only fixes.
+
+CI (`.github/workflows/ci.yml`) builds the site, typechecks, bundles, runs `agent/tests`, and
+builds and smoke-tests the image (`scripts/smoke_test_image.sh`).
