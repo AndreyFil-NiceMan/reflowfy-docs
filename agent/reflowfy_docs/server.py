@@ -8,12 +8,15 @@
 - everything else — the built Docusaurus site, including ``/agent/...`` and ``/llms.txt``.
 
 Settings (environment): ``DOCS_SITE_ROOT`` (default ``/opt/app/site``), ``PORT`` (8080),
+``SITE_URL`` (the address users reach the site at, when it was not built for it; see
+``address.py``: it needs a writable temporary directory),
 ``MCP_ALLOWED_HOSTS`` (comma-separated ``Host`` values; set it to turn on the MCP SDK's
 DNS-rebinding check — the server holds only public docs, so it is off by default).
 """
 
 import logging
 import os
+import tempfile
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -25,6 +28,7 @@ from starlette.requests import Request
 from starlette.responses import FileResponse, PlainTextResponse, Response
 from starlette.routing import Route
 
+from reflowfy_docs.address import at_address
 from reflowfy_docs.library import Library, UnknownPage, UnknownVersion
 
 logger = logging.getLogger("reflowfy_docs")
@@ -175,14 +179,17 @@ def main() -> None:
 
     logging.basicConfig(level=os.environ.get("LOG_LEVEL", "INFO"))
     root = Path(os.environ.get("DOCS_SITE_ROOT", "/opt/app/site"))
-    uvicorn.run(
-        create_app(root),
-        host="0.0.0.0",
-        port=int(os.environ.get("PORT", "8080")),
-        proxy_headers=True,
-        forwarded_allow_ips="*",
-        access_log=os.environ.get("ACCESS_LOG", "false").lower() == "true",
-    )
+    port = int(os.environ.get("PORT", "8080"))
+    with tempfile.TemporaryDirectory(prefix="reflowfy-docs-") as work:
+        root = at_address(root, os.environ.get("SITE_URL", ""), Path(work), port=port)
+        uvicorn.run(
+            create_app(root),
+            host="0.0.0.0",
+            port=port,
+            proxy_headers=True,
+            forwarded_allow_ips="*",
+            access_log=os.environ.get("ACCESS_LOG", "false").lower() == "true",
+        )
 
 
 if __name__ == "__main__":

@@ -1,0 +1,82 @@
+name: Release
+
+# Builds the docs image (site + MCP server) and attaches it to a GitHub Release as
+# reflowfy-docs-<version>.tar.gz (docker save), the way reflowfy releases its base image.
+#
+# Start it from the Actions tab with the version, which creates the tag and the release from the
+# chosen branch, or publish a GitHub Release by hand. The version is the Reflowfy release the
+# docs describe (1.1.18); docs changed again for the same release add a number (1.1.18-1).
+# Running it for a tag that exists rebuilds that tag's commit and replaces the file.
+#
+# One image serves any host: set SITE_URL when running it (deploy/openshift/README.md).
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Reflowfy release the docs describe, e.g. 1.1.18 (docs-only fix: 1.1.18-1)"
+        required: true
+        type: string
+
+permissions:
+  contents: write # create the release and upload to it
+
+concurrency:
+  group: release-${{ inputs.version || github.event.release.tag_name }}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.version || github.event.release.tag_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check the version
+        run: |
+          if ! [[ "$TAG" =~ ^v?([0-9]+\.[0-9]+\.[0-9]+)(-[0-9]+)?$ ]]; then
+            echo "::error::'$TAG' is not a version like 1.1.18 or 1.1.18-1"
+            exit 1
+          fi
+          DOCS_VERSION="${BASH_REMATCH[1]}"
+          if ! curl -fsS --retry 3 -o /dev/null "https://pypi.org/pypi/reflowfy/$DOCS_VERSION/json"; then
+            echo "::error::reflowfy $DOCS_VERSION is not on PyPI: release it first"
+            exit 1
+          fi
+          echo "DOCS_VERSION=$DOCS_VERSION" >> "$GITHUB_ENV"
+          echo "VERSION=${TAG#v}" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Use the tag's commit if the tag exists
+        run: |
+          if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            git checkout -q --detach "refs/tags/$TAG"
+          fi
+          echo "COMMIT=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+
+      - name: Build the image
+        run: |
+          docker build \
+            --build-arg DOCS_VERSION="$DOCS_VERSION" --build-arg DOCS_COMMIT="$COMMIT" \
+            -t "reflowfy-docs:$VERSION" -t reflowfy-docs:latest .
+
+      - name: Smoke test
+        run: scripts/smoke_test_image.sh "reflowfy-docs:$VERSION"
+
+      - name: Save the image to a gzipped tar
+        run: |
+          docker save "reflowfy-docs:$VERSION" reflowfy-docs:latest | gzip > "reflowfy-docs-$VERSION.tar.gz"
+          ls -lh "reflowfy-docs-$VERSION.tar.gz"
+
+      - name: Create the GitHub Release
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --target "$COMMIT" --title "$TAG" --generate-notes
+          fi
+
+      - name: Attach the image to the Release
+        run: gh release upload "$TAG" "reflowfy-docs-$VERSION.tar.gz" --clobber
