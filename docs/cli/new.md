@@ -35,7 +35,8 @@ with code 2 and writes nothing. An existing file is never overwritten (exit code
 The class is named after `NAME` in CamelCase with `Pipeline` appended
 (`user_sync` → `UserSyncPipeline`), with a `UserSyncPipelineParams(RuntimeParams, total=False)`
 for its parameters. Its hooks are stubs for you to fill in; the comments show the
-`define_jobs` alternative to `define_source`.
+`define_jobs` alternative to `define_source`. Each hook has `@override`, so a type checker
+reports a misspelled one (see [Type checking](./init.md#type-checking)).
 
 With `--push` the class is a `PushPipeline` with `records_per_job = 100`: its records arrive as
 `{"records": [...]}` in the `/run` body, or from another pipeline's `start_pipeline` /

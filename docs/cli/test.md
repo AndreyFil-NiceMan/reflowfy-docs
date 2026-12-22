@@ -21,6 +21,10 @@ reflowfy test PIPELINE [OPTIONS]
 Run it from the project root: the project's pipelines are discovered as the services do. With a
 path, only that file's pipelines are offered; when the file defines several, you pick one.
 
+The command stops before running anything when a file of the project does not import, or when the
+pipeline has a misspelled setting such as `ratelimit`. [`reflowfy validate`](./validate.md) lists
+the problems of the whole project.
+
 ## Options
 
 | Option | Default | Description |

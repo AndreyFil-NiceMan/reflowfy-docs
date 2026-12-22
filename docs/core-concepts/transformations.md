@@ -45,6 +45,8 @@ class MyPipeline(AbstractPipeline[RuntimeParams]):
         return [enrich_records, tag_category()]
 ```
 
+Every step is a decorated function or a `BaseTransformation`. A plain function in the list fails the job and the error says to decorate it. For no steps, return `[]`.
+
 Steps run in the order returned. If a step returns an empty list, the following steps receive an empty list and nothing is sent.
 
 ## Chaining and conditional steps
