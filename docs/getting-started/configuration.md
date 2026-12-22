@@ -108,7 +108,12 @@ destination and Elasticsearch settings to the chart).
 | `METRICS_PORT` | `9100` | The worker's Prometheus port (`/metrics`). The API and manager serve `/metrics` on their own port. |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | _(blank)_ | OTLP/HTTP endpoint for traces (e.g. Elastic APM `http://apm-server:8200`). Blank disables tracing. |
 | `OTEL_SERVICE_NAME` | the service's name | Trace service name. |
-| `OTEL_TRACES_SAMPLER` / `OTEL_TRACES_SAMPLER_ARG` | `traceidratio` / `0.1` | Head sampling (10%). |
+| `OTEL_TRACES_SAMPLER` / `OTEL_TRACES_SAMPLER_ARG` | `traceidratio` / `0.1` | The share of requests and jobs traced (10%). |
+| `REFLOWFY_TRACE_SAMPLE_RATIO` | _(blank: as above)_ | The share of ordinary jobs whose trace is kept. |
+| `REFLOWFY_TRACE_KEEP_ERRORS` | `true` | Keep every failed job's trace. |
+| `REFLOWFY_TRACE_SLOW_JOB_SECONDS` | _(blank: off)_ | Also keep a job that ran at least this long. |
+| `REFLOWFY_TRACE_STEPS` | `true` | A span per step; `false`: one span per job. |
+| `REFLOWFY_TRACE_MAX_BUFFERED_SPANS` | `500` | Spans held per job. |
 
 See [Observability](../operations/observability.md) for what is logged and counted.
 

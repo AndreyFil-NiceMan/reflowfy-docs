@@ -205,6 +205,7 @@ Each job row has a `stats` JSON, returned by `GET /executions/{id}/jobs`:
 | `records_deduplicated` | Records dropped by content deduplication. |
 | `error`, `error_type` | For a failed job: the message and the exception class. |
 | `step_retries` | `{step: retries}`, only when a step retried. |
+| `trace_id`, `trace_kept` | Only with [tracing](#traces) on: the job's trace, and whether it was exported. |
 | `retry_count`, `error_history`, `retry_scheduled`, `retry_in_seconds` | Only for a pipeline with `job_retry`. |
 | `destinations`, `destinations_failed_optional` | Only for a per-record destination or `fan_out`. |
 | `started_pipelines` | `{target: {runs, records}}`, only when the job started child runs. |
@@ -218,7 +219,51 @@ Tracing is off until you set an OTLP endpoint:
 
 ```bash
 OTEL_EXPORTER_OTLP_ENDPOINT=http://apm-server:8200
-OTEL_TRACES_SAMPLER_ARG=0.1      # 10% head sampling
+OTEL_TRACES_SAMPLER=traceidratio  # without it, the next line is ignored
+OTEL_TRACES_SAMPLER_ARG=0.1      # 10% of requests and jobs
 ```
 
-The API and manager are auto-instrumented. The manager opens a span per run and passes the trace context to the worker inside the job message, so a trace continues across the Kafka hop. Every log line written inside a span carries its ECS `trace.id` and `span.id`, so in Kibana a line links to its trace and a trace to its lines. Nothing extra to install.
+Each job is a trace of its own. `process_job` holds a span for every step, in order:
+
+```text
+process_job
+├── source.fetch
+├── record_type.validate
+├── transform <name>
+├── route <destination>
+├── dedup
+└── destination.send
+    └── send KafkaDestination      (one per destination, with a fan-out or a per-record destination)
+```
+
+A step's retries are events on its span, and so are the records whose call raised (20 at most
+per span; `SkipRecord`s are only counted). Spans carry counts, names and error types, never
+record values, error messages, a `SkipJob`'s reason or credentials. A job stopped by a cancel is
+not marked failed.
+
+When you upgrade with tracing on, let the manager start on the new version before the workers: it
+adds the `pipeline_starts.traceparent` column that a traced job's `start_pipeline` request is saved
+with.
+
+The run's planning is a `plan` span on the manager, in a trace of its own. Every job's
+`process_job` **links** to it (the `traceparent` travels in the job's message), and the plan of
+a run started with `start_pipeline` links to the job that asked for it. Health checks and
+`/metrics` make no spans.
+
+**Which jobs keep their trace** is decided when the job ends, so a failed job's trace is always
+there. Set these where jobs run (the workers; the manager in local mode):
+
+| Setting | Default | What it does |
+|---|---|---|
+| `REFLOWFY_TRACE_SAMPLE_RATIO` | what `OTEL_TRACES_SAMPLER` / `_ARG` say | The share of ordinary jobs whose trace is kept (`0` to `1`). |
+| `REFLOWFY_TRACE_KEEP_ERRORS` | `true` | Keep every failed job's trace. |
+| `REFLOWFY_TRACE_SLOW_JOB_SECONDS` | _(blank: off)_ | Also keep a job that ran at least this long. |
+| `REFLOWFY_TRACE_STEPS` | `true` | A span per step; `false`: one span per job, without the steps' events. |
+| `REFLOWFY_TRACE_MAX_BUFFERED_SPANS` | `500` | Spans held per job besides its steps (and as many failed ones again); the rest are dropped and counted on the job's span (`reflowfy.spans_dropped`). Above about 1500, raise the standard `OTEL_BSP_MAX_QUEUE_SIZE` (2048) with it: a kept job's spans are queued at once. |
+
+The job's row says which trace is its own and whether it was kept: `trace_id` and `trace_kept`
+in its `stats` (`GET /executions/{id}/jobs`); with `job_retry`, each `error_history` entry has the
+`trace_id` of the run that failed. A process sends the spans it still holds when it
+stops.
+
+Every log line written inside a span carries its ECS `trace.id` and `span.id`, so in Kibana a line links to its trace and a trace to its lines. Nothing extra to install.
