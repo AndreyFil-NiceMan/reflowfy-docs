@@ -106,7 +106,10 @@ The values `reflowfy deploy` sets come from its flags. Anything else can be set 
 ## Run history in ClickHouse
 
 Off by default. Point the manager at your ClickHouse (the chart never deploys one), after
-making its tables with [`reflowfy analytics init`](../cli/analytics.md):
+making its tables with [`reflowfy analytics init`](../cli/analytics.md). With `reflowfy deploy`,
+set `ANALYTICS_ENABLED`, `CLICKHOUSE_URL` and the rest in `.env`
+([the list](../cli/deploy.md#run-history-and-telemetry)): each deploy sends them, and resets
+values set by hand. With helm itself, the values are:
 
 ```yaml
 clickhouse:
@@ -147,7 +150,8 @@ kubectl create secret generic reflowfy-api-token --from-literal=token=...
 helm upgrade reflowfy <chart> --reuse-values --set auth.existingSecret=reflowfy-api-token
 ```
 
-`reflowfy deploy` has no flag for it: run the `helm` command it prints with the extra `--set`.
+With `reflowfy deploy`, set `REFLOWFY_API_TOKEN` (or `REFLOWFY_API_TOKEN_SECRET`) in `.env`: a
+token set by hand is reset by the next deploy.
 See [Secrets and auth](../core-concepts/secrets-and-auth.md).
 
 ## Your pipelines' environment variables

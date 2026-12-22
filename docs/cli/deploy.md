@@ -84,13 +84,52 @@ even when the tag did not change.
 | `--log-destination` | `LOG_DESTINATION` | `stdout`, `elastic` or `both` (chart default `both`). |
 | `--elastic-log-url` | `ELASTIC_LOG_URL` | Elasticsearch for shipped logs. |
 | `--elastic-log-username` / `--elastic-log-password` | `ELASTIC_LOG_USERNAME` / `ELASTIC_LOG_PASSWORD` | Its credentials (the password goes into a chart-managed secret). |
+| `--kibana-url` | `KIBANA_URL` | Kibana, for the web console's log links. |
+
+### API token
+
+| Option | Env var | Description |
+|---|---|---|
+| `--api-token` | `REFLOWFY_API_TOKEN` | Bearer token the API and the manager require (kept in a chart-managed secret). |
+| `--api-token-secret` | `REFLOWFY_API_TOKEN_SECRET` | A secret holding the token under the key `token`, used instead. |
+
+Without either, the command warns that both services accept every request.
+
+### Run history and telemetry
+
+No flags: set these in the environment or `.env`. They are the variables
+[`reflowfy analytics`](./analytics.md) reads, so the deployed manager uses the tables that
+`reflowfy analytics init` made.
+
+| Env var | Default | Description |
+|---|---|---|
+| `ANALYTICS_ENABLED` | `false` | Copy finished runs to your ClickHouse. |
+| `CLICKHOUSE_URL` | _(required when on)_ | Its HTTP interface, e.g. `https://ch.internal:8443`, as the cluster reaches it. |
+| `CLICKHOUSE_USER` / `CLICKHOUSE_PASSWORD` | `default` / | The manager's user: `INSERT` and `SELECT`. |
+| `CLICKHOUSE_QUERY_USER` / `CLICKHOUSE_QUERY_PASSWORD` | | A `SELECT`-only user for `/analytics/*`. |
+| `CLICKHOUSE_EXISTING_SECRET` | | A secret with the key `writer-password` (and `reader-password`, `collector-password`), used instead of the passwords. |
+| `CLICKHOUSE_CA_SECRET` | | A secret with the key `ca.crt`, for a private CA. `CLICKHOUSE_CA_CERTS` is a file on your machine and does not reach the cluster. |
+| `CLICKHOUSE_DATABASE`, `CLICKHOUSE_CLUSTER`, `ANALYTICS_*` | | As in [Run history](../operations/history.md). |
+| `TELEMETRY_ENABLED` | `false` | Run the collector: job traces and platform metrics. Needs `ANALYTICS_ENABLED`. |
+| `OTLP_TOKEN` or `OTLP_TOKEN_SECRET` | generated | What the services send the collector, or a secret with the key `token`. |
+| `CLICKHOUSE_COLLECTOR_USER` / `CLICKHOUSE_COLLECTOR_PASSWORD` | the manager's user | The collector's own ClickHouse user. |
+| `OTEL_COLLECTOR_IMAGE` | chart default | Collector image, e.g. from an internal mirror. |
+| `OTEL_TRACES_SAMPLER_ARG`, `REFLOWFY_TRACE_*` | chart defaults | Which jobs' traces are kept. Sent with `TELEMETRY_ENABLED`. |
+
+:::warning Every deploy sets everything again
+Helm starts from the chart's defaults on each deploy, so a value you set by hand with
+`helm upgrade` is reset by the next `reflowfy deploy`. Keep these settings in `.env`. The command
+says before it runs whether run history is on or off.
+:::
+
+Settings that cannot work (no `CLICKHOUSE_URL`, a number that is not one, telemetry without
+history) stop the command before helm runs.
 
 ## What it does not set
 
-There is no flag for the API token (`REFLOWFY_API_TOKEN`) or for the environment variables your
-pipelines read (`secret("ENV")`). The token is a chart value (`auth.apiToken` or
-`auth.existingSecret`); see [Kubernetes](../deployment/kubernetes.md#api-authentication). The
-command prints the full `helm` command (secret values masked) before it runs, which you can
+The environment variables your pipelines read (`secret("ENV")`): see
+[Kubernetes](../deployment/kubernetes.md#your-pipelines-environment-variables). The command
+prints the full `helm` command (secret values masked) before it runs, which you can
 reuse with extra `--set` values.
 
 ## Example
