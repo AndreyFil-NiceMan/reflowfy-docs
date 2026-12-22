@@ -30,8 +30,9 @@ curl -H "Authorization: Bearer $REFLOWFY_API_TOKEN" \
 | `GET /analytics/executions/{id}/lineage` | the runs it started with `start_pipeline`, and the runs those started |
 | `GET /analytics/jobs/{job_id}` | every finished attempt of a job, newest first, each with its steps. Add `execution_id` when you know it: the read is faster |
 
-`GET /analytics/jobs/{job_id}/trace` and `GET /analytics/system` answer
-`{"available": false, "reason": "telemetry not enabled"}` for now.
+`GET /analytics/jobs/{job_id}/trace` and `GET /analytics/system` need
+[telemetry](./observability.md#traces-and-metrics-in-clickhouse); without it they answer
+`{"available": false, "reason": "…"}`.
 
 ## Time ranges
 

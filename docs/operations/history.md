@@ -66,6 +66,10 @@ To read the history back over HTTP, see [Reading the history](./history-api.md).
 The manager does not create or change tables. If they are missing it copies nothing and logs
 `analytics_sync_failed` naming them, until `reflowfy analytics init` runs.
 
+**After an upgrade, run `reflowfy analytics init` again** when `reflowfy analytics status` says a
+version is not applied. Until then the manager copies nothing (and keeps the runs in PostgreSQL, up
+to `ANALYTICS_MAX_HOLD_HOURS`); it catches up afterwards.
+
 ## How the copy behaves
 
 - **Once per deployment.** With several managers, one copies (a lease in Postgres); the others

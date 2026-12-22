@@ -107,6 +107,7 @@ destination and Elasticsearch settings to the chart).
 | `ELASTIC_LOG_REQUEST_TIMEOUT` | `10` | Seconds per bulk request. |
 | `METRICS_PORT` | `9100` | The worker's Prometheus port (`/metrics`). The API and manager serve `/metrics` on their own port. |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | _(blank)_ | OTLP/HTTP endpoint for traces (e.g. Elastic APM `http://apm-server:8200`). Blank disables tracing. |
+| `OTEL_EXPORTER_OTLP_HEADERS` | _(blank)_ | Headers sent with the spans, e.g. `authorization=Bearer%20<token>`. |
 | `OTEL_SERVICE_NAME` | the service's name | Trace service name. |
 | `OTEL_TRACES_SAMPLER` / `OTEL_TRACES_SAMPLER_ARG` | `traceidratio` / `0.1` | The share of requests and jobs traced (10%). |
 | `REFLOWFY_TRACE_SAMPLE_RATIO` | _(blank: as above)_ | The share of ordinary jobs whose trace is kept. |
