@@ -32,9 +32,37 @@ to the BuildConfig (`oc set triggers bc/reflowfy-docs --from-github`).
 The build needs Docker Hub, ghcr.io, npm and PyPI, or mirrors of them: the commented build
 args in `buildconfig.yaml` point it at yours.
 
-**Building elsewhere instead.** `docker build --build-arg SITE_URL=https://<host> -t <registry>/reflowfy-docs .`,
-push it, then drop `imagestream.yaml` and `buildconfig.yaml` from `kustomization.yaml` and the
-trigger annotation from `deployment.yaml`, and set the Deployment's image to yours.
+## Deploy a prebuilt image (air-gapped, or your own registry)
+
+Build on a machine with internet access. `SITE_URL` is baked into the pages, so use the real
+Route host; a new host needs a new build.
+
+```bash
+docker build --platform linux/amd64 \
+  --build-arg SITE_URL=https://<host> --build-arg DOCS_VERSION=1.1.16 \
+  -t <registry>/reflowfy-docs:1.1.16 .
+docker push <registry>/reflowfy-docs:1.1.16
+```
+
+If that machine cannot reach the registry, carry the image over with
+`docker save <image> | gzip > reflowfy-docs.tar.gz` and `docker load -i reflowfy-docs.tar.gz`.
+
+Set the three values marked `CHANGE` in `../openshift-prebuilt/kustomization.yaml` (image, tag,
+host), then:
+
+```bash
+oc new-project reflowfy-docs
+oc apply -k deploy/openshift-prebuilt
+oc rollout status deploy/reflowfy-docs
+```
+
+A registry that needs a login also needs a pull secret in the project:
+
+```bash
+oc create secret docker-registry registry-pull --docker-server=<registry> \
+  --docker-username=<user> --docker-password=<token>
+oc secrets link default registry-pull --for=pull
+```
 
 ## Versions
 
@@ -45,6 +73,14 @@ saying so (log `version_not_served`). Set `DOCS_VERSION` so the release your pro
 served by name.
 
 ## Connect an agent
+
+In a Reflowfy project, one command writes the skill and both configs below:
+
+```bash
+reflowfy skill install --docs-url https://<host>
+```
+
+By hand:
 
 Claude Code (`.mcp.json` in the project):
 
@@ -58,7 +94,17 @@ OpenCode (`opencode.json`):
 {"mcp": {"reflowfy-docs": {"type": "remote", "url": "https://<host>/mcp"}}}
 ```
 
-Check it with `curl -s https://<host>/llms.txt`.
+Check the server itself:
+
+```bash
+curl -s https://<host>/healthz
+curl -s -X POST https://<host>/mcp \
+  -H 'Accept: application/json, text/event-stream' -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+```
+
+The agent's machine must trust the Route's certificate. With an internal CA, start Claude Code
+with `NODE_EXTRA_CA_CERTS=<ca.pem>`.
 
 ## Settings
 
