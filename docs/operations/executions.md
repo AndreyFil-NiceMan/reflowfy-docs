@@ -72,12 +72,12 @@ stateDiagram-v2
 Every registered pipeline gets a typed route on the API service (port `8000` in the scaffolded stack):
 
 ```bash
-curl -X POST "http://localhost:8000/pipelines/orders_sync/run?region=eu&mode=local"
+curl -X POST "http://localhost:8000/pipelines/orders_sync/run?region=eu"
 ```
 
 - **Scalar parameters** (`str`, `int`, `float`, `bool`, and anything with `choices`) are query parameters.
 - **List and dict parameters** (for example a `PushPipeline`'s `records`) go in the JSON body.
-- `mode` is `local` or `distributed` (default `distributed`). `local` runs the jobs inside the manager process; `distributed` sends them to Kafka for the worker pool. The local Docker stack has no workers, so use `mode=local` there.
+- `mode` is `local` (the jobs run inside the manager process) or `distributed` (they go to Kafka for the worker pool). Left out, the manager's `EXECUTION_MODE` applies: `local` on the local Docker stack, `distributed` on a cluster.
 - `rate_limit` overrides the pipeline's rate, in jobs per minute, and `record_rate_limit` its rate in records per minute.
 
 A pipeline in a subfolder (`pipelines/team_a/orders.py`) is served at `/pipelines/team_a/orders_sync/run`. `GET /pipelines` lists every pipeline with its parameters, folder and run path.
@@ -93,8 +93,7 @@ curl -X POST http://localhost:8001/run \
         "pipeline_name": "orders_sync",
         "runtime_params": {"region": "eu"},
         "rate_limit": 600,
-        "record_rate_limit": 6000,
-        "mode": "local"
+        "record_rate_limit": 6000
       }'
 ```
 

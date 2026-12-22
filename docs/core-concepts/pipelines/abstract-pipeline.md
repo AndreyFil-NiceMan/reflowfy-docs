@@ -304,6 +304,8 @@ class UsersToCrm(AbstractPipeline[RuntimeParams]):
         return 3000 if runtime_params.get("env") == "prod" else None   # None = use the attribute
 ```
 
+The unit is a **minute**: `5` is one record every 12 seconds, and 5 records a second is `300`.
+
 It resolves in the same order as `rate_limit` (the run request's `record_rate_limit`, then the
 hook, then the attribute; `0` means none). A job waits for its tokens right before it sends, and
 only a record's first attempt costs one: a retry is free. Both rates can be changed while the run

@@ -14,7 +14,7 @@ reflowfy validate
 ```
 
 Run it from the project root. It exits with code 1 when there is a problem, or when no pipeline
-was found.
+was found. In the wrong folder it says where the project is.
 
 ```
 ✓ orders
