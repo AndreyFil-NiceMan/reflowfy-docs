@@ -32,11 +32,12 @@ it is a name of your own, start it with _)
 | A file that does not import | Fix the line it names. |
 | A pipeline that cannot be built, such as one missing a hook | Implement the hook it names. For no steps, `define_transformations` returns `[]`. |
 | Two pipelines with one name | Rename one. |
-| A pipeline class with no `name` | Give it a `name`: a class without one is not registered. A class that other pipelines extend is a shared base and is not reported. |
+| A pipeline class with no `name` | Give it a `name`: a class without one is not registered. A class that other pipelines extend is a shared base and is not reported; start the name of an unused base with `_`. |
 | A misspelled setting or hook, such as `ratelimit` | Use the name it suggests. Python accepts any name on a class, so the setting would have no effect. |
 | A parameter or schedule no run can satisfy | Fix the declaration it names. |
 
-If a setting is a name of your own that only looks like one of reflowfy's, start it with `_`.
+A name of your own that your code reads, such as `self.rate_limits` in `define_rate_limit`, is not
+reported. If another one is, start it with `_`.
 
 The API returns the same list as `problems` in `GET /pipelines`, and the services log a
 misspelled setting or a class with no name as `pipeline_code_problem` when they start.
