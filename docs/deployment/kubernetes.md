@@ -55,7 +55,8 @@ reflowfy check     # kubectl get pods for the release
 `<registry>/<project>/reflowfy-<service>:<tag>` (tag: the installed Reflowfy version unless
 `--tag`) with `pullPolicy: Always`, makes the API and manager Services `ClusterIP`, and
 exposes them as the OpenShift Routes `reflowfy-api` and `reflowfy-manager`, or as an Ingress (below). Every deploy rolls
-the pods, even with an unchanged tag. See [`reflowfy deploy`](../cli/deploy.md) for every flag.
+the pods, even with an unchanged tag. A stopping API or manager pod keeps answering for 5 seconds,
+so the Route or Ingress can move to the new one first. See [`reflowfy deploy`](../cli/deploy.md) for every flag.
 
 ### Rancher and other Kubernetes clusters
 
@@ -93,6 +94,22 @@ Point both names at the cluster's ingress controller. What differs from an OpenS
 
 The Ingress turns off ingress-nginx's 1 MB request limit, because the body of a `PushPipeline` run
 holds every pushed record.
+
+#### HTTPS
+
+`INGRESS_TLS_SECRET` names a TLS secret in the deployment's namespace. Its certificate must cover both
+hosts, by name or with a wildcard such as `*.apps.example.com`. Create it before the deploy:
+
+```bash
+kubectl create secret tls apps-tls -n data-team --cert=tls.crt --key=tls.key
+```
+
+If the secret does not exist, the deploy still succeeds, but the ingress controller answers with its
+own self-signed certificate and clients refuse it. The deploy output warns about this.
+
+ingress-nginx redirects `http://` to `https://` for these hosts. Traefik keeps answering plain
+`http://` too, unless its `web` entry point is configured to redirect, so use the `https://` address
+when you send the API token.
 
 ## What the chart deploys
 
