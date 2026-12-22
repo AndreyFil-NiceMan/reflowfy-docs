@@ -155,6 +155,8 @@ curl -N -H "Authorization: Bearer $REFLOWFY_API_TOKEN" \
 | `executions` | The rows of `GET /executions` that changed. The first one holds every execution followed: the newest 200 and the open ones. |
 | `execution` | With `?execution=`: that run's `GET /executions/{id}/stats`, each time it changes. |
 
+- The end of a run is always sent on a stream that has named the run. A run that ended while you had
+  no stream open is not: when you open one again, an open run its first event does not name has ended.
 - The manager reads the executions about once a second, once for all open streams, and only while
   there is one. It reads less often when a read takes long.
 - A comment (`: keep-alive`) is sent every 10 seconds, so a proxy that closes quiet connections
