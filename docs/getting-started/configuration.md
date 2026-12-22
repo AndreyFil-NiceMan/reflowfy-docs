@@ -37,6 +37,9 @@ credentials, so keep it out of git (the scaffold has no `.gitignore`: add one).
 
 | Variable | Default | Description |
 |---|---|---|
+| `DEPLOY_PLATFORM` | `openshift` | `openshift` (Routes) or `kubernetes` (Rancher or any other cluster, an Ingress). |
+| `INGRESS_API_HOST` / `INGRESS_MANAGER_HOST` | _(blank)_ | With `kubernetes`: DNS names the Ingress serves the API and the manager on. Blank: not exposed. |
+| `INGRESS_CLASS` / `INGRESS_TLS_SECRET` | _(blank)_ | With `kubernetes`: ingress class (blank: the cluster's default) and an existing TLS secret. |
 | `NAMESPACE` | `reflowfy` | Namespace to deploy into. |
 | `IMAGE_PULL_SECRET` | _(blank)_ | Name of an `imagePullSecret` for a private registry. |
 
