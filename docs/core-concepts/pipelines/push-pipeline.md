@@ -46,7 +46,7 @@ class EnrichOrders(PushPipeline[RuntimeParams]):
 Run it:
 
 ```bash
-curl -X POST "http://localhost:8000/pipelines/enrich_orders/run?mode=local" \
+curl -X POST "http://localhost:8000/pipelines/enrich_orders/run" \
   -H "Content-Type: application/json" \
   -d '{"records": [{"id": 1, "amount": 10}, {"id": 2, "amount": 25}]}'
 ```
@@ -86,7 +86,7 @@ class UserSync(PushPipeline[RuntimeParams]):
 ```
 
 ```bash
-curl -X POST "http://localhost:8000/pipelines/user_sync/run?mode=local" \
+curl -X POST "http://localhost:8000/pipelines/user_sync/run" \
   -H "Content-Type: application/json" \
   -d '{"records": [101, 102, 103]}'
 ```
@@ -97,6 +97,10 @@ type, so subscripting it fails the type check. A key that `define_source` writes
 
 The same pattern works with any source: an Elasticsearch `terms` query over the job's IDs, a SQL
 `WHERE id IN {{ ids }}`, and so on.
+
+To keep the pushed record and add what you looked up, such as one Elasticsearch document per pushed
+ID, leave `define_source` out and look it up in a transformation:
+[One lookup per record](../lookups.md#one-lookup-per-record).
 
 ## Owning the split: `define_jobs`
 

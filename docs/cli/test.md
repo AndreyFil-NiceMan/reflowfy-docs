@@ -21,6 +21,11 @@ reflowfy test PIPELINE [OPTIONS]
 Run it from the project root: the project's pipelines are discovered as the services do. With a
 path, only that file's pipelines are offered; when the file defines several, you pick one.
 
+With no `PIPELINE` it lists the project's pipelines and exits with code 2 (1 when a file of the project is
+broken). A name that does not exist
+gets the closest one: `No pipeline named 'my_pipelin' — did you mean 'my_pipeline'?`. In a folder with
+no pipelines it says where the project is.
+
 The command stops before running anything when a file of the project does not import, or when the
 pipeline has a misspelled setting such as `ratelimit`. [`reflowfy validate`](./validate.md) lists
 the problems of the whole project.
@@ -145,8 +150,8 @@ A job that waited logs `record_rate_paced` (or `rate_limit_paced` for the jobs l
 |---|---|
 | `0` | The run succeeded. Also when every record was skipped: read the step lines and the final `N records processed, M skipped`, not only the exit code. |
 | `0` | A `PushPipeline` run where only some jobs failed (reported in yellow). Add `--fail-fast` to make that `1`. |
-| `1` | The run failed (any failure of a single-job run), a fixture did not match, or a started pipeline failed. |
-| `2` | A usage error: bad `-p`, missing required parameter with `--no-input`, `--update-fixture` without `--fixture`. |
+| `1` | The run failed (any failure of a single-job run), a fixture did not match, a started pipeline failed, or there is no pipeline of that name. |
+| `2` | A usage error: no pipeline name, bad `-p`, missing required parameter with `--no-input`, `--update-fixture` without `--fixture`. |
 
 ## JSON output
 

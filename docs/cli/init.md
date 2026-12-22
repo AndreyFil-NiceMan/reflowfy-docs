@@ -75,8 +75,8 @@ Each folder under `src/` gets an `__init__.py`. See [Project Structure](../getti
 for what each part is for.
 
 - **The sample pipeline** reads 500 generated users from `mock_source`, filters, transforms and
-  prints them with `console_destination`. It declares its parameters as a `RuntimeParams`
-  TypedDict, so it is the pattern to copy.
+  prints them with `console_destination`. Its steps are `@transformation` functions and its
+  parameters a `RuntimeParams` TypedDict, so it is the pattern to copy.
 - **Starter tests** run the sample pipeline with `reflowfy.testing` and show how to mock HTTP
   calls and record fixtures. Run them with `uv run pytest`.
 - **`pyproject.toml`** lists `reflowfy>=<installed version>` and sets `package = false` (your
@@ -130,5 +130,5 @@ uv run pytest
 reflowfy run --build                  # the full local stack
 ```
 
-Before the first commit, add a `.gitignore` (at least `.env`, `.venv/`, `__pycache__/`); the
-scaffold does not write one. Commit `uv.lock`: the images need it.
+Fill in `.env` (Kafka, registry, database) when you are ready to deploy; nothing before that needs
+it. Commit `pyproject.toml` and `uv.lock`: the images need them. `.gitignore` keeps `.env` out.

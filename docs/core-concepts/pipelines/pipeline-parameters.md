@@ -152,7 +152,7 @@ and `body`: a parameter with one of those names is refused when the routes are b
 - `list` and `dict` parameters (a PushPipeline's `records` included) go in the **JSON body**.
 
 ```bash
-curl -X POST "http://localhost:8000/pipelines/orders/run?mode=local&region=eu&min_amount=10" \
+curl -X POST "http://localhost:8000/pipelines/orders/run?region=eu&min_amount=10" \
   -H "Content-Type: application/json" \
   -d '{"tags": ["vip", "new"]}'
 ```

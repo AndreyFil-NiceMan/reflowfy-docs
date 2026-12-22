@@ -18,7 +18,7 @@ rate limit runs unlimited.
 ## The `.env` file
 
 `reflowfy init` writes `.env` with mode `600` and fills a random `POSTGRES_PASSWORD`. It can hold
-credentials, so keep it out of git (the scaffold has no `.gitignore`: add one).
+credentials, so keep it out of git: the `.gitignore` that `init` writes does.
 
 **CLI flags override `.env`.** Every deployment variable below has a `reflowfy deploy` (or
 `reflowfy build`) flag; a flag, when given, wins. See [`reflowfy deploy`](../cli/deploy.md).
