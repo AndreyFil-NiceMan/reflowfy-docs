@@ -274,8 +274,8 @@ records take longer than `RECORD_RATE_PARK_SECONDS` (30) to send at the run's ra
 on its worker. Instead it is **parked**:
 
 1. The first delivery fetches the job's records and saves them on the job's row, before it sends
-   anything. If every transformation is [per record](../core-concepts/per-record-and-async.md),
-   the records are saved as fetched and only the first slice is transformed. Otherwise the whole
+   anything. If every transformation is a [per-record](../core-concepts/per-record-and-async.md)
+   function, the records are saved as fetched and only the first slice is transformed. Otherwise the whole
    job is transformed first and its output is saved.
 2. It sends one slice: about `RECORD_RATE_PARK_SECONDS` of the rate, at least one record.
 3. It hands the job back: `pending`, with the position it reached and the time the bucket has
@@ -346,8 +346,8 @@ of PostgreSQL memory.
 
 | Value | Meaning |
 |---|---|
-| `None` (default) | Per slice when every transformation is per record and every slice runs the same ones: the pipeline does not override `should_apply_transformation`, and `define_transformations` does not choose steps by looking at the records. |
-| `True` | Always per slice. A batch transformation then gets one slice's records per call, so do not use it for a step that needs the whole job (a total, a sort). |
+| `None` (default) | Per slice when every transformation is a `@transformation(per_record=True)` function whose options are plain values (text, numbers, dates, or tuples of them), and every slice runs the same ones: the pipeline does not override `should_apply_transformation`, and `define_transformations` does not choose steps by looking at the records. |
+| `True` | Always per slice. A batch transformation then gets one slice's records per call, and a `RecordTransformation` subclass starts its state again, so do not use it for a step that needs the whole job (a total, a sort, removing duplicates). Use it for a subclass that only shares a client. |
 | `False` | The whole job is transformed first. |
 
 When a job is transformed per slice:
