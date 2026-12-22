@@ -273,14 +273,16 @@ A worker runs one job at a time, so a job waiting for tokens keeps its worker. A
 records take longer than `RECORD_RATE_PARK_SECONDS` (30) to send at the run's rate does not wait
 on its worker. Instead it is **parked**:
 
-1. The first delivery fetches and transforms the job's records as usual, then saves them on the
-   job's row, before it sends anything.
+1. The first delivery fetches the job's records and saves them on the job's row, before it sends
+   anything. If every transformation is [per record](../core-concepts/per-record-and-async.md),
+   the records are saved as fetched and only the first slice is transformed. Otherwise the whole
+   job is transformed first and its output is saved.
 2. It sends one slice: about `RECORD_RATE_PARK_SECONDS` of the rate, at least one record.
 3. It hands the job back: `pending`, with the position it reached and the time the bucket has
    its next token. The worker takes the next message meanwhile.
 4. The manager sends the job again at that time, behind whatever other runs queued meanwhile.
-   Any worker resumes it from the saved records (no fetch, no transformations), asks
-   `define_destination` again for the next slice, and sends it.
+   Any worker resumes it from the saved records without fetching again, transforms the next
+   slice if the records were saved as fetched, asks `define_destination` again, and sends it.
 5. The last slice completes the job.
 
 For example, 1000 records in one job at 1 record a minute used to hold a worker for about 17
@@ -322,11 +324,52 @@ A job is not parked, and keeps its worker as before, when it sends to a pipeline
 records would not be JSON. Each case is logged as `record_rate_park_unavailable` with its
 `reason`. `RECORD_RATE_PARK_SECONDS=0` turns parking off.
 
+##### Records that grow in a transformation
+
+A job may start as 200 ids and become 200 records of 5 MB. Write the step that builds the large
+record per record, and PostgreSQL holds the ids only:
+
+```python
+from reflowfy import Record, RuntimeParams, transformation
+
+
+@transformation(per_record=True)
+def load_document(record: Record, runtime_params: RuntimeParams) -> Record:
+    return {**record, "document": "x" * 5_000_000}
+```
+
+Measured with 200 such records at 5 a minute, the job's row held 2.7 KB and PostgreSQL used
+4 MB. With the whole job transformed first, 60 of them already took 315 MB on the row and 1.6 GB
+of PostgreSQL memory.
+
+`transform_per_slice` on the pipeline class changes when this happens (1.1.19 or later):
+
+| Value | Meaning |
+|---|---|
+| `None` (default) | Per slice when every transformation is per record and the pipeline does not override `should_apply_transformation`. |
+| `True` | Always per slice. A batch transformation then gets one slice's records per call, so do not use it for a step that needs the whole job (a total, a sort). |
+| `False` | The whole job is transformed first. |
+
+When a job is transformed per slice:
+
+- A record that fails in a later slice fails the job after the earlier slices were sent. A retry
+  sends on from the position.
+- `SkipJob` in a later slice drops the records that are left. What was sent stays sent.
+- Each slice starts from the job's own `runtime_params`. What a transformation writes there is not
+  seen by the next slice.
+- A slice that becomes more records than one delivery may send makes the job fall back to being
+  transformed whole.
+
+Upgrade every worker before you rely on it: an older worker that picks up such a job fails it
+rather than send records that were not transformed. `/retry-failed` sends it on.
+
 What you see:
 
-- **Logs.** `job_parked` (records sent, records left, `resume_in_seconds`) and `job_resumed`.
+- **Logs.** `record_rate_plan_saved` (`plan_bytes`, a warning when more than 16 MiB of transformed
+  records are saved), `job_parked` (records sent, records left, `resume_in_seconds`) and `job_resumed`.
 - **Metric.** `reflowfy_jobs_processed_total{status="parked"}`, one count per park.
-- **Job stats.** The job's `stats` add up all its deliveries, with `record_rate_parks`. While the
+- **Job stats.** The job's `stats` add up all its deliveries, with `record_rate_parks`, and
+  `transformed_per_slice` when each slice was transformed as it was sent. While the
   job is parked they also show `parked`, `records_left` and `resume_in_seconds`. The job row's
   `parked_sent` is the position.
 - **Run stats.** `record_rate` in `/executions/{id}/stats` adds `jobs_parked` and `parks`.
