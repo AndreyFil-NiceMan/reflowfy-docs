@@ -123,6 +123,7 @@ The shipper batches on a background thread and never blocks job processing. If E
 | `reflowfy_job_processing_duration_seconds` | histogram | `pipeline` | Time per job. |
 | `reflowfy_records_processed_total` | counter | `pipeline` | Records sent. |
 | `reflowfy_records_skipped_total` | counter | `pipeline`, `transformation` | Records dropped with `SkipRecord`, an invalid `record_type`, or `on_error="skip"`. |
+| `reflowfy_source_fetches_total` | counter | `pipeline`, `source` | Sources read by a pipeline's own code, inside a transformation or hook. |
 | `reflowfy_records_deduplicated_total` | counter | `pipeline` | Records not sent because another job already sent them. |
 | `reflowfy_step_retries_total` | counter | `pipeline`, `step` | Step retries inside jobs. |
 | `reflowfy_record_rate_wait_seconds_total` | counter | `pipeline` | Seconds sends waited for the [record rate limit](./executions.md#records-per-minute). |
@@ -172,6 +173,7 @@ Each job row has a `stats` JSON, returned by `GET /executions/{id}/jobs`:
 | `step_retries` | `{step: retries}`, only when a step retried. |
 | `retry_count`, `error_history`, `retry_scheduled`, `retry_in_seconds` | Only for a pipeline with `job_retry`. |
 | `destinations`, `destinations_failed_optional` | Only for a per-record destination or `fan_out`. |
+| `source_fetches` | `{source: {calls, records, seconds}}`, only when the job's own code [read a source](../core-concepts/lookups.md). |
 | `started_pipelines` | `{target: {runs, records}}`, only when the job started child runs. |
 | `record_rate_limit`, `record_rate_tokens`, `record_rate_sends`, `record_rate_carried`, `record_rate_wait_seconds` | Only under a [record rate limit](./executions.md#records-per-minute): the rate, records paid for, paced sends, tokens from an earlier job's leftovers, seconds waited. `record_rate_stopped` when the run ended mid-send. `record_rate_parks` for a [parked](./executions.md#long-jobs-park-between-slices) job (and, while parked, `parked`, `records_left`, `resume_in_seconds`). |
 

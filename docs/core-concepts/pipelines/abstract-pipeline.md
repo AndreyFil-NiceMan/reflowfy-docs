@@ -305,7 +305,9 @@ How each destination is paced is in
 
 `self.load_query("orders.sql")` reads a template from the project's `queries/` directory (searched
 recursively; a `.json` file is parsed to a dict). `self.load_query_text(name)` returns the raw
-text. The module-level `load_query` from `reflowfy` does the same in a plain function.
+text. The module-level `load_query` from `reflowfy` does the same in a plain or
+decorated function: it looks in the first `queries/` directory that has the file, starting above
+the file that calls it.
 
 ## Other helpers
 

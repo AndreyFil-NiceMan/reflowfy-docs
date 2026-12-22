@@ -36,6 +36,7 @@ const mainSidebar: SidebarsConfig[string] = [
         link: {type: 'doc', id: 'core-concepts/transformations'},
         items: [
           'core-concepts/per-record-and-async',
+          'core-concepts/lookups',
           'core-concepts/skipping',
         ],
       },

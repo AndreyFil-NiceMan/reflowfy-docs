@@ -163,7 +163,7 @@ See [Transformations](../core-concepts/transformations.md) and
 
 Query templates. Inside a pipeline or transformation, `self.load_query("example_query.sql")`
 finds the file anywhere under `queries/` (subfolders too), returning `.json` parsed to a dict
-and `.sql`/`.txt` as text. Outside a class, `from reflowfy import load_query`.
+and `.sql`/`.txt` as text. In a plain or decorated function, `from reflowfy import load_query`.
 
 In SQL templates every `{{ value }}` becomes a bound parameter (never pasted into the SQL), and a
 table or column name needs `{{ name | ident }}`. See [SQL source](../sources/sql.md).
