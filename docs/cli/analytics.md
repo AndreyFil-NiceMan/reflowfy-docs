@@ -16,7 +16,7 @@ only what is missing, and moves the tables' TTL when `ANALYTICS_RETENTION_DAYS` 
 
 ```bash
 reflowfy analytics init
-# ✓ Applied version(s) [1]
+# ✓ Applied version(s) [1, 2]
 reflowfy analytics init
 # ✓ Schema up to date
 ```
@@ -33,7 +33,7 @@ batch that is sent twice only once, and each retention shown (`!` when it is not
 ```bash
 reflowfy analytics status
 # ClickHouse 25.8.2.29, database reflowfy
-# Schema versions applied: [1]
+# Schema versions applied: [1, 2]
 # ✓ executions: kept 30 days
 # ...
 # ✓ Ready

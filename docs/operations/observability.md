@@ -267,3 +267,64 @@ in its `stats` (`GET /executions/{id}/jobs`); with `job_retry`, each `error_hist
 stops.
 
 Every log line written inside a span carries its ECS `trace.id` and `span.id`, so in Kibana a line links to its trace and a trace to its lines. Nothing extra to install.
+
+## Traces and metrics in ClickHouse
+
+With [run history](./history.md) on, Reflowfy can keep the same spans, and the services' CPU,
+memory and dropped log lines, in your ClickHouse. An OpenTelemetry collector writes them. It is off
+by default.
+
+On Kubernetes the chart runs the collector:
+
+```yaml
+telemetry:
+  enabled: true          # needs analytics.enabled; leave observability.otel.endpoint blank
+clickhouse:
+  users:
+    collector: reflowfy_collector   # blank: the writer
+  collectorPassword: '…'            # or key collector-password in clickhouse.existingSecret
+```
+
+If you deploy with `helm template` (GitOps), create a Secret with the key `token` yourself and name
+it in `telemetry.existingSecret`: the generated token would change on every render.
+The services and the collector read the token when they start: after changing it, restart them all.
+
+With Docker Compose, set these in `.env` and start both profiles:
+
+```bash
+ANALYTICS_ENABLED=true
+TELEMETRY_ENABLED=true
+OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
+OTLP_TOKEN=pick-a-token
+```
+
+```bash
+docker compose --profile analytics --profile telemetry up -d
+```
+
+Then make the tables, with the same variables set:
+
+```bash
+TELEMETRY_ENABLED=true reflowfy analytics init
+```
+
+A collector user of its own needs these grants (the reader, `SELECT ON otel.*`):
+
+```sql
+GRANT INSERT ON otel.*, SELECT(TraceId, Timestamp) ON otel.otel_traces TO reflowfy_collector;
+```
+
+| Setting | Default | What it does |
+|---|---|---|
+| `TELEMETRY_ENABLED` | `false` | `analytics init` makes the tables; the manager reads them. |
+| `TELEMETRY_DATABASE` | `otel` | Their database. |
+| `TELEMETRY_RETENTION_DAYS` | `30` | How long they are kept; run `init` again after a change. |
+
+`GET /analytics/jobs/{job_id}/trace` answers a job's spans, each with its parent, offset, duration,
+attributes and events. `traces` lists the job's traces, the newest first: a failed run that was
+retried is there too, asked for with `?trace_id=`. A job whose trace was not kept says so.
+`GET /analytics/system?from=&to=` answers CPU (cores), memory and dropped log lines per process,
+and the depth of the DLQ.
+
+If ClickHouse is down for longer than the collector can retry, spans and metrics of that time are
+lost. Run history is not: the manager copies it itself.
