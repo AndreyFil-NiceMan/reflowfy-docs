@@ -146,7 +146,7 @@ deployments in Kubernetes). Defaults are what the code uses when a variable is u
 | `HOST` / `PORT` | `0.0.0.0` / `8001` | Bind address and port. |
 | `EXECUTION_MODE` | `distributed` | `local` runs jobs in the manager process; `distributed` sends them to Kafka. A run's `mode` overrides it. The scaffolded Compose file sets `local`. |
 | `MAX_IN_FLIGHT_JOBS` | `1000` | Jobs per execution kept `dispatched`/`running` at once; the window is topped up as jobs finish. |
-| `CHECKPOINT_BATCH_SIZE` | `1000` | Jobs saved per planning batch (reported as "checkpoints" in stats). |
+| `CHECKPOINT_BATCH_SIZE` | `1000` | Jobs saved per planning batch (reported as "checkpoints" in stats). Written in inserts of about 4 MiB when the jobs carry many records. |
 | `DRIVER_LEASE_SECONDS` | `60` | How long another manager waits before taking over an execution whose dispatch loop stopped heartbeating. |
 | `JOB_LEASE_SWEEP_SECONDS` | `60` | How often expired job leases are checked. |
 | `JOB_RUNNING_LEASE_SECONDS` | `300` | A `running` job with no worker heartbeat for this long goes back to `pending`. |
