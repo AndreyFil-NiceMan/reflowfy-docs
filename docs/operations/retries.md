@@ -42,7 +42,7 @@ retry = RetryConfig(
 
 The bounds clamp the computed wait, so lowering `min_wait_seconds` alone does not shorten it: `min_wait_seconds=0.05` still waits 2 s before the first retry. In tests, lower both: `RetryConfig(max_attempts=3, multiplier=0.05, min_wait_seconds=0.05)`.
 
-An error carrying a `retry_after` (for example an HTTP `Retry-After` on a 429 or 503 from `api_destination`) waits that long instead, up to `max_wait_seconds`.
+An error carrying a `retry_after` (for example an HTTP `Retry-After` on a 429 or 503 from `api_destination`) waits that long instead, kept between `min_wait_seconds` and `max_wait_seconds`.
 
 ### Where to set it
 
@@ -71,7 +71,7 @@ async def enrich(record, runtime_params):
 dest = api_destination(url="https://hooks.example.com/ingest", retry_config=RetryConfig(max_attempts=5))
 ```
 
-`sql_source`, `s3_source` and `id_based_api_source` take `retry=` too. A custom `BaseSource` or `BaseTransformation` subclass can set a `retry` class attribute. For a per-record step, each attempt gets the full `timeout`, and `on_error` applies only after the last attempt.
+`sql_source`, `s3_source` and `id_based_api_source` take `retry=` too. A custom `BaseSource` or `BaseTransformation` subclass can set a `retry` class attribute. For a per-record step, each attempt gets the full `timeout`, and `on_error` applies only after the last attempt. A per-record `api_destination` likewise retries [each request on its own](../destinations/api.md#errors-and-retries).
 
 ### What is retried by default
 
