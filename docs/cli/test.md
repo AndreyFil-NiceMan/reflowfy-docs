@@ -31,7 +31,7 @@ the problems of the whole project.
 |---|---|---|
 | `-l`, `--limit N` | `100` | Maximum records fetched. |
 | `--dry-run` | off | Print the records instead of sending them. Everything else (including the source read) is real. |
-| `-v`, `--verbose` | `0` | `-v` adds step timings, the runtime params and full tracebacks; `-vv` also prints every record. |
+| `-v`, `--verbose` | `0` | `-v` adds each job's step lines, step timings, the runtime params and full tracebacks; `-vv` also prints every record. |
 | `-p`, `--param KEY=VALUE` | | Set a parameter. Repeatable. |
 | `--no-input` | off | Never prompt; fail (exit 2) if a required parameter is missing. |
 | `--json` | off | Write a machine-readable report to stdout. |
@@ -96,7 +96,8 @@ never open it.
    (batch 1 of 1, a first attempt).
 3. Fetches up to `--limit` records, applies each transformation and reports records in and out,
    skips with their reasons (`SkipRecord`), steps declined by `should_apply_transformation`, and
-   a job dropped with `SkipJob`.
+   a job dropped with `SkipJob`. A source split into several jobs gets one line per step, with
+   the jobs added up; `-v` shows every job's own lines, with timings.
 4. Health-checks and sends to the real destination, unless `--dry-run`, at the pipeline's
    [rate limits](#rate-limits).
 
@@ -113,7 +114,9 @@ it against the real source, say so.
 
 A failing step names itself, the record's position and the line. Logs are plain text (set
 `LOG_JSON=true` in your shell for JSON) and use the same events as the worker, so
-`LOG_DESTINATION=elastic` ships a CLI run's logs too, as `service.name: cli`.
+`LOG_DESTINATION=elastic` ships a CLI run's logs too, as `service.name: cli`. The text lines leave
+out the execution id and the tested pipeline's name, which are the same on every line; JSON and
+Elasticsearch logs keep them.
 
 ## Rate limits
 
