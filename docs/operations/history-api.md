@@ -24,8 +24,8 @@ curl -H "Authorization: Bearer $REFLOWFY_API_TOKEN" \
 | `GET /analytics/pipelines/{name}/errors` | failures by error type: how many, in how many jobs and runs, first and last seen, a sample message |
 | `GET /analytics/pipelines/{name}/steps` | each step: p50/p95/p99 time, records in/out, how many it skipped; slowest first |
 | `GET /analytics/pipelines/{name}/skip-reasons` | why records were skipped (per step) and why jobs were dropped |
-| `GET /analytics/executions` | the runs, newest first. Filters: `pipeline`, `state` (comma-separated), `triggered_by` |
-| `GET /analytics/executions/{id}` | one run: its row, jobs by outcome, the spread of job times, the slowest jobs |
+| `GET /analytics/executions` | the runs, newest first, each with its job counts (`total_jobs`, `jobs_completed`, `jobs_failed`, `deduplicated_jobs`) and record counts (`records_in`, `records_out`, `records_skipped`, `records_deduplicated`), counted as `GET /executions` counts them (`jobs_completed` includes deduplicated jobs and jobs dropped with `SkipJob`), so a run's numbers stay the same once it is read from the history. Filters: `pipeline`, `state` (comma-separated), `triggered_by` |
+| `GET /analytics/executions/{id}` | one run: its row (with the same counts), jobs by outcome, the spread of job times, the slowest jobs |
 | `GET /analytics/executions/{id}/jobs` | its jobs. Filters: `outcome`, `error_type` |
 | `GET /analytics/executions/{id}/lineage` | the runs it started with `start_pipeline`, and the runs those started |
 | `GET /analytics/jobs/{job_id}` | every finished attempt of a job, newest first, each with its steps. Add `execution_id` when you know it: the read is faster |
