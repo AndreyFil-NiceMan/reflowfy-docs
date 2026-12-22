@@ -130,7 +130,6 @@ CI. See [`reflowfy test`](../cli/test.md).
 The starter test runs the pipeline on records you give it, with no network:
 
 ```bash
-uv add --dev "reflowfy[test]"
 uv run pytest
 ```
 
@@ -164,7 +163,7 @@ reflowfy run --build -d
 
 This starts PostgreSQL, pgAdmin, the ReflowManager (in `local` mode: jobs run in the manager
 process, no Kafka) and the API. Open the Swagger UI at
-[http://localhost:8000/docs](http://localhost:8000/docs), or call the pipeline's route:
+[http://localhost:8000/docs](http://localhost:8000/docs) (the command prints the addresses), or call the pipeline's route:
 
 ```bash
 curl -X POST "http://localhost:8000/pipelines/my_pipeline/run?mode=local"

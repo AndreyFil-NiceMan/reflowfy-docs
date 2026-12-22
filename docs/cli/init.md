@@ -78,10 +78,10 @@ for what each part is for.
   prints them with `console_destination`. It declares its parameters as a `RuntimeParams`
   TypedDict, so it is the pattern to copy.
 - **Starter tests** run the sample pipeline with `reflowfy.testing` and show how to mock HTTP
-  calls and record fixtures. Install the test tools with `uv add --dev "reflowfy[test]"`, then
-  `uv run pytest`.
+  calls and record fixtures. Run them with `uv run pytest`.
 - **`pyproject.toml`** lists `reflowfy>=<installed version>` and sets `package = false` (your
-  code under `src/` is loaded from `PYTHONPATH`, not installed). It also turns on
+  code under `src/` is loaded from `PYTHONPATH`, not installed). Its `dev` group brings the test
+  tools (`reflowfy[test]`); the images leave that group out. It also turns on
   [type checking](#type-checking).
 - **The Dockerfiles** are uv-only: they build `FROM` the Reflowfy base image, run
   `uv sync --locked` against your `pyproject.toml` / `uv.lock`, copy `src/`, and run as user
@@ -126,7 +126,7 @@ typeCheckingMode = "standard"
 ```bash
 cd my_project
 reflowfy test my_pipeline --dry-run   # no Docker, fastest loop
-uv add --dev "reflowfy[test]" && uv run pytest
+uv run pytest
 reflowfy run --build                  # the full local stack
 ```
 
