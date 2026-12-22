@@ -105,6 +105,7 @@ destination and Elasticsearch settings to the chart).
 | `ELASTIC_LOG_FLUSH_SECONDS` | `1` | Bulk flush after this many seconds. |
 | `ELASTIC_LOG_QUEUE_MAX` | `50000` | Bounded queue; the oldest lines are dropped when full. |
 | `ELASTIC_LOG_REQUEST_TIMEOUT` | `10` | Seconds per bulk request. |
+| `KIBANA_URL` | _(blank)_ | On the API: the web console links each run's and job's logs there. |
 | `METRICS_PORT` | `9100` | The worker's Prometheus port (`/metrics`). The API and manager serve `/metrics` on their own port. |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | _(blank)_ | OTLP/HTTP endpoint for traces (e.g. Elastic APM `http://apm-server:8200`). Blank disables tracing. |
 | `OTEL_EXPORTER_OTLP_HEADERS` | _(blank)_ | Headers sent with the spans, e.g. `authorization=Bearer%20<token>`. |

@@ -82,6 +82,16 @@ ELASTIC_LOG_INDEX=reflowfy-logs  # daily index reflowfy-logs-YYYY.MM.DD
 
 The shipper batches on a background thread and never blocks job processing. If Elasticsearch is slow or down, lines are dropped oldest-first and counted in `reflowfy_logs_dropped_total`; a non-zero value means log loss, not job loss. `reflowfy test` ships its logs too (as `service.name: cli`) when `LOG_DESTINATION=elastic` is set.
 
+### Links from the web console to Kibana
+
+Set `KIBANA_URL` on the API (`KIBANA_URL` in `.env`, or `observability.kibanaUrl` in the Helm chart)
+and the web console shows **View logs in Kibana** on each run and job. The link opens Discover on
+that run's or job's lines, over the time it ran. Leave it blank and there are no links.
+
+The link needs a data view over `reflowfy-logs-*` whose **ID** is `reflowfy-logs`. When you create it
+in Kibana, open the advanced settings and set *Custom data view ID* to `reflowfy-logs`. Include the
+space in the address if you use one: `https://kibana.internal/s/ops`.
+
 ### Key log events
 
 | `event.action` | Service | Meaning |
@@ -325,6 +335,9 @@ attributes and events. `traces` lists the job's traces, the newest first: a fail
 retried is there too, asked for with `?trace_id=`. A job whose trace was not kept says so.
 `GET /analytics/system?from=&to=` answers CPU (cores), memory and dropped log lines per process,
 and the depth of the DLQ.
+
+The web console draws both: a job's trace in the job's drawer, step by step, and the CPU and memory
+of every process over the last hour on the System page.
 
 If ClickHouse is down for longer than the collector can retry, spans and metrics of that time are
 lost. Run history is not: the manager copies it itself.
