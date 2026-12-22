@@ -346,7 +346,7 @@ of PostgreSQL memory.
 
 | Value | Meaning |
 |---|---|
-| `None` (default) | Per slice when every transformation is per record and the pipeline does not override `should_apply_transformation`. |
+| `None` (default) | Per slice when every transformation is per record and every slice runs the same ones: the pipeline does not override `should_apply_transformation`, and `define_transformations` does not choose steps by looking at the records. |
 | `True` | Always per slice. A batch transformation then gets one slice's records per call, so do not use it for a step that needs the whole job (a total, a sort). |
 | `False` | The whole job is transformed first. |
 
@@ -357,6 +357,9 @@ When a job is transformed per slice:
 - `SkipJob` in a later slice drops the records that are left. What was sent stays sent.
 - Each slice starts from the job's own `runtime_params`. What a transformation writes there is not
   seen by the next slice.
+- `define_destination` gets one slice's records. Its `start_pipeline` requests add up over the
+  slices.
+- Large records that become much smaller are saved transformed, since that takes less space.
 - A slice that becomes more records than one delivery may send makes the job fall back to being
   transformed whole.
 
