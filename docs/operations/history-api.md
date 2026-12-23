@@ -1,0 +1,112 @@
+---
+sidebar_position: 8
+---
+
+# Reading the history: `/analytics/*`
+
+Once [run history](./history.md) is copied to ClickHouse, the API answers questions about it:
+what ran last week, which step is slow, which error keeps coming back. Every route is on the
+public API (the same token as the rest) and is read-only.
+
+```bash
+curl -H "Authorization: Bearer $REFLOWFY_API_TOKEN" \
+  "$API/analytics/pipelines?from=2026-12-01T00:00:00Z"
+```
+
+## The routes
+
+| Route | Answers |
+|---|---|
+| `GET /analytics/status` | how far the copy is: each table's position, lag and rows in flight, who copies, the last failure |
+| `GET /analytics/overview` | jobs by outcome and records out, per hour and in total; the pipelines that failed most |
+| `GET /analytics/pipelines` | per pipeline: runs by state, success rate, records, job p50/p95 time, last run, jobs per day |
+| `GET /analytics/pipelines/{name}/timeseries` | one number over time. `metric`: `jobs`, `records_out`, `failures`, `p95_duration`. `interval`: `5m`, `15m`, `1h`, `6h`, `1d` |
+| `GET /analytics/pipelines/{name}/errors` | failures by error type: how many, in how many jobs and runs, first and last seen, a sample message |
+| `GET /analytics/pipelines/{name}/steps` | each step: p50/p95/p99 time, records in/out, how many it skipped; slowest first |
+| `GET /analytics/pipelines/{name}/skip-reasons` | why records were skipped (per step) and why jobs were dropped |
+| `GET /analytics/executions` | the runs, newest first, each with its job counts (`total_jobs`, `jobs_completed`, `jobs_failed`, `deduplicated_jobs`) and record counts (`records_in`, `records_out`, `records_skipped`, `records_deduplicated`), counted as `GET /executions` counts them (`jobs_completed` includes deduplicated jobs and jobs dropped with `SkipJob`), so a run's numbers stay the same once it is read from the history. Filters: `pipeline`, `state` (comma-separated), `triggered_by` |
+| `GET /analytics/executions/{id}` | one run: its row (with the same counts), jobs by outcome, the spread of job times, the slowest jobs |
+| `GET /analytics/executions/{id}/jobs` | its jobs. Filters: `outcome`, `error_type` |
+| `GET /analytics/executions/{id}/lineage` | the runs it started with `start_pipeline`, and the runs those started |
+| `GET /analytics/jobs/{job_id}` | every finished attempt of a job, newest first, each with its steps. Add `execution_id` when you know it: the read is faster |
+
+`GET /analytics/jobs/{job_id}/trace` and `GET /analytics/system` need
+[telemetry](./observability.md#traces-and-metrics-in-clickhouse); without it they answer
+`{"available": false, "reason": "…"}`.
+
+## Time ranges
+
+Routes that look over time take `from` and `to` (UTC; a time without a zone is read as UTC).
+Without them the range is the last 24 hours. A range may not start further back than the
+history is kept: `ANALYTICS_RETENTION_DAYS`, or `ANALYTICS_MAX_RANGE_DAYS` when you set a
+shorter limit. Asking for more is a `422` that says the limit.
+
+A time series returns at most 2000 points; a finer `interval` over a long range is a `422`.
+An interval of an hour or more is read from the hourly totals, a finer one from the jobs
+themselves.
+
+## Pages
+
+`/analytics/executions` and `/analytics/executions/{id}/jobs` return `limit` rows (50 by
+default, at most 200) and a `next_cursor`. Pass it back as `cursor` for the next page; `null`
+means that was the last one.
+
+## Runs that are not copied yet
+
+A run is copied when it ends. So that the list is never missing the newest runs,
+`/analytics/executions` also reads Postgres: a run still open, or ended a moment ago, is in the
+list with `"source": "live"`; a copied one has `"source": "history"`. A run is never listed
+twice.
+
+The routes for one run (`/analytics/executions/{id}` and below) read history only. For a run
+that has not ended they answer `404` and say so; use `/executions/{id}/stats` for it.
+
+## Failures and failed jobs
+
+A job that failed, was retried with `/retry-failed` and failed again is in history twice, one
+row per attempt. So the answers keep two numbers apart:
+
+- **failures**: every failed attempt;
+- **failed jobs**: the jobs whose latest attempt failed.
+
+## What the answers mean when something is off
+
+| Status | Means |
+|---|---|
+| `404` on every route, with a hint | history is off (`ANALYTICS_ENABLED`); see [Run history](./history.md#turn-it-on) |
+| `404` on one run or job | not in history: still running, not copied yet (see `/analytics/status`), or older than the retention |
+| `422` | the request cannot be answered as asked: a range past the limit, an unknown `metric`, `interval`, `state`, `triggered_by` or `outcome`, a cursor this API did not give, a time before 1970 or after 2298 |
+| `503` | ClickHouse did not answer, or refused the query. Runs are not affected; `/analytics/status` still answers (it reads Postgres) and names the copy's last failure |
+
+## A read-only user
+
+By default the routes read as the user that writes. Give them their own user that may only
+`SELECT`:
+
+```sql
+CREATE USER reflowfy_reader IDENTIFIED BY '...';
+GRANT SELECT ON reflowfy.* TO reflowfy_reader;
+```
+
+| Variable | Default | |
+|---|---|---|
+| `CLICKHOUSE_QUERY_USER` / `CLICKHOUSE_QUERY_PASSWORD` | the writer | the user the `/analytics/*` routes read as |
+| `ANALYTICS_MAX_RANGE_DAYS` | the retention | the longest range one request may ask for |
+| `ANALYTICS_QUERY_TIMEOUT_SECONDS` | `10` | ClickHouse stops a query after this long (a `503`) |
+| `ANALYTICS_MAX_RESULT_ROWS` | `100000` | ClickHouse refuses a query that would return more (a `503`) |
+
+With Helm: `clickhouse.users.reader` and `clickhouse.readerPassword` (or the key
+`reader-password` in `clickhouse.existingSecret`), `analytics.maxRangeDays`,
+`analytics.queryTimeoutSeconds`, `analytics.maxResultRows`. Only the manager needs them.
+
+Grant `SELECT` as above rather than putting the user under a `readonly = 1` profile: the
+reads set their own limits, which such a profile forbids (every route would answer `503`).
+
+Whoever the user is, every query runs read-only, with that time and row limit, and takes the
+values of your request as parameters, never as part of the statement.
+
+## Watching it
+
+Metrics, labelled `query` (the route's read, such as `pipelines` or `execution_jobs`):
+`reflowfy_analytics_query_seconds` and `reflowfy_analytics_query_errors_total`. A failed
+query logs `analytics_query_failed` with the error's type.

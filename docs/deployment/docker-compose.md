@@ -9,7 +9,8 @@ PostgreSQL, pgAdmin, the ReflowManager and the API, built from your project.
 
 ## Before you start
 
-- Docker with Compose v2 (BuildKit is on by default).
+- Docker with Compose 2.24 or later (`docker compose version`): older ones cannot read the
+  optional `env_file` of the scaffolded file.
 - The Reflowfy base image, loaded once per version:
   `docker load < reflowfy-base-<version>.tar.gz`
   (see [Installation](../getting-started/installation.md#the-base-image-for-docker-builds)).
@@ -42,7 +43,7 @@ loop, [`reflowfy test`](../cli/test.md) is faster: it needs no Docker at all.
 | `postgres` | 5432 | PostgreSQL 15 (`reflowfy` / `reflowfy`, database `reflowfy`), data in the `postgres_data` volume |
 | `pgadmin` | 5050 | pgAdmin (`admin@admin.com` / `admin`) |
 | `reflow-manager` | 8001 | Orchestrator. `EXECUTION_MODE: local`: it plans **and runs** the jobs in-process |
-| `api` | 8000 | Typed run routes, Swagger UI at `/docs` |
+| `api` | 8000 | Typed run routes, Swagger UI at `/docs`, the [web console](../operations/web-console.md) at `/ui` |
 
 The stack has **no Kafka and no worker**: Kafka settings are ignored in `local` mode. A
 run uses the manager's mode, so there is nothing to pass:
@@ -87,22 +88,58 @@ The Compose file passes these from `.env` (with defaults) to the API and the man
 | `LOG_DESTINATION` | `stdout` | `stdout`, `elastic` or `both`. |
 | `LOG_LEVEL` / `LOG_JSON` | `INFO` / `true` | |
 | `ELASTIC_LOG_*` | | Log shipping to Elasticsearch. |
-| `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_TRACES_SAMPLER_ARG` | _(empty)_, `0.1` | Tracing. |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_TRACES_SAMPLER`, `OTEL_TRACES_SAMPLER_ARG` | _(empty)_, `traceidratio`, `0.1` | Tracing. |
+| `REFLOWFY_TRACE_SAMPLE_RATIO`, `REFLOWFY_TRACE_KEEP_ERRORS`, `REFLOWFY_TRACE_SLOW_JOB_SECONDS`, `REFLOWFY_TRACE_STEPS` | _(empty)_, `true`, _(empty)_, `true` | [Which jobs keep their trace](../operations/observability.md#traces). |
 | `POSTGRES_IMAGE`, `PGADMIN_IMAGE`, `REFLOWFY_BASE_IMAGE` | | Images. |
 
 The manager also gets `DATABASE_URL`, `PIPELINE_MODULE: pipelines`, `EXECUTION_MODE: local`; the
-API gets `REFLOW_MANAGER_URL: http://reflow-manager:8001`. Anything else (your pipelines'
-`secret("ENV")` variables, [tuning variables](../getting-started/configuration.md#service-environment-variables))
-goes into the service's `environment:` block, or a `docker-compose.override.yml`:
+API gets `REFLOW_MANAGER_URL: http://reflow-manager:8001`.
+[Tuning variables](../getting-started/configuration.md#service-environment-variables) go into the
+service's `environment:` block, or a `docker-compose.override.yml`:
 
 ```yaml
 # docker-compose.override.yml (picked up by docker compose automatically)
 services:
   reflow-manager:
     environment:
-      ORDERS_DB_URL: postgresql://app:secret@host.docker.internal:5432/orders
       MAX_IN_FLIGHT_JOBS: "200"
 ```
+
+### Your pipelines' variables
+
+What your pipelines read (`secret("ORDERS_DB_URL")`) goes in `.env.pipelines` beside the Compose
+file, one `KEY=value` per line. The manager and the API load it; the file may be absent.
+
+```bash
+# .env.pipelines
+ORDERS_DB_URL=postgresql://app:secret@host.docker.internal:5432/orders
+```
+
+A project made by an older `reflowfy init` needs this on its `reflow-manager` and `api` services
+(`reflowfy run` says so when a variable would not arrive):
+
+```yaml
+env_file:
+  - path: .env.pipelines
+    required: false
+```
+
+## Run history in ClickHouse
+
+The Compose file has a ClickHouse service under the `analytics` profile, off unless asked for:
+
+```bash
+# .env
+ANALYTICS_ENABLED=true
+
+docker compose --profile analytics up -d
+docker compose exec reflow-manager reflowfy analytics init
+```
+
+The manager reaches it as `http://clickhouse:8123` (user `default`, password
+`CLICKHOUSE_PASSWORD`, default `reflowfy`). To use another ClickHouse, set `CLICKHOUSE_URL`,
+`CLICKHOUSE_USER` and `CLICKHOUSE_PASSWORD` in `.env` and leave the profile off. See
+[Run history](../operations/history.md).
 
 ## Trying distributed mode locally
 

@@ -70,12 +70,15 @@ const mainSidebar: SidebarsConfig[string] = [
     type: 'category',
     label: 'Running Pipelines',
     items: [
+      'operations/web-console',
       'operations/executions',
       'operations/retries',
       'operations/deduplication',
       'operations/scheduling',
       'operations/chaining',
       'operations/observability',
+      'operations/history',
+      'operations/history-api',
     ],
   },
   {
@@ -97,6 +100,7 @@ const mainSidebar: SidebarsConfig[string] = [
       'cli/test',
       'cli/validate',
       'cli/skill',
+      'cli/analytics',
       'cli/version',
     ],
   },
@@ -106,6 +110,7 @@ const mainSidebar: SidebarsConfig[string] = [
     items: [
       'deployment/docker-compose',
       'deployment/kubernetes',
+      'deployment/upgrading',
     ],
   },
 ];

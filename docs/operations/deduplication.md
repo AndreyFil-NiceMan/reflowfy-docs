@@ -52,7 +52,9 @@ The worker claims those hashes in PostgreSQL in bulk, before it sends. Records a
 Details worth knowing:
 
 - A claim held by the **same** job counts as won: a job re-run after its worker died is not a duplicate of itself.
-- A job that fails releases its claims, so its retry, or another run, can send the records.
+- A job that fails keeps the claims of the records its destination had already acknowledged and
+  releases the rest, so its retry sends only what was not delivered. A retry with nothing left to
+  send ends `completed`. A custom destination that does not say what it wrote is sent everything again.
 - A job that meets records another **running** job has claimed waits for that job to end ([below](#overlapping-runs)).
 - A job whose transformations dropped every record is not a duplicate; it simply sends nothing.
 - When records were dropped, `define_destination` is called again with only the records that remain, so a destination built from the records (an `api_destination` body, for example) matches what is sent. A [per-record destination or a `fan_out`](../destinations/per-record-destinations.md) is not re-resolved; each record is deduplicated against each of its own destinations, so one record sent to two topics is two independent writes.
@@ -130,6 +132,7 @@ Claims are kept for `CONTENT_DEDUP_RETENTION_HOURS` (default `24`), then purged 
 
 ## Observability
 
+- Log: `dedup_sent_kept` when a failed job had already delivered some of its records.
 - Log: `Job <id>: N of M records already processed — dropped` (event `records_deduplicated`), or `job_deduplicated` when nothing was new.
 - Log: `dedup_waiting` when a job waits for another one, with that job's id in `held_by`.
 - Job stats: `records_deduplicated`, and `dedup_waits` (how often the job waited).

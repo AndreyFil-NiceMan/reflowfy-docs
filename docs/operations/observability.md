@@ -33,7 +33,7 @@ Logs are one ECS-shaped JSON object per line:
 }
 ```
 
-Every line carries `@timestamp`, `log.level`, `message`, `service.name`, `service.version`, `service.environment` and `host.name`; in Kubernetes also `kubernetes.pod.name`, `kubernetes.namespace` and `kubernetes.node.name`. Inside a job, `execution_id`, `job_id` and `pipeline_name` are bound automatically. A failure adds `error.type`, `error.message` and `error.stack_trace`.
+Every line carries `@timestamp`, `log.level`, `message`, `service.name`, `service.version`, `service.environment` and `host.name`; in Kubernetes also `kubernetes.pod.name`, `kubernetes.namespace` and `kubernetes.node.name`. Inside a job, `execution_id`, `job_id` and `pipeline_name` are bound automatically, and with tracing on, `trace.id` and `span.id` (see [Traces](#traces)). A failure adds `error.type`, `error.message` and `error.stack_trace`.
 
 **Filter on `event.action`, not on the message.** It is a stable snake_case name for what happened (`job_completed`, `job_failed`, `records_skipped`, ...).
 
@@ -82,6 +82,16 @@ ELASTIC_LOG_INDEX=reflowfy-logs  # daily index reflowfy-logs-YYYY.MM.DD
 
 The shipper batches on a background thread and never blocks job processing. If Elasticsearch is slow or down, lines are dropped oldest-first and counted in `reflowfy_logs_dropped_total`; a non-zero value means log loss, not job loss. `reflowfy test` ships its logs too (as `service.name: cli`) when `LOG_DESTINATION=elastic` is set.
 
+### Links from the web console to Kibana
+
+Set `KIBANA_URL` on the API (`KIBANA_URL` in `.env`, or `observability.kibanaUrl` in the Helm chart)
+and the web console shows **View logs in Kibana** on each run and job. The link opens Discover on
+that run's or job's lines, over the time it ran. Leave it blank and there are no links.
+
+The link needs a data view over `reflowfy-logs-*` whose **ID** is `reflowfy-logs`. When you create it
+in Kibana, open the advanced settings and set *Custom data view ID* to `reflowfy-logs`. Include the
+space in the address if you use one: `https://kibana.internal/s/ops`.
+
 ### Key log events
 
 | `event.action` | Service | Meaning |
@@ -117,6 +127,12 @@ The shipper batches on a background thread and never blocks job processing. If E
 | `job_parked`, `job_resumed`, `record_rate_park_unavailable`, `parked_plan_missing` | worker | A long record-limited job [parked](./executions.md#long-jobs-park-between-slices) after a slice, was resumed, could not be parked (`reason`), or had a position but no saved records (run from the start). |
 | `record_rate_db_error`, `record_rate_lookup_failed`, `record_rate_give_back_failed` | worker | The record bucket could not be read or written (waited out, sent at the planned rate, or unused tokens dropped). |
 | `rate_limit_changed` | manager | A rate was [changed mid-run](./executions.md#changing-a-rate-mid-run). |
+| `worker_registered`, `worker_stopped` | worker | A worker wrote its [presence row](#platform-health) when it connected; marked it stopped after draining. |
+| `worker_heartbeat_failed`, `worker_heartbeat_restored`, `worker_stop_not_recorded` | worker | The presence row could not be written (logged once per outage; jobs go on), was written again, or could not be marked stopped. |
+| `system_health_probe_failed` | manager | A part of `GET /system/health` (Postgres, Kafka, the worker rows) could not be checked; that part reads `down`. |
+| `live_feed_started`, `live_feed_stopped` | manager | The first console opened the [live updates](./executions.md#live-updates); the last one left. |
+| `live_feed_failed` | manager | The executions could not be read, so every open stream was ended; consoles poll until they can open one again. |
+| `live_stream_unavailable`, `live_stream_lost` | API | The manager gave no stream (a 502 to the caller); an open one broke off. |
 
 ## Metrics
 
@@ -138,6 +154,8 @@ The shipper batches on a background thread and never blocks job processing. If E
 | `reflowfy_executions_no_data_total` | counter | `pipeline`, `reason` | Executions that completed with no data from their source: `no_jobs` or `no_records`. |
 | `reflowfy_active_workers` | gauge | | Worker running (1) or stopped (0). |
 | `reflowfy_dlq_depth` | gauge | | Pending entries in the DLQ queue. |
+| `reflowfy_live_streams` | gauge | | Open [live update](./executions.md#live-updates) streams on this manager. |
+| `reflowfy_live_feed_read_seconds` | histogram | | Time of the one read a round that all of them share. |
 | `reflowfy_logs_dropped_total` | counter | | Log lines the Elasticsearch shipper dropped. |
 
 `status` values of `reflowfy_jobs_processed_total`:
@@ -162,6 +180,38 @@ Labels are low-cardinality on purpose. Never put an id, a message or a record va
 
 The scaffolded Docker Compose stack starts Prometheus (`:9090`) and Grafana (`:3000`) with a provisioned **Reflowfy Overview** dashboard.
 
+## Platform health
+
+`GET /system/health` (on the manager, and through the API with the token) says whether each part of the platform works, as `ok`, `degraded` or `down`. The top `status` is the worst part's.
+
+```json
+{
+  "status": "degraded",
+  "mode": "distributed",
+  "components": [
+    {"name": "manager", "status": "ok", "detail": "reflow-manager 1.4.0"},
+    {"name": "postgres", "status": "ok", "detail": "31 of 200 connections · 1.2 ms"},
+    {"name": "kafka", "status": "ok", "detail": "reflow.jobs lag 2,184 over 6 partitions",
+     "lag": 2184, "partitions": [{"partition": 0, "lag": 0}, "..."]},
+    {"name": "workers", "status": "degraded",
+     "detail": "5 online · 3 busy · 1 stale · partition 5 held by no worker"}
+  ],
+  "workers": [{"hostname": "worker-7f9c", "status": "online", "partitions": [0],
+               "current_job_id": "…", "job_outcomes": {"completed": 412, "failed": 3, "redelivered": 1}, "heartbeat_at": "…"}]
+}
+```
+
+| Part | `degraded` / `down` when |
+|------|--------------------------|
+| `manager` | `degraded`: a background component (a scheduler, the start poller) failed to start; `down` while starting. |
+| `postgres` | `degraded` at 90 % of `max_connections`; `down` when the round trip fails. |
+| `kafka` (distributed) | `degraded`: the job topic has no partitions; `down`: not reached within 5 s. `lag` is how far the workers' group is behind, per partition. |
+| `workers` (distributed) | `down`: no worker online; `degraded`: a partition of the job topic is held by no online worker, so its jobs wait. |
+
+Each worker writes its own row every `WORKER_HEARTBEAT_SECONDS` (10): its partitions, the job in hand and its deliveries since it started, by outcome (`job_outcomes`: the `status` labels of `reflowfy_jobs_processed_total`, so a redelivered or superseded delivery is not counted as completed). A worker that missed three of its own beats is `stale` (killed, or it cannot reach Postgres); one that drained on SIGTERM is `stopped`. Stopped and stale workers are listed for an hour; their rows are deleted after a day. In local mode the manager runs the jobs, so there are no workers and no Kafka part.
+
+The web console's **System** page shows this report, and its **Overview** strip shows each part.
+
 ## Job stats
 
 Each job row has a `stats` JSON, returned by `GET /executions/{id}/jobs`:
@@ -179,6 +229,7 @@ Each job row has a `stats` JSON, returned by `GET /executions/{id}/jobs`:
 | `dedup_waits` | Times the job waited for another job's records, only when it did. |
 | `error`, `error_type` | For a failed job: the message and the exception class. |
 | `step_retries` | `{step: retries}`, only when a step retried. |
+| `trace_id`, `trace_kept` | Only with [tracing](#traces) on: the job's trace, and whether it was exported. |
 | `retry_count`, `error_history`, `retry_scheduled`, `retry_in_seconds` | Only for a pipeline with `job_retry`. |
 | `destinations`, `destinations_failed_optional` | Only for a per-record destination or `fan_out`. |
 | `source_fetches` | `{source: {calls, records, seconds}}`, only when the job's own code [read a source](../core-concepts/lookups.md). |
@@ -193,7 +244,115 @@ Tracing is off until you set an OTLP endpoint:
 
 ```bash
 OTEL_EXPORTER_OTLP_ENDPOINT=http://apm-server:8200
-OTEL_TRACES_SAMPLER_ARG=0.1      # 10% head sampling
+OTEL_TRACES_SAMPLER=traceidratio  # without it, the next line is ignored
+OTEL_TRACES_SAMPLER_ARG=0.1      # 10% of requests and jobs
 ```
 
-The API and manager are auto-instrumented. The manager opens a span per run and passes the trace context to the worker inside the job message, so a trace continues across the Kafka hop. When the optional `opentelemetry-instrumentation-logging` package is installed, log lines also carry the trace id, linking logs and traces.
+Each job is a trace of its own. `process_job` holds a span for every step, in order:
+
+```text
+process_job
+├── source.fetch
+├── record_type.validate
+├── transform <name>
+├── route <destination>
+├── dedup
+└── destination.send
+    └── send KafkaDestination      (one per destination, with a fan-out or a per-record destination)
+```
+
+A step's retries are events on its span, and so are the records whose call raised (20 at most
+per span; `SkipRecord`s are only counted). Spans carry counts, names and error types, never
+record values, error messages, a `SkipJob`'s reason or credentials. A job stopped by a cancel is
+not marked failed.
+
+When you upgrade with tracing on, let the manager start on the new version before the workers: it
+adds the `pipeline_starts.traceparent` column that a traced job's `start_pipeline` request is saved
+with.
+
+The run's planning is a `plan` span on the manager, in a trace of its own. Every job's
+`process_job` **links** to it (the `traceparent` travels in the job's message), and the plan of
+a run started with `start_pipeline` links to the job that asked for it. Health checks and
+`/metrics` make no spans.
+
+**Which jobs keep their trace** is decided when the job ends, so a failed job's trace is always
+there. Set these where jobs run (the workers; the manager in local mode):
+
+| Setting | Default | What it does |
+|---|---|---|
+| `REFLOWFY_TRACE_SAMPLE_RATIO` | what `OTEL_TRACES_SAMPLER` / `_ARG` say | The share of ordinary jobs whose trace is kept (`0` to `1`). |
+| `REFLOWFY_TRACE_KEEP_ERRORS` | `true` | Keep every failed job's trace. |
+| `REFLOWFY_TRACE_SLOW_JOB_SECONDS` | _(blank: off)_ | Also keep a job that ran at least this long. |
+| `REFLOWFY_TRACE_STEPS` | `true` | A span per step; `false`: one span per job, without the steps' events. |
+| `REFLOWFY_TRACE_MAX_BUFFERED_SPANS` | `500` | Spans held per job besides its steps (and as many failed ones again); the rest are dropped and counted on the job's span (`reflowfy.spans_dropped`). Above about 1500, raise the standard `OTEL_BSP_MAX_QUEUE_SIZE` (2048) with it: a kept job's spans are queued at once. |
+
+The job's row says which trace is its own and whether it was kept: `trace_id` and `trace_kept`
+in its `stats` (`GET /executions/{id}/jobs`); with `job_retry`, each `error_history` entry has the
+`trace_id` of the run that failed. A process sends the spans it still holds when it
+stops.
+
+Every log line written inside a span carries its ECS `trace.id` and `span.id`, so in Kibana a line links to its trace and a trace to its lines. Nothing extra to install.
+
+## Traces and metrics in ClickHouse
+
+With [run history](./history.md) on, Reflowfy can keep the same spans, and the services' CPU,
+memory and dropped log lines, in your ClickHouse. An OpenTelemetry collector writes them. It is off
+by default.
+
+On Kubernetes the chart runs the collector:
+
+```yaml
+telemetry:
+  enabled: true          # needs analytics.enabled; leave observability.otel.endpoint blank
+clickhouse:
+  users:
+    collector: reflowfy_collector   # blank: the writer
+  collectorPassword: '…'            # or key collector-password in clickhouse.existingSecret
+```
+
+If you deploy with `helm template` (GitOps), create a Secret with the key `token` yourself and name
+it in `telemetry.existingSecret`: the generated token would change on every render.
+The services and the collector read the token when they start: after changing it, restart them all.
+
+With Docker Compose, set these in `.env` and start both profiles:
+
+```bash
+ANALYTICS_ENABLED=true
+TELEMETRY_ENABLED=true
+OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
+OTLP_TOKEN=pick-a-token
+```
+
+```bash
+docker compose --profile analytics --profile telemetry up -d
+```
+
+Then make the tables, with the same variables set:
+
+```bash
+TELEMETRY_ENABLED=true reflowfy analytics init
+```
+
+A collector user of its own needs these grants (the reader, `SELECT ON otel.*`):
+
+```sql
+GRANT INSERT ON otel.*, SELECT(TraceId, Timestamp) ON otel.otel_traces TO reflowfy_collector;
+```
+
+| Setting | Default | What it does |
+|---|---|---|
+| `TELEMETRY_ENABLED` | `false` | `analytics init` makes the tables; the manager reads them. |
+| `TELEMETRY_DATABASE` | `otel` | Their database. |
+| `TELEMETRY_RETENTION_DAYS` | `30` | How long they are kept; run `init` again after a change. |
+
+`GET /analytics/jobs/{job_id}/trace` answers a job's spans, each with its parent, offset, duration,
+attributes and events. `traces` lists the job's traces, the newest first: a failed run that was
+retried is there too, asked for with `?trace_id=`. A job whose trace was not kept says so.
+`GET /analytics/system?from=&to=` answers CPU (cores), memory and dropped log lines per process,
+and the depth of the DLQ.
+
+The web console draws both: a job's trace in the job's drawer, step by step, and the CPU and memory
+of every process over the last hour on the System page.
+
+If ClickHouse is down for longer than the collector can retry, spans and metrics of that time are
+lost. Run history is not: the manager copies it itself.

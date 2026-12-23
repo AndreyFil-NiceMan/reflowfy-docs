@@ -4,10 +4,12 @@ sidebar_position: 4
 
 # Configuration
 
-Reflowfy is configured in two places:
+Reflowfy is configured in three places:
 
 - **`.env`** at your project root, scaffolded by `reflowfy init`. The CLI (`build`, `deploy`)
   and `docker-compose.yml` read it: registry, Kafka, database, KEDA, logging.
+- **`.env.pipelines`** beside it, which you create: what **your pipelines** read, such as
+  `secret("ORDERS_DB_URL")`. See [Secrets](../core-concepts/secrets-and-auth.md#where-the-variables-go).
 - **Environment variables of the services** (API, ReflowManager, worker). Most have sensible
   defaults; tune them in `docker-compose.yml` locally, or on the deployments in Kubernetes.
 
@@ -31,7 +33,7 @@ credentials, so keep it out of git: the `.gitignore` that `init` writes does.
 | `PROJECT` | `reflowfy` | Path segment in image names: `$REGISTRY/$PROJECT/reflowfy-api`. |
 | `REFLOWFY_BASE_IMAGE` | `reflowfy-base:latest` | Base image (Reflowfy + its dependencies) the service images build `FROM`. Load it from the GitHub Release tar: `docker load < reflowfy-base-<version>.tar.gz`. |
 | `IMAGE_TAG` | _(blank)_ | Tag `reflowfy deploy` deploys. Blank uses the installed Reflowfy version. |
-| `PYTHON_IMAGE`, `REFLOWFY_VERSION` | `python:3.11-slim`, _(blank)_ | Only for building the base image itself (maintainers). Ignored when building your service images. |
+| `PYTHON_IMAGE`, `REFLOWFY_VERSION` | `python:3.12-slim`, _(blank)_ | Only for building the base image itself (maintainers). Ignored when building your service images. |
 
 ### Kubernetes / OpenShift
 
@@ -42,6 +44,7 @@ credentials, so keep it out of git: the `.gitignore` that `init` writes does.
 | `INGRESS_CLASS` / `INGRESS_TLS_SECRET` | _(blank)_ | With `kubernetes`: ingress class (blank: the cluster's default) and an existing TLS secret. |
 | `NAMESPACE` | `reflowfy` | Namespace to deploy into. |
 | `IMAGE_PULL_SECRET` | _(blank)_ | Name of an `imagePullSecret` for a private registry. |
+| `PIPELINE_ENV_SECRET` | _(blank)_ | A Secret holding your pipelines' own variables ([how to make it](../deployment/kubernetes.md#your-pipelines-environment-variables)). |
 
 ### Kafka
 
@@ -50,7 +53,7 @@ reach the broker the chart points them at.
 
 | Variable | Default | Description |
 |---|---|---|
-| `KAFKA_BOOTSTRAP_SERVERS` | `localhost:9092` | Broker address(es). Required by `reflowfy deploy`. |
+| `KAFKA_BOOTSTRAP_SERVERS` | _(blank)_ | Broker address(es), as the cluster reaches them. Required by `reflowfy deploy`; Compose needs none. |
 | `KAFKA_TOPIC` | `reflow.jobs` | Topic jobs are dispatched on. Create it on the broker yourself. |
 | `KAFKA_GROUP_ID` | `reflowfy-workers` | Workers' consumer group (KEDA watches its lag). |
 | `KAFKA_SASL_ENABLED` | `true` | SASL authentication. `false` (or `--no-kafka-sasl`) disables it. |
@@ -95,7 +98,7 @@ destination and Elasticsearch settings to the chart).
 
 | Variable | Default | Description |
 |---|---|---|
-| `ENVIRONMENT` | `local` | `service.environment` on every log line. The chart sets `production`. |
+| `ENVIRONMENT` | _(blank)_ | `service.environment` on every log line. Blank: `local` with Compose, `production` when deployed. |
 | `LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING` or `ERROR`. |
 | `LOG_JSON` | `true` | ECS JSON lines; `false` for human-readable text. `reflowfy test` prints text unless you set it in your shell. |
 | `LOG_DESTINATION` | `stdout` | `stdout`, `elastic` or `both`. The chart defaults to `both`. |
@@ -108,10 +111,18 @@ destination and Elasticsearch settings to the chart).
 | `ELASTIC_LOG_FLUSH_SECONDS` | `1` | Bulk flush after this many seconds. |
 | `ELASTIC_LOG_QUEUE_MAX` | `50000` | Bounded queue; the oldest lines are dropped when full. |
 | `ELASTIC_LOG_REQUEST_TIMEOUT` | `10` | Seconds per bulk request. |
+| `KIBANA_URL` | _(blank)_ | On the API: the web console links each run's and job's logs there. |
+| `REFLOWFY_UI_DIR` | _(blank)_ | On the API: `none` turns the [web console](../operations/web-console.md) at `/ui` off; a folder serves that build instead of the one in the package. |
 | `METRICS_PORT` | `9100` | The worker's Prometheus port (`/metrics`). The API and manager serve `/metrics` on their own port. |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | _(blank)_ | OTLP/HTTP endpoint for traces (e.g. Elastic APM `http://apm-server:8200`). Blank disables tracing. |
+| `OTEL_EXPORTER_OTLP_HEADERS` | _(blank)_ | Headers sent with the spans, e.g. `authorization=Bearer%20<token>`. |
 | `OTEL_SERVICE_NAME` | the service's name | Trace service name. |
-| `OTEL_TRACES_SAMPLER` / `OTEL_TRACES_SAMPLER_ARG` | `traceidratio` / `0.1` | Head sampling (10%). |
+| `OTEL_TRACES_SAMPLER` / `OTEL_TRACES_SAMPLER_ARG` | `traceidratio` / `0.1` | The share of requests and jobs traced (10%). |
+| `REFLOWFY_TRACE_SAMPLE_RATIO` | _(blank: as above)_ | The share of ordinary jobs whose trace is kept. |
+| `REFLOWFY_TRACE_KEEP_ERRORS` | `true` | Keep every failed job's trace. |
+| `REFLOWFY_TRACE_SLOW_JOB_SECONDS` | _(blank: off)_ | Also keep a job that ran at least this long. |
+| `REFLOWFY_TRACE_STEPS` | `true` | A span per step; `false`: one span per job. |
+| `REFLOWFY_TRACE_MAX_BUFFERED_SPANS` | `500` | Spans held per job. |
 
 See [Observability](../operations/observability.md) for what is logged and counted.
 
@@ -163,6 +174,7 @@ deployments in Kubernetes). Defaults are what the code uses when a variable is u
 | `CONTENT_DEDUP_SWEEP_INTERVAL_SECONDS` | `3600` | How often expired hashes and executions are purged. |
 | `CONTENT_DEDUP_PURGE_CHUNK_SIZE` | `10000` | Rows deleted per transaction. |
 | `EXECUTION_RETENTION_HOURS` | `24` | **Finished executions and their jobs are deleted this many hours after they end**, and so are finished DLQ entries. `0` keeps them forever. |
+| `FAILED_EXECUTION_RETENTION_HOURS` | `168` | An execution with a failed job is kept this long instead, so `/retry-failed` still has its jobs. Never shorter than `EXECUTION_RETENTION_HOURS`; `0` keeps them forever. |
 | `DLQ_ARCHIVE_RETENTION_HOURS` | `720` | How long archived DLQ entries (runs that could not be started) are kept. `0` keeps them forever, as does `EXECUTION_RETENTION_HOURS=0`. |
 
 In `local` mode the manager also runs the jobs, so the worker settings below apply to it too.
@@ -176,6 +188,7 @@ In `local` mode the manager also runs the jobs, so the worker settings below app
 | `KAFKA_HEARTBEAT_INTERVAL_MS` | `3000` | Consumer-group heartbeat. |
 | `KAFKA_MAX_POLL_INTERVAL_MS` | `3600000` | Longest a job may take between polls before the broker rebalances. |
 | `JOB_HEARTBEAT_SECONDS` | `30` | How often a running job's lease is refreshed. Keep `JOB_RUNNING_LEASE_SECONDS` at least three heartbeats (both services warn at startup otherwise). |
+| `WORKER_HEARTBEAT_SECONDS` | `10` | How often each worker writes its row for [`GET /system/health`](../operations/observability.md#platform-health). Three missed beats make it `stale`. |
 | `JOB_TIMEOUT_SECONDS` | `0` | Fail a job that runs longer than this; `0` is no limit. See [Job time limit](../operations/executions.md#job-time-limit). |
 | `TRANSFORM_CONCURRENCY` | `16` | Default records in flight for per-record steps and per-record destinations without their own `concurrency=`. |
 | `DESTINATION_POOL_IDLE_SECONDS` | `300` | Pooled Kafka producers / HTTP clients unused this long are closed. |
@@ -191,7 +204,8 @@ In `local` mode the manager also runs the jobs, so the worker settings below app
 | `REFLOWFY_BASE_IMAGE` | Base image for `reflowfy build`. |
 | `LOG_JSON`, `LOG_LEVEL`, `LOG_DESTINATION` | Logging of `reflowfy test` (it logs as `service.name: cli`). |
 
-The CLI loads `.env` from the current directory before every command.
+The CLI loads `.env`, then `.env.pipelines`, from the current directory before every command. A
+variable in both keeps its value from `.env`.
 
 ## See also
 

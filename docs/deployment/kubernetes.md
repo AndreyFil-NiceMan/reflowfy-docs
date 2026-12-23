@@ -115,7 +115,7 @@ when you send the API token.
 
 | Resource | Notes |
 |---|---|
-| `reflowfy-api` Deployment + Service (8000) | Typed run routes, Swagger UI, `/health`, `/metrics`. |
+| `reflowfy-api` Deployment + Service (8000) | Typed run routes, Swagger UI, the [web console](../operations/web-console.md) at `/ui`, `/health`, `/metrics`. |
 | `reflowfy-reflow-manager` Deployment + Service (8001) | Planning, dispatch loop, schedules, recovery. `EXECUTION_MODE` is not set, so it runs `distributed`. |
 | `reflowfy-worker` Deployment | Kafka consumers. `terminationGracePeriodSeconds: 120`. |
 | `reflowfy` Ingress | With `ingress.apiHost` and/or `ingress.managerHost` set. |
@@ -162,6 +162,38 @@ The values `reflowfy deploy` sets come from its flags. Anything else can be set 
 | `podSecurityContext` / `securityContext` | `{}` | Pod and container security contexts. The images run as UID `10001`, GID `0`, so `runAsNonRoot: true` works. |
 | `busybox.image` | `busybox:1.36` | Init-container image. |
 
+## Run history in ClickHouse
+
+Off by default. Point the manager at your ClickHouse (the chart never deploys one), after
+making its tables with [`reflowfy analytics init`](../cli/analytics.md). With `reflowfy deploy`,
+set `ANALYTICS_ENABLED`, `CLICKHOUSE_URL` and the rest in `.env`
+([the list](../cli/deploy.md#run-history-and-telemetry)): each deploy sends them, and resets
+values set by hand. With helm itself, the values are:
+
+```yaml
+clickhouse:
+  endpoint: https://ch.internal:8443   # the HTTP interface
+  database: reflowfy
+  users:
+    writer: reflowfy_writer            # INSERT and SELECT on the database
+    reader: ''                         # SELECT only, for /analytics/*; empty = the writer reads
+  writerPassword: change-me            # or existingSecret: a Secret with key writer-password
+  readerPassword: ''                   # or key reader-password in existingSecret
+  caSecret: ''                         # a Secret with key ca.crt, for a private CA
+  cluster: ''                          # a replicated cluster
+analytics:
+  enabled: true
+  retentionDays: 30
+  maxHoldHours: 72
+  maxRangeDays: 0                      # the longest range of one /analytics request; 0 = the retention
+  queryTimeoutSeconds: 10
+  maxResultRows: 100000
+```
+
+Only the reflow-manager gets the settings; `analytics.enabled` without `clickhouse.endpoint`
+fails the render. See [Run history](../operations/history.md) and
+[Reading the history](../operations/history-api.md).
+
 ## API authentication
 
 Set a token and both the API and the manager require `Authorization: Bearer <token>` on every
@@ -183,16 +215,20 @@ See [Secrets and auth](../core-concepts/secrets-and-auth.md).
 ## Your pipelines' environment variables
 
 Credentials referenced with `secret("ENV")` are read from the environment of the process that
-builds the source: set them on the **manager** (which plans with the source) **and** the
-**workers**. The chart has no value for extra environment variables, so add them to those
-deployments yourself, for example from a secret:
+builds the source: the **manager** (which plans with the source) **and** the **workers**. Keep them
+in `.env.pipelines` ([Secrets](../core-concepts/secrets-and-auth.md#where-the-variables-go)), make a
+Secret of that file, and name the Secret when you deploy. Every service then gets its keys:
 
 ```bash
-kubectl set env deployment/reflowfy-reflow-manager deployment/reflowfy-worker \
-  --from=secret/orders-db
+kubectl create secret generic reflowfy-pipelines -n <namespace> --from-env-file=.env.pipelines
+reflowfy deploy --env-from-secret reflowfy-pipelines   # or PIPELINE_ENV_SECRET in .env
 ```
 
-Check that they survive your next `reflowfy deploy` (a Helm upgrade re-renders the deployments).
+Write the values without quotes: `kubectl` keeps quotes as part of the value. After changing the
+Secret, deploy again so the pods restart with the new values.
+
+If you run the chart with `helm` yourself, set `extraEnvFrom` (a list of `envFrom` entries) or
+`extraEnv` (a list of `env` entries). A variable Reflowfy sets itself wins over a key of the Secret.
 
 ## KEDA autoscaling
 
@@ -233,8 +269,9 @@ DATABASE_URL=postgresql://reflowfy:...@pg.prod:5432/reflowfy
 uses for TCP keepalives).
 
 Finished executions, their jobs and finished DLQ entries are deleted after
-`EXECUTION_RETENTION_HOURS` (24) by default; set it to `0` on the manager to keep them. Archived
-DLQ entries are kept for `DLQ_ARCHIVE_RETENTION_HOURS` (720).
+`EXECUTION_RETENTION_HOURS` (24) by default; set it to `0` on the manager to keep them. An execution
+with a failed job is kept `FAILED_EXECUTION_RETENTION_HOURS` (168), and archived DLQ entries
+`DLQ_ARCHIVE_RETENTION_HOURS` (720).
 
 ## Monitoring
 

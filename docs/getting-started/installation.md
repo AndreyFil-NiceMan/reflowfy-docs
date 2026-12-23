@@ -44,7 +44,7 @@ reflowfy version
 ```
 
 ```
-reflowfy 1.1.15
+reflowfy 1.2.0
 ```
 
 ## The base image (for Docker builds)
@@ -55,8 +55,8 @@ The service images your project builds (`api`, `reflow-manager`, `worker`) start
 container registry, so it cannot be pulled). Load it once per version:
 
 ```bash
-docker load < reflowfy-base-1.1.15.tar.gz
-# loads reflowfy-base:1.1.15 and reflowfy-base:latest
+docker load < reflowfy-base-1.2.0.tar.gz
+# loads reflowfy-base:1.2.0 and reflowfy-base:latest
 ```
 
 `REFLOWFY_BASE_IMAGE` in your project's `.env` (default `reflowfy-base:latest`) chooses which
@@ -65,6 +65,8 @@ decides which Reflowfy version runs in the containers.
 
 You do not need the base image for `reflowfy test` or for pytest: those run in your own Python
 environment.
+
+Moving a project to a newer release: [Upgrading](../deployment/upgrading.md).
 
 ## Next
 

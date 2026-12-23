@@ -132,23 +132,57 @@ The answer is `202 Accepted` with the `execution_id`; planning and dispatch cont
 
 Every row the API returns hides credentials: declared secret fields, credential-named keys (`password`, `token`, `Authorization`, ...) and passwords inside URLs.
 
-Finished executions and their jobs are deleted after `EXECUTION_RETENTION_HOURS` (default `24`; `0` keeps them forever).
+### What each route answers
+
+Each of these routes declares its answer in the OpenAPI document (`/openapi.json`, shown at `/docs`). The declaration lists every field a client can rely on, with the values a state field can take. The manager checks every answer against its declaration before sending it. An answer can carry more keys than the declaration names, for example a field added in a newer version, so a client should ignore keys it does not know. A field that a newer version adds is `null` on rows written before that version.
+
+The API service publishes the same declarations for the manager routes it forwards. You can generate a typed client from its document, as the web console does.
+
+Finished executions and their jobs are deleted after `EXECUTION_RETENTION_HOURS` (default `24`; `0` keeps them forever). A run with a failed job is kept longer, `FAILED_EXECUTION_RETENTION_HOURS` (default `168`, never less than `EXECUTION_RETENTION_HOURS`; `0` keeps them forever), so `POST /executions/{id}/retry-failed` still finds its jobs. The child-run requests a purged run made go with it. With [run history](./history.md) on, a run is purged only once it is copied to ClickHouse (or `ANALYTICS_MAX_HOLD_HOURS` later).
+
+## Live updates
+
+`GET /events` on the API is a stream of [server-sent events](https://developer.mozilla.org/docs/Web/API/Server-sent_events)
+with the executions as they change. The web console follows it instead of polling.
+
+```bash
+curl -N -H "Authorization: Bearer $REFLOWFY_API_TOKEN" \
+  "http://localhost:8000/events?execution=<execution_id>"
+```
+
+| Event | Data |
+|-------|------|
+| `executions` | The rows of `GET /executions` that changed. The first one holds every execution followed: the newest 200 and the open ones. |
+| `execution` | With `?execution=`: that run's `GET /executions/{id}/stats`, each time it changes. |
+
+- The end of a run is always sent on a stream that has named the run. A run that ended while you had
+  no stream open is not: when you open one again, an open run its first event does not name has ended.
+- The manager reads the executions about once a second, once for all open streams, and only while
+  there is one. It reads less often when a read takes long.
+- A comment (`: keep-alive`) is sent every 10 seconds, so a proxy that closes quiet connections
+  after 30 seconds (OpenShift's router by default) keeps the stream open.
+- The stream ends when the manager stops or cannot read its database. Read `GET /executions` and
+  open the stream again after a wait; the console does so by itself, and polls every 2–3 seconds
+  meanwhile. It does the same behind a proxy that does not pass streams on.
+- A proxy must not collect the answer before passing it on. nginx is told so by a header
+  (`X-Accel-Buffering: no`).
 
 ## Controlling a run
 
 | Action | Route (manager) | Effect |
 |--------|-----------------|--------|
 | Pause | `POST /executions/{id}/pause` | Stops sending within about a second; jobs in flight finish. `409` if not running. |
-| Resume | `POST /executions/{id}/resume` | Marks it `running` and starts a new dispatch loop. |
+| Resume | `POST /executions/{id}/resume` | Marks it `running` and starts a new dispatch loop, with the mode and rates the run was planned with. |
 | Cancel | `POST /executions/{id}/cancel` | Moves the run to `cancelled` and marks every job no worker has started `cancelled`. `409` if already finished. |
-| Retry failed | `POST /executions/{id}/retry-failed[?error_contains=text]` | Requeues the failed jobs (optionally only those whose error contains the text), reopens the run and restarts dispatch. `409` while paused. |
+| Retry failed | `POST /executions/{id}/retry-failed[?error_contains=text][&error_type=T]` | Requeues the failed jobs (optionally only those whose error contains the text, or whose error type is exactly `T`, as `GET /executions/{id}/errors?group=error_type` groups them), reopens the run and restarts dispatch. `409` while paused, and, with [run history](./history.md) on, when the run's failures cannot be copied to ClickHouse first (`?force=true` retries anyway). |
 | Change rates | `PATCH /executions/{id}/rate-limit` | Changes the job and/or record rate while the run goes on. See [Changing a rate mid-run](#changing-a-rate-mid-run). `409` if already finished. |
 | Force state | `PATCH /executions/{id}/state` | Administrative override: only `failed` (with `error_message`) or `cancelled`, from a non-terminal state. |
 
 Notes:
 
 - **Cancel** cannot interrupt a job that is already `running`; it finishes, so a little more data may be delivered after the call returns. Messages already in Kafka for cancelled jobs are skipped by the workers. The response includes `cancelled_jobs`.
-- **Retry failed** re-runs each job from the start, so a job that failed after a partial write sends those records again, unless the run uses [`enable_duplicate_records = False`](./deduplication.md).
+- **Retry failed** re-runs each job from the start, so a job that failed after a partial write sends those records again, unless the run uses [`enable_duplicate_records = False`](./deduplication.md): then the records the destination had acknowledged are left out.
+- **A run that ends `failed`** by itself or by force leaves no job waiting: the jobs no worker had started are settled with it.
 - **Force state** refuses every other state with `422`: `completed` is set by the system, `paused`/`running` by `/pause` and `/resume`, a retry by `/retry-failed`.
 - **Pause during planning** cannot stop the planner halfway (its position in the source lives in memory): planning finishes, and nothing is dispatched until `/resume`.
 - **A run stopped by an error** (the run itself, not one of its jobs) ends `failed`, and the jobs no worker had started fail with it (`The run stopped: ...`). **Retry failed** continues it with those jobs. If the error came while the run was still being planned, its jobs are `cancelled` instead: start a new run.
@@ -475,3 +509,4 @@ The new rates are saved on the execution, so a resumed run keeps them, and the s
 | `JOB_TIMEOUT_SECONDS` | `0` | Worker: longest a job may run ([above](#job-time-limit)); `0` is no limit. |
 | `JOB_LEASE_SWEEP_SECONDS` | `60` | How often the dispatch loop sweeps for expired leases. |
 | `EXECUTION_RETENTION_HOURS` | `24` | Finished executions, their jobs and finished [DLQ entries](./scheduling.md#the-dlq-run-this-later) older than this are deleted; `0` keeps them. |
+| `FAILED_EXECUTION_RETENTION_HOURS` | `168` | The same for an execution with a failed job (never shorter than the line above); `0` keeps them. |

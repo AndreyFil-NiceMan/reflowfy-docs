@@ -196,7 +196,8 @@ run as the non-root user `10001` (group `0`, the OpenShift convention). They use
 
 Deployment configuration (registry, Kafka, database, KEDA, logging) read by the CLI and the
 Compose file. `reflowfy init` fills a random `POSTGRES_PASSWORD` per project. See
-[Configuration](configuration.md).
+[Configuration](configuration.md). What your own pipelines read goes in `.env.pipelines` beside it
+([Secrets](../core-concepts/secrets-and-auth.md#where-the-variables-go)).
 
 ## Agent context
 

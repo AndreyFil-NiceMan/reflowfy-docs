@@ -42,14 +42,14 @@ How it works:
 2. When the run is planned, the configuration is serialized with `{"$secret": "ORDERS_DB_URL"}` in place of the value.
 3. Each worker reads `ORDERS_DB_URL` from **its own** environment when it rebuilds the source.
 
-Set the variable on the **manager and every worker**: the manager uses it to plan (an SQL source runs `MIN`/`MAX`, Elasticsearch counts and opens a point-in-time), the workers to fetch. If it is unset, `secret()` raises `SecretError` (exported from `reflowfy`):
+Set the variable on the **manager and every worker**: the manager uses it to plan (an SQL source runs `MIN`/`MAX`, Elasticsearch counts and opens a point-in-time), the workers to fetch. [Where to put it](#where-the-variables-go) is one file, `.env.pipelines`. If it is unset, `secret()` raises `SecretError` (exported from `reflowfy`):
 
 ```text
 secret('ORDERS_DB_URL'): environment variable ORDERS_DB_URL is not set in this process
 (the manager plans with it and every worker fetches with it, so set it on both)
 ```
 
-There is no default value on purpose: a default would not travel with the name, so a worker without the variable would silently use something else. `reflowfy test` needs the variable in your shell too.
+There is no default value on purpose: a default would not travel with the name, so a worker without the variable would silently use something else. `reflowfy test` needs the variable too, from `.env.pipelines` or your shell.
 
 `secret()` works anywhere a source takes a string, including inside a tuple or dict:
 
@@ -63,6 +63,24 @@ s3_source(bucket="data", aws_access_key_id=secret("AWS_ACCESS_KEY_ID"),
 ```
 
 Destinations and transformations are built on the worker from `define_destination` / `define_transformations` and are not serialized, so reading a credential there with `os.environ` (or `secret()`, which fails clearly when the variable is missing) is enough.
+
+### Where the variables go
+
+Put what **your pipelines** read in `.env.pipelines` at the project root, one `KEY=value` per line,
+no quotes. `.env` is for Reflowfy's own settings.
+
+```bash
+# .env.pipelines (keep it out of git)
+ORDERS_DB_URL=postgresql://app:secret@db.internal:5432/orders
+```
+
+| Where the pipeline runs | How it gets the variables |
+|---|---|
+| `reflowfy test` and every other CLI command | reads the file |
+| [Docker Compose](../deployment/docker-compose.md#your-pipelines-variables) | the manager and the API load the file |
+| [A cluster](../deployment/kubernetes.md#your-pipelines-environment-variables) | a Secret made from the file, named with `reflowfy deploy --env-from-secret` |
+
+`reflowfy run` and `reflowfy deploy` name the variables they do not pass on, never their values.
 
 ### The warning for literal credentials
 
@@ -156,6 +174,7 @@ curl -X POST http://localhost:8000/pipelines/orders/run \
 ```
 
 - `/health` and `/metrics` stay open, so liveness/readiness probes and Prometheus keep working.
+- The files of the [web console](../operations/web-console.md) under `/ui` are open too. They hold no data: the console asks for the token before it reads anything.
 - CORS preflight (`OPTIONS`) requests pass.
 - Everything else answers `401` with `WWW-Authenticate: Bearer realm="reflowfy"`, the Swagger UI at `/docs` included.
 - Each rejection is logged as `auth_rejected` with a `reason` of `missing` or `invalid`, never the token presented. At startup each service logs `auth_configured` saying whether authentication is on.
