@@ -20,7 +20,59 @@ points the deployments at `<registry>/<project>/reflowfy-<service>:<tag>`.
 reflowfy deploy [OPTIONS]
 ```
 
-Options are read from flags, then the environment, then `.env` in the current directory.
+Options are read from flags, then the environment, then `.env` in the current directory. Every
+other setting of the chart goes in `deploy/values.yaml`.
+
+## Your own chart settings
+
+Disk size, memory, CPU, KEDA timing and everything else the Helm chart can do is yours to set in
+`deploy/values.yaml`, which [`reflowfy init`](./init.md) writes and `reflowfy deploy` reads when it
+exists. In the generated file every setting is commented out and shows the chart's default. A
+project made before this file existed can create it.
+
+```yaml
+# deploy/values.yaml
+postgresql:
+  primary:
+    persistence:
+      size: 2Gi
+    resources:
+      requests: {cpu: 100m, memory: 256Mi}
+      limits: {cpu: "1", memory: 1Gi}
+
+worker:
+  resources:
+    limits: {cpu: "4", memory: 6Gi}
+  keda:
+    enabled: true
+    maxReplicaCount: 20
+    pollingInterval: 30
+    cooldownPeriod: 300
+```
+
+Commit the file. Keep passwords in `.env` or in an existing Kubernetes Secret.
+
+| Option | Description |
+|---|---|
+| `-f`, `--values FILE` | One more values file, for example per cluster. Repeatable: a later file beats an earlier one, and all of them beat `deploy/values.yaml`. |
+| `--set KEY=VALUE` | One setting, written as for Helm. Repeatable. |
+| `--dry-run` | Show every setting and where it comes from, then the manifests Helm would install. Changes nothing. Passwords and Secrets are shown as `***`. |
+
+When the same setting is in several places, the strongest one is used. From weakest to strongest:
+
+1. the chart's default
+2. `.env` or the environment
+3. `deploy/values.yaml`, then the `--values` files
+4. an option typed on the command line, such as `--workers 5`
+5. `--set`
+
+A setting of `.env` that loses to a file is reported:
+
+```text
+ℹ️  worker.replicaCount = 3 from deploy/values.yaml; .env (WORKERS) is not used
+```
+
+The settings are listed under [Chart values](../deployment/kubernetes.md#chart-values).
 
 ## Prerequisites
 
@@ -85,9 +137,12 @@ even when the tag did not change.
 | `--postgres-password` | `POSTGRES_PASSWORD` | | Password for the `reflowfy` user and the superuser. Applied when the database is first created. |
 | `--pg-route` / `--no-pg-route` | `POSTGRES_ROUTE_ENABLED` | `--no-pg-route` | `openshift` only. Passthrough Route (TLS) so desktop pgAdmin/psql can connect. Requires `--postgres-password`. Publishes the database on the apps domain: turn it off afterwards. |
 
-The database's disk is 10 GB on a new release. Kubernetes does not allow another size on an
-existing database, so `reflowfy deploy` asks the cluster (with `kubectl` or `oc`) for the size it
-has and keeps it. A release made by 1.1.16 or earlier stays at 1 GB. If the deploy cannot ask, it
+The database's disk is 10 GB on a new release; set `postgresql.primary.persistence.size` in
+`deploy/values.yaml` for another size. Kubernetes does not allow a change on an existing database,
+so `reflowfy deploy` asks the cluster (with `kubectl` or `oc`) for the size and storage class it
+has and keeps them. If your settings ask for others, it stops before anything changes. For a larger
+disk it prints the two commands to run once, which work if the storage class allows growing. A disk
+cannot shrink. A release made by 1.1.16 or earlier stays at 1 GB. If the deploy cannot ask, it
 prints a warning and goes on. 1.1.17 and 1.1.18 did not do this: upgrading an older release with
 them fails with `updates to statefulset spec ... are forbidden`. Deploy again with a later version.
 
@@ -109,6 +164,9 @@ them fails with `updates to statefulset spec ... are forbidden`. Deploy again wi
 | `--elastic-log-url` | `ELASTIC_LOG_URL` | Elasticsearch for shipped logs. |
 | `--elastic-log-username` / `--elastic-log-password` | `ELASTIC_LOG_USERNAME` / `ELASTIC_LOG_PASSWORD` | Its credentials (the password goes into a chart-managed secret). |
 
+The other log and tracing settings in `.env` reach the chart too; see
+[Configuration](../getting-started/configuration.md#observability).
+
 ### API token
 
 | Option | Env var | Description |
@@ -120,10 +178,8 @@ With neither, the command warns that both services accept every request.
 
 ## What it does not set
 
-There is no flag for the environment variables your pipelines read (`secret("ENV")`); see
-[Kubernetes](../deployment/kubernetes.md#your-pipelines-environment-variables). The command
-prints the full `helm` command (secret values masked) before it runs, which you can reuse with
-extra `--set` values.
+The chart has no setting for the environment variables your pipelines read (`secret("ENV")`); see
+[Kubernetes](../deployment/kubernetes.md#your-pipelines-environment-variables).
 
 ## Example
 

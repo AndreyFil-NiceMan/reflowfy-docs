@@ -34,6 +34,7 @@ my_project/
 ├── .dockerignore
 ├── .gitignore                      # keeps .env, .venv/ and caches out of git
 ├── .env                            # deployment configuration (mode 600)
+├── deploy/values.yaml              # Helm chart settings (reflowfy deploy)
 ├── AGENTS.md                       # coding-agent context
 ├── CLAUDE.md                       # "@AGENTS.md"
 ├── .mcp.json / opencode.json       # the reflowfy-docs MCP server: these pages, for agents
@@ -197,6 +198,11 @@ run as the non-root user `10001` (group `0`, the OpenShift convention). They use
 Deployment configuration (registry, Kafka, database, KEDA, logging) read by the CLI and the
 Compose file. `reflowfy init` fills a random `POSTGRES_PASSWORD` per project. See
 [Configuration](configuration.md).
+
+## `deploy/values.yaml`
+
+Settings of the Helm chart for `reflowfy deploy`: disk size, memory, CPU, KEDA. It beats `.env`. See
+[Your own chart settings](../cli/deploy.md#your-own-chart-settings).
 
 ## Agent context
 

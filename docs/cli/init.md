@@ -64,6 +64,8 @@ my_project/
 ├── .dockerignore
 ├── .gitignore                  (.env, .venv/, caches)
 ├── .env                        (mode 600, random POSTGRES_PASSWORD)
+├── deploy/
+│   └── values.yaml             (chart settings for reflowfy deploy, all commented out)
 ├── AGENTS.md                   (with --agent)
 ├── CLAUDE.md                   (claude or both)
 ├── .mcp.json                   (claude or both: the reflowfy-docs MCP server)
@@ -117,7 +119,7 @@ typeCheckingMode = "standard"
 ## Running it again
 
 `init` is safe to rerun in an existing project: it creates only what is missing and prints
-`Kept existing …` for files you already have. `.env`, `pyproject.toml`, the Dockerfiles,
+`Kept existing …` for files you already have. `.env`, `deploy/values.yaml`, `pyproject.toml`, the Dockerfiles,
 `AGENTS.md` and `CLAUDE.md` are never overwritten. The skill folder is refreshed, and the
 `reflowfy-docs` entry is added to `.mcp.json` / `opencode.json` only where it is missing.
 
@@ -130,5 +132,7 @@ uv run pytest
 reflowfy run --build                  # the full local stack
 ```
 
-Fill in `.env` (Kafka, registry, database) when you are ready to deploy; nothing before that needs
-it. Commit `pyproject.toml` and `uv.lock`: the images need them. `.gitignore` keeps `.env` out.
+Fill in `.env` (Kafka, registry, database) when you are ready to deploy, and
+[`deploy/values.yaml`](./deploy.md#your-own-chart-settings) for disk, memory, CPU and KEDA; nothing
+before that needs them. Commit `deploy/values.yaml`, `pyproject.toml` and `uv.lock`: the images need
+the last two. `.gitignore` keeps `.env` out.

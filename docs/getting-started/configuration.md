@@ -4,10 +4,13 @@ sidebar_position: 4
 
 # Configuration
 
-Reflowfy is configured in two places:
+Reflowfy is configured in three places:
 
 - **`.env`** at your project root, scaffolded by `reflowfy init`. The CLI (`build`, `deploy`)
   and `docker-compose.yml` read it: registry, Kafka, database, KEDA, logging.
+- **`deploy/values.yaml`**: settings of the Helm chart, such as disk size, memory, CPU and KEDA
+  timing. Only `reflowfy deploy` reads it. See
+  [Your own chart settings](../cli/deploy.md#your-own-chart-settings).
 - **Environment variables of the services** (API, ReflowManager, worker). Most have sensible
   defaults; tune them in `docker-compose.yml` locally, or on the deployments in Kubernetes.
 
@@ -20,8 +23,8 @@ rate limit runs unlimited.
 `reflowfy init` writes `.env` with mode `600` and fills a random `POSTGRES_PASSWORD`. It can hold
 credentials, so keep it out of git: the `.gitignore` that `init` writes does.
 
-**CLI flags override `.env`.** Every deployment variable below has a `reflowfy deploy` (or
-`reflowfy build`) flag; a flag, when given, wins. See [`reflowfy deploy`](../cli/deploy.md).
+**`deploy/values.yaml` and CLI flags override `.env`.** Most deployment variables below have a
+`reflowfy deploy` (or `reflowfy build`) flag; a flag, when given, wins over both. See [`reflowfy deploy`](../cli/deploy.md).
 
 ### Images and registry
 
@@ -90,12 +93,14 @@ gets its credentials as arguments (`security_protocol`, `sasl_mechanism`, `sasl_
 
 ### Observability
 
-These go to every service (Compose passes them through; `reflowfy deploy` forwards the log
-destination and Elasticsearch settings to the chart).
+These go to every service (Compose passes them through; `reflowfy deploy` passes the ones the
+chart has a setting for: all but `ELASTIC_LOG_FLUSH_*`, `ELASTIC_LOG_QUEUE_MAX`,
+`ELASTIC_LOG_REQUEST_TIMEOUT` and `METRICS_PORT`). Up to 1.1.18 it passed only the log destination
+and the Elasticsearch address and login, so check the values in your `.env` before the next deploy.
 
 | Variable | Default | Description |
 |---|---|---|
-| `ENVIRONMENT` | `local` | `service.environment` on every log line. The chart sets `production`. |
+| `ENVIRONMENT` | `local` | `service.environment` on every log line. In a deploy `local` is not passed on, and the chart's `production` is used. |
 | `LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING` or `ERROR`. |
 | `LOG_JSON` | `true` | ECS JSON lines; `false` for human-readable text. `reflowfy test` prints text unless you set it in your shell. |
 | `LOG_DESTINATION` | `stdout` | `stdout`, `elastic` or `both`. The chart defaults to `both`. |
@@ -196,6 +201,6 @@ The CLI loads `.env` from the current directory before every command.
 ## See also
 
 - [`reflowfy init`](../cli/init.md): writes `.env`.
-- [`reflowfy deploy`](../cli/deploy.md): reads it; flags override it.
+- [`reflowfy deploy`](../cli/deploy.md): reads it; `deploy/values.yaml` and flags override it.
 - [Docker Compose](../deployment/docker-compose.md) and [Kubernetes](../deployment/kubernetes.md).
 - [Executions](../operations/executions.md): leases, the dispatch window and rate limits.

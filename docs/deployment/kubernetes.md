@@ -128,8 +128,9 @@ services discover your pipelines from `PIPELINE_MODULE` (default `pipelines`) at
 
 ## Chart values
 
-The values `reflowfy deploy` sets come from its flags. Anything else can be set by running the
-`helm` command it prints, with your own `--set` or `-f values.yaml`.
+Set any of these in your project's `deploy/values.yaml`, or with `--values` and `--set`.
+[`reflowfy deploy`](../cli/deploy.md#your-own-chart-settings) says which place wins, and
+`reflowfy deploy --dry-run` shows the result without changing anything.
 
 | Value | Default | Description |
 |---|---|---|
@@ -138,7 +139,8 @@ The values `reflowfy deploy` sets come from its flags. Anything else can be set 
 | `kafka.sasl.enabled` | `true` | SASL; `mechanism` `SCRAM-SHA-256`, `securityProtocol` `SASL_PLAINTEXT`. |
 | `kafka.sasl.username` / `password` / `existingSecret` | `reflowfy` / | Credentials, or a secret with `username` and `password` keys. |
 | `postgresql.enabled` | `true` | Deploy PostgreSQL; `false` uses `postgresql.external.*` (host, port, database, username, password or `existingSecret`). |
-| `postgresql.primary.persistence.size` | `10Gi` | The database's disk. Fixed once the database exists; [`reflowfy deploy` keeps it](../cli/deploy.md#database). |
+| `postgresql.primary.persistence.size` / `storageClass` | `10Gi` / the cluster's default | The database's disk. Fixed once the database exists; [`reflowfy deploy` keeps it](../cli/deploy.md#database). |
+| `postgresql.primary.resources` | 500m/2Gi to 2 CPU/4Gi | The database's requests and limits. |
 | `postgresql.auth.*` | `reflowfy` | Chart PostgreSQL credentials (`--postgres-password` sets both passwords). |
 | `postgresql.route.enabled` | `false` | OpenShift passthrough Route (needs TLS and a non-default password). |
 | `api.replicaCount` / `reflowManager.replicaCount` | `1` | Replicas. |
@@ -153,6 +155,7 @@ The values `reflowfy deploy` sets come from its flags. Anything else can be set 
 | `reflowManager.pipelineModule` | `pipelines` | `PIPELINE_MODULE`. |
 | `reflowManager.logLevel` | `INFO` | `LOG_LEVEL`. |
 | `observability.environment` | `production` | Log tag `service.environment`. |
+| `observability.logJson` | `true` | `LOG_JSON`: JSON log lines, or text. |
 | `observability.logDestination` | `both` | `stdout`, `elastic` or `both`. |
 | `observability.elasticLog.*` | | `url`, `index`, `username`, `password` or `existingSecret`, `verifyCerts`, `caCerts`. |
 | `observability.otel.endpoint` | _(empty)_ | OTLP endpoint for traces; empty disables. |
@@ -199,6 +202,19 @@ Check that they survive your next `reflowfy deploy` (a Helm upgrade re-renders t
 
 ```bash
 reflowfy deploy --keda --keda-min 0 --keda-max 20 --keda-lag-threshold 10
+```
+
+Or in `deploy/values.yaml`, where the timing can be set too:
+
+```yaml
+worker:
+  keda:
+    enabled: true
+    minReplicaCount: 0
+    maxReplicaCount: 20
+    lagThreshold: 10
+    pollingInterval: 10     # seconds between checks
+    cooldownPeriod: 60      # seconds without work before going to zero workers
 ```
 
 KEDA watches the lag of the workers' consumer group on the job topic and scales the worker
