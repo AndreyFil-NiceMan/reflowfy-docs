@@ -28,7 +28,7 @@ from reflowfy import api_destination
 | `auth_type` | `str` | `None` | `"bearer"`, `"apikey"` or `"basic"` |
 | `auth_token` | `str` | `None` | The credential. For `"basic"` pass `"user:password"` |
 | `timeout` | `float` | `30.0` | Seconds each step of a request may take. See [Timeouts](#timeouts) |
-| `params` | `dict` | `None` | URL query parameters. Per-record mode: values may hold `{field}` placeholders |
+| `params` | `dict` | `None` | URL query parameters, added to any the URL already has. Per-record mode: values may hold `{field}` placeholders |
 | `body` | any | `None` | Per-job mode: the request body, sent verbatim |
 | `retry_config` | `RetryConfig` | 3 attempts | Retry policy. See [Errors and retries](#errors-and-retries) |
 | `health_check_enabled` | `bool` | `True` | Probe the host before sending |

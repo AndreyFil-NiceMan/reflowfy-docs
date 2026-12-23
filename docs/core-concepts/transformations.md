@@ -226,7 +226,7 @@ async def call_service(records, runtime_params):
     ...
 ```
 
-A batch step is called again with the same batch; a per-record step retries only the record that failed. By default only timeouts, connection errors and source/destination errors are retried, never bugs such as `KeyError` or `ValueError`. A `BaseTransformation` subclass sets a `retry` class attribute instead. See [Retries](../operations/retries.md) for the full options and for job-level retries.
+A batch step is called again with the batch it first got, even if the failed attempt changed records in place; a per-record step retries only the record that failed. By default only timeouts, connection errors and source/destination errors are retried, never bugs such as `KeyError` or `ValueError`. A `BaseTransformation` subclass sets a `retry` class attribute instead. See [Retries](../operations/retries.md) for the full options and for job-level retries.
 
 ## A complete example
 

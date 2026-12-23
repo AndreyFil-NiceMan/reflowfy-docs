@@ -35,7 +35,7 @@ a token before you expose the API.
 |---|---|
 | **Overview** | Health of each service, a timeline of recent and coming runs, runs in progress, and what needs attention |
 | **Executions** | Every run, newest first, by state and pipeline. A run's page has its progress, jobs, errors and settings, and the buttons to pause, resume, cancel and retry |
-| **Pipelines** | Each pipeline with its parameters, steps, source, destination and recent runs. **Run pipeline** opens a [form made from its parameters](#run-a-pipeline) |
+| **Pipelines** | Each pipeline with its parameters, steps, source, destination and recent runs. **Run** opens a [form made from its parameters](#run-a-pipeline) |
 | **Errors** | Failed jobs of all pipelines, grouped by the kind of error |
 | **Schedules** | Cron schedules, their next runs, pause and resume |
 | **DLQ** | [Runs queued for a later time](#queue-a-run-for-later), and the archive of those that could not start |

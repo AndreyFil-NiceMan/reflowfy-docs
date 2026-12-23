@@ -127,8 +127,11 @@ named after the destination, with its time and skipped records, in the worker's 
 
 ### Grouping and shared connections
 
-Destinations with the same class, config and retry settings are **one group**: 200 records over 3
-topics send three batches, not 200. Kafka destinations on one cluster with the same credentials
+Destinations with the same class and settings are **one group**: 200 records over 3
+topics send three batches, not 200. A `headers` or `key` function counts by what it uses: functions
+holding different tokens are different groups. In a destination class of your own, everything the
+instance holds counts too. An open client built per record cannot be compared, so it makes a group
+per record: open it in `send`, or share one from module level. Kafka destinations on one cluster with the same credentials
 share one producer whatever their topic, and API destinations share one client per host and client
 settings. Groups are sent concurrently, each with its own retries, and health-checked once per
 cluster or host.

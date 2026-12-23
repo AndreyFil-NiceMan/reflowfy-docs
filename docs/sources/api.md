@@ -31,7 +31,7 @@ from reflowfy import id_based_api_source
 | `auth_token` | `str` | `None` | The credential. Pass it as `secret("ENV")` |
 | `response_key` | `str` | `None` | Dotted key of the record list in the response (`"data.users"`). `None`: the response is the list. Batch mode only |
 | `body` | any | `None` | Request body, sent verbatim: a `dict`/`list` as JSON, a `str`/`bytes` as a raw body (set `Content-Type` in `headers`). Not sent with `GET`/`HEAD` in per-id mode |
-| `params` | `dict` | `None` | Query-string parameters added to every request |
+| `params` | `dict` | `None` | Query-string parameters added to every request, beside any in `endpoint_template` |
 | `health_check_enabled` | `bool` | `True` | Set `False` to skip the `HEAD /` health check |
 | `retry` | `RetryConfig` | `None` | Retry a failed fetch inside the job. See [Retries](../operations/retries.md) |
 
