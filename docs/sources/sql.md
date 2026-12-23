@@ -26,7 +26,7 @@ from reflowfy import sql_source
 
 Each row becomes one record, `{"data": {column: value, ...}}`.
 
-**Column values arrive as JSON types.** A fetched record is made JSON-safe before any step sees it, and a value that is not a JSON type becomes its `str()`. A `date` arrives as `"2026-01-02"`, a `datetime` as `"2026-01-02 03:04:00"` (a space, not `T`), and a PostgreSQL `NUMERIC`/`DECIMAL` as a string such as `"12.50"`. Declare those fields as `str` in a [record type](../core-concepts/pipelines/typed-records.md), since `amount: float` would reject every row. Alternatively, cast in the query (`amount::float8`, `to_char(issued_on, 'YYYY-MM-DD')`) or convert in a step.
+**Column values arrive as JSON types.** A fetched record is made JSON-safe before any step sees it, and a value that is not a JSON type becomes its `str()`. A `date` arrives as `"2026-01-02"`, a `datetime` as `"2026-01-02 03:04:00"` (a space, not `T`), and a PostgreSQL `NUMERIC`/`DECIMAL` as a string such as `"12.50"`. A binary column (`bytea`, `BLOB`) arrives as base64 text, and a PostgreSQL range as `"[1, 5)"`. Declare those fields as `str` in a [record type](../core-concepts/pipelines/typed-records.md), since `amount: float` would reject every row. Alternatively, cast in the query (`amount::float8`, `to_char(issued_on, 'YYYY-MM-DD')`) or convert in a step.
 
 `batch_size` counts ids, not rows: for jobs of an exact row count, plan them yourself with `define_jobs`.
 
@@ -59,6 +59,7 @@ class UsersPipeline(AbstractPipeline[RuntimeParams]):
 ## How a run is cut into jobs
 
 - **With `id_column`**, the manager runs `SELECT MIN(id), MAX(id)` over your query and plans one job per range `[lo, lo + batch_size)` up to the maximum. Each job runs your query wrapped in `WHERE id >= :lo AND id < :hi`. `batch_size` is a range width, so sparse ids give smaller jobs (and a range with no rows is a job that reads nothing). An empty result plans no jobs. Ids stored as text, which SQLite allows in any column, fail the planning with a `ValueError`: cast them to a number in the query (`CAST(id AS INTEGER) AS id`) or leave `id_column` out.
+- **Don't use the current time with `id_column`.** `now()` in the query is read again by every job, so rows that leave the time window while jobs wait are read by none. Pass the time as a parameter instead: `created_at >= {{ since }}::timestamp`.
 - **Without `id_column`**, the run is one job that reads the whole result. The manager first checks that the query returns at least one row, so an empty result plans no jobs.
 
 Planning reads no rows beyond that. One trailing `;` in the query is dropped so it can be wrapped.

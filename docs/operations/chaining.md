@@ -43,11 +43,13 @@ The request is validated where you make it, so a mistake fails the job with a cl
 - the target is registered;
 - `records=` only for a `PushPipeline`, and not hidden inside `params`;
 - `params` are JSON and valid for the target (as a `/run` request would be validated);
-- records are a non-empty list of JSON values (the error names the position, never the value);
+- records are a non-empty list of JSON values, without `NaN` or `Infinity` (the error names the position, never the value);
 - at most `PIPELINE_START_MAX_RECORDS` (default **10 000**) records per child run per job;
 - the chain is no deeper than `PIPELINE_START_MAX_DEPTH` (default **10**).
 
 `PipelineStartError` is a `ValueError`, so it is never retried.
+
+The child gets the records and params as they are **at the call**. Changing a record afterwards, in the same step or a later one, does not change what the child receives.
 
 ### Once per successful job
 

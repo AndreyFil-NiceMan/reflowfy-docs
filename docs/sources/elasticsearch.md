@@ -93,7 +93,17 @@ elastic_source(
 )
 ```
 
+Range mode refuses, when the run is planned, what it could not read exactly once:
+
+- a sort field that holds **several values** in some documents (an array). Sort by a field with one value, or use `"snapshot"`;
+- a `search_after` of your own in `base_query`. Put the cursor in the query as a range;
+- a field mapped as whole numbers of different sizes in different indices (`integer` and `long`), when a value does not fit the smaller one.
+
 After an Elasticsearch restart in range mode, re-run the failed jobs with `POST /executions/{id}/retry-failed` (see [Executions](../operations/executions.md)). A field whose values are all equal cannot be cut and gives one big job.
+
+### `now` in a query
+
+A date such as `now-1h` in a `range` query is turned into a fixed time when the run is planned, so every job sees the same documents however long it waits. `now` inside a `query_string` or a script is not: use a `range` clause there.
 
 ### Planning range windows
 

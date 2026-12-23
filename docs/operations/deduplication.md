@@ -38,7 +38,7 @@ After the transformations and right before the send, the worker hashes every rec
 
 - the pipeline name;
 - the record's identity: the whole record **as sent** (after transformations), or the `dedup_key` you declare;
-- the destination's identity: its class and config, **minus credentials** (rotating a password does not make every record new);
+- the destination's identity: its class, its config and the **account** it writes as ([below](#which-account));
 - the params the plan attached to the job with `job(records, **params)`.
 
 The worker claims those hashes in PostgreSQL in bulk, before it sends. Records another job already sent are dropped; the rest are sent.
@@ -58,6 +58,20 @@ Details worth knowing:
 - A job that meets records another **running** job has claimed waits for that job to end ([below](#overlapping-runs)).
 - A job whose transformations dropped every record is not a duplicate; it simply sends nothing.
 - When records were dropped, `define_destination` is called again with only the records that remain, so a destination built from the records (an `api_destination` body, for example) matches what is sent. A [per-record destination or a `fan_out`](../destinations/per-record-destinations.md) is not re-resolved; each record is deduplicated against each of its own destinations, so one record sent to two topics is two independent writes.
+
+### Which account
+
+The same address with another account is another destination: tenant B's records are sent even if tenant A sent the same ones. The account is told by:
+
+- the user name, where the config has one (basic auth, Kafka's `sasl_username`). A changed password is the same account;
+- the variable's name for a [`secret("API_TOKEN")`](../getting-started/configuration.md). A changed value is the same account;
+- otherwise the credential itself, as a hash. A **literal** token that you rotate therefore looks like a new account, and records sent within the retention window are sent once more. Use `secret()` or `dedup_identity=` to avoid it. A token fetched anew for every run changes every time, so duplicate protection does nothing until you set one of them. The worker logs `dedup_literal_credential` once for such a destination.
+
+In a destination class of your own, a credential that is an object without a text form (a token provider) cannot be compared. Every account behind it then counts as the same one, and the worker logs `dedup_account_unknown`. Set `dedup_identity=` to tell them apart.
+
+:::note Upgrading
+Versions up to 1.2.0 left credentials out, so the same records for a second account at the same address were dropped. After the upgrade, a destination with a literal token or API key can send the records of the last 24 hours (`CONTENT_DEDUP_RETENTION_HOURS`) once more. While old and new workers run side by side, they do not recognise each other's records for such a destination.
+:::
 
 ## Overlapping runs
 
