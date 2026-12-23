@@ -137,9 +137,9 @@ Set any of these in your project's `deploy/values.yaml`, or with `--values` and 
 | `extraEnv` / `extraEnvFrom` | `[]` | Environment variables of all three services, [below](#your-pipelines-environment-variables). |
 | `kafka.external.bootstrapServers` | `kafka:9092` | Brokers (`--kafka`). |
 | `kafka.topic` / `kafka.groupId` | `reflow.jobs` / `reflowfy-workers` | Job topic and workers' group. |
-| `kafka.sasl.enabled` | `true` | SASL; `mechanism` `SCRAM-SHA-256`, `securityProtocol` `SASL_PLAINTEXT`. |
+| `kafka.sasl.enabled` | `true` | SASL; `mechanism` `SCRAM-SHA-256`, `securityProtocol` `SASL_PLAINTEXT`. For TLS without a login: `enabled: false` and `securityProtocol: SSL`. |
 | `kafka.sasl.username` / `password` / `existingSecret` | `reflowfy` / | Credentials, or a secret with `username` and `password` keys. |
-| `postgresql.enabled` | `true` | Deploy PostgreSQL; `false` uses `postgresql.external.*` (host, port, database, username, password or `existingSecret`). |
+| `postgresql.enabled` | `true` | Deploy PostgreSQL; `false` uses `postgresql.external.*` (host, port, database, username, password or `existingSecret`, and `options`: what follows the `?` in the connection URL). |
 | `postgresql.primary.persistence.size` / `storageClass` | `10Gi` / the cluster's default | The database's disk. Fixed once the database exists; [`reflowfy deploy` keeps it](../cli/deploy.md#database). |
 | `postgresql.primary.resources` | 500m/2Gi to 2 CPU/4Gi | The database's requests and limits. |
 | `postgresql.auth.*` | `reflowfy` | Chart PostgreSQL credentials (`--postgres-password` sets both passwords). |

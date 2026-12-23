@@ -67,7 +67,7 @@ Destinations and transformations are built on the worker from `define_destinatio
 ### Where the variables go
 
 Put what **your pipelines** read in `.env.pipelines` at the project root, one `KEY=value` per line,
-no quotes. `.env` is for Reflowfy's own settings.
+no quotes: every value is taken as written, a `$` included. `.env` is for Reflowfy's own settings.
 
 ```bash
 # .env.pipelines (keep it out of git)

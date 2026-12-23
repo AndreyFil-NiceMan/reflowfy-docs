@@ -9,8 +9,8 @@ PostgreSQL, pgAdmin, the ReflowManager and the API, built from your project.
 
 ## Before you start
 
-- Docker with Compose 2.24 or later (`docker compose version`): older ones cannot read the
-  optional `env_file` of the scaffolded file.
+- Docker with Compose 2.30 or later (`docker compose version`): older ones cannot read the
+  `env_file` of the scaffolded file.
 - The Reflowfy base image, loaded once per version:
   `docker load < reflowfy-base-<version>.tar.gz`
   (see [Installation](../getting-started/installation.md#the-base-image-for-docker-builds)).
@@ -108,7 +108,8 @@ services:
 ### Your pipelines' variables
 
 What your pipelines read (`secret("ORDERS_DB_URL")`) goes in `.env.pipelines` beside the Compose
-file, one `KEY=value` per line. The manager and the API load it; the file may be absent.
+file, one `KEY=value` per line. The manager and the API load it; the file may be absent. Each value is
+taken as written: a `$` is a `$`, and quotes stay part of the value.
 
 ```bash
 # .env.pipelines
@@ -116,13 +117,17 @@ ORDERS_DB_URL=postgresql://app:secret@host.docker.internal:5432/orders
 ```
 
 A project made by an older `reflowfy init` needs this on its `reflow-manager` and `api` services
-(`reflowfy run` says so when a variable would not arrive):
+(`reflowfy run` says so when a variable would not arrive, or would arrive changed):
 
 ```yaml
 env_file:
   - path: .env.pipelines
     required: false
+    format: raw
 ```
+
+Without `format: raw`, Compose reads the `$word` in `pa$word` as a variable and the containers get
+`pa`. `reflowfy run` names the values this changes.
 
 ## Run history in ClickHouse
 

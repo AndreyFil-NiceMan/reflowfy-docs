@@ -48,7 +48,7 @@ the problems of the whole project.
 | `--update-fixture` | off | With `--fixture`: rewrite the expected output from the saved input. |
 | `--redact FIELD` | | With `--save-fixture`: mask these fields (key or dotted path; comma-separated or repeated). |
 | `--ignore FIELD` | | With `--save-fixture`: leave these fields out of the comparison (e.g. a timestamp). |
-| `--freeze-step STEP` | | With `--save-fixture`: save this step's output and replay it instead of running the step (for calls that cannot be recorded). |
+| `--freeze-step STEP` | | With `--save-fixture`: save this step's output, and what it wrote to `runtime_params`, and replay them instead of running the step (for calls that cannot be recorded). A step used twice in the chain is saved for each use. |
 | `--max-body-kb N` | `256` | With `--save-fixture`: largest HTTP response stored. |
 
 ## Examples

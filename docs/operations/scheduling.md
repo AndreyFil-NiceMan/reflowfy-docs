@@ -118,7 +118,7 @@ Every entry the routes return, archived ones too, has its `rate_limit`, `record_
 | `GET /dlq/jobs/{id}` | One entry. |
 | `DELETE /dlq/jobs/{id}` | Cancel a `pending` entry (`400` if it already ran). |
 | `POST /dlq/jobs/{id}/dispatch` | Run one entry now. |
-| `POST /dlq/pipelines/{name}/dispatch` | Run all pending entries of a pipeline now; returns the `execution_ids`. |
+| `POST /dlq/pipelines/{name}/dispatch` | Run all pending entries of a pipeline now; returns the `execution_ids`. `400` with the reason when they cannot start. |
 | `GET /archive/jobs`, `GET /archive/jobs/{id}` | Entries that ran out of attempts. |
 | `GET /stats/dlq` | Counts. |
 
