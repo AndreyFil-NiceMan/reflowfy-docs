@@ -165,6 +165,7 @@ Set any of these in your project's `deploy/values.yaml`, or with `--values` and 
 | `reflowManager.pipelineModule` | `pipelines` | `PIPELINE_MODULE`. |
 | `observability.environment` | `production` | Log tag `service.environment`. |
 | `observability.logLevel` | _(empty)_ | `LOG_LEVEL` of every service; empty is `INFO`. |
+| `reflowManager.logLevel` | _(empty)_ | Another level for the manager only. |
 | `observability.logJson` | `true` | `LOG_JSON`: JSON log lines, or text. |
 | `observability.logDestination` | `both` | `stdout`, `elastic` or `both`. |
 | `observability.elasticLog.*` | | `url`, `index`, `username`, `password` or `existingSecret`, `verifyCerts`, `caCerts`. |
