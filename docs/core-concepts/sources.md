@@ -176,7 +176,7 @@ assert len(result.jobs) == 4
 assert len(result.sent) == 12
 ```
 
-`define_jobs` runs on the manager, so keep it cheap, and `yield` rather than build a list when there are many jobs. Records returned here travel inside the job message: keep a job under about 1 MB, and return a source that re-fetches for anything bigger. They are also used as they are, not wrapped: write `{"data": ...}` yourself if your steps read `record["data"]`, as above.
+`define_jobs` runs on the manager, so keep it cheap, and `yield` rather than build a list when there are many jobs. Records returned here are saved with the job in PostgreSQL and carried to the worker (a job larger than Kafka's 1 MiB message is [sent as a reference](./execution-modes.md)). For a lot of data, return a source that re-fetches on the worker instead. The records are also used as they are, not wrapped: write `{"data": ...}` yourself if your steps read `record["data"]`, as above.
 
 The pieces, in one place:
 
@@ -187,7 +187,7 @@ The pieces, in one place:
 | `job` | `job(records, **params)` | One job whose `runtime_params` also hold `params`. |
 | `source.fetch` | `source.fetch(runtime_params, limit=None) -> list` | Every record of a built-in source, already wrapped as `{"data": row}`. |
 
-**Jobs of an exact size from a query.** `sql_source`'s own split counts ids, not rows. To cut a run into jobs of exactly N rows, read the rows on the manager and `chunk` them: fine for thousands of rows, since they then travel inside the job messages.
+**Jobs of an exact size from a query.** `sql_source`'s own split counts ids, not rows. To cut a run into jobs of exactly N rows, read the rows on the manager and `chunk` them: fine for thousands of rows, since they are then saved with the jobs.
 
 ```python
 from reflowfy import AbstractPipeline, RuntimeParams, chunk, secret, sql_source

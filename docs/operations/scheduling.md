@@ -112,6 +112,8 @@ When the entry is due, the DLQ scheduler starts an ordinary execution with those
 
 Entry states are `pending`, `completed` and `cancelled`.
 
+Completed and cancelled entries are deleted after `EXECUTION_RETENTION_HOURS`, archived ones after `DLQ_ARCHIVE_RETENTION_HOURS`. A `pending` entry is never deleted.
+
 ## Environment variables
 
 | Variable | Default | Description |
@@ -120,6 +122,8 @@ Entry states are `pending`, `completed` and `cancelled`.
 | `DLQ_POLL_INTERVAL_SECONDS` | `900` | How often due DLQ entries are checked. |
 | `DLQ_DEFAULT_DELAY_MINUTES` | `60` | Delay when `delay_minutes` is omitted. |
 | `DLQ_MAX_RETRIES` | `5` | Start attempts before a DLQ entry is archived. |
+| `EXECUTION_RETENTION_HOURS` | `24` | Completed and cancelled entries older than this are deleted, like finished executions. `0` keeps everything, the archive too. |
+| `DLQ_ARCHIVE_RETENTION_HOURS` | `720` | Archived entries older than this are deleted; `0` keeps them. |
 
 ## Observability
 

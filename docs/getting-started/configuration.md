@@ -162,7 +162,8 @@ deployments in Kubernetes). Defaults are what the code uses when a variable is u
 | `CONTENT_DEDUP_RETENTION_HOURS` | `24` | How long deduplication hashes are kept. |
 | `CONTENT_DEDUP_SWEEP_INTERVAL_SECONDS` | `3600` | How often expired hashes and executions are purged. |
 | `CONTENT_DEDUP_PURGE_CHUNK_SIZE` | `10000` | Rows deleted per transaction. |
-| `EXECUTION_RETENTION_HOURS` | `24` | **Finished executions and their jobs are deleted this many hours after they end.** `0` keeps them forever. |
+| `EXECUTION_RETENTION_HOURS` | `24` | **Finished executions and their jobs are deleted this many hours after they end**, and so are finished DLQ entries. `0` keeps them forever. |
+| `DLQ_ARCHIVE_RETENTION_HOURS` | `720` | How long archived DLQ entries (runs that could not be started) are kept. `0` keeps them forever, as does `EXECUTION_RETENTION_HOURS=0`. |
 
 In `local` mode the manager also runs the jobs, so the worker settings below apply to it too.
 
@@ -175,6 +176,7 @@ In `local` mode the manager also runs the jobs, so the worker settings below app
 | `KAFKA_HEARTBEAT_INTERVAL_MS` | `3000` | Consumer-group heartbeat. |
 | `KAFKA_MAX_POLL_INTERVAL_MS` | `3600000` | Longest a job may take between polls before the broker rebalances. |
 | `JOB_HEARTBEAT_SECONDS` | `30` | How often a running job's lease is refreshed. Keep `JOB_RUNNING_LEASE_SECONDS` at least three heartbeats (both services warn at startup otherwise). |
+| `JOB_TIMEOUT_SECONDS` | `0` | Fail a job that runs longer than this; `0` is no limit. See [Job time limit](../operations/executions.md#job-time-limit). |
 | `TRANSFORM_CONCURRENCY` | `16` | Default records in flight for per-record steps and per-record destinations without their own `concurrency=`. |
 | `DESTINATION_POOL_IDLE_SECONDS` | `300` | Pooled Kafka producers / HTTP clients unused this long are closed. |
 | `PIPELINE_START_MAX_RECORDS` | `10000` | Records one job may push to one started run. |

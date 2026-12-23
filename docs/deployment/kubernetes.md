@@ -126,6 +126,7 @@ The values `reflowfy deploy` sets come from its flags. Anything else can be set 
 | `api.replicaCount` / `reflowManager.replicaCount` | `1` | Replicas. |
 | `worker.replicaCount` | `1` | Workers without KEDA (`--workers`). |
 | `worker.terminationGracePeriodSeconds` | `120` | Time a stopping worker has to finish its current job. |
+| `worker.jobTimeoutSeconds` | `0` | `JOB_TIMEOUT_SECONDS`: fail a job that runs longer; `0` is no limit. See [Job time limit](../operations/executions.md#job-time-limit). |
 | `worker.keda.enabled` | `false` | KEDA autoscaling (`--keda`). |
 | `worker.keda.minReplicaCount` / `maxReplicaCount` | `0` / `100` | Scale bounds. |
 | `worker.keda.lagThreshold` | `10` | Lag per replica. |
@@ -214,8 +215,9 @@ DATABASE_URL=postgresql://reflowfy:...@pg.prod:5432/reflowfy
 `DB_SESSION_KEEPALIVES=false` on the services (PgBouncer rejects the startup options Reflowfy
 uses for TCP keepalives).
 
-Finished executions and their jobs are deleted after `EXECUTION_RETENTION_HOURS` (24) by
-default; set it to `0` on the manager to keep them.
+Finished executions, their jobs and finished DLQ entries are deleted after
+`EXECUTION_RETENTION_HOURS` (24) by default; set it to `0` on the manager to keep them. Archived
+DLQ entries are kept for `DLQ_ARCHIVE_RETENTION_HOURS` (720).
 
 ## Monitoring
 

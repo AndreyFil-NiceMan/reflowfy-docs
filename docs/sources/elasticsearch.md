@@ -28,6 +28,7 @@ from reflowfy import elastic_source
 | `window_mode` | `str` | `"snapshot"` | `"snapshot"` or `"range"`; how `docs_per_job` windows are read (see below) |
 | `pit_keep_alive` | `str` | `"30m"` | Lifetime of the point-in-time a snapshot run reads from |
 | `retry` | `RetryConfig` | `None` | Retry a failed fetch inside the job. See [Retries](../operations/retries.md) |
+| `**kwargs` | | | Any other setting of the `Elasticsearch` client, e.g. `request_timeout=60`, `ca_certs="/certs/ca.pem"` or `api_key=secret("ELASTIC_API_KEY")`. An unknown name raises `TypeError` |
 
 Each record is `{"data": hit["_source"]}`, plus `"fields"` when the hit has `fields` (from `fields`, `script_fields` or `stored_fields` in the query).
 
@@ -174,10 +175,12 @@ elastic_source(
 )
 ```
 
+With `docs_per_job`, every job reads its buckets from one point-in-time opened at planning, so [`pit_keep_alive`](#pit_keep_alive) applies here too.
+
 ## Your own `search_after`
 
 A query that brings its own `search_after` cursor (and a `sort`) is read page by page from that cursor, without a scroll. Without a PIT, the sort should end in a unique tiebreaker or ties can repeat or be skipped across pages.
 
 ## Errors and health check
 
-A failed search raises `SourceError` (retried by `retry=` and by `job_retry` by default). `health_check()` is healthy when the cluster status is green or yellow.
+A failed search raises `SourceError` (retried by `retry=` and by `job_retry` by default). So does an **incomplete** one: when a shard fails or the search times out, Elasticsearch still answers with the documents it has, and the job fails with `Incomplete results: 1 of 5 shards failed` rather than go on without the rest. `health_check()` is healthy when the cluster status is green or yellow.
