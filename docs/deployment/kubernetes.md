@@ -138,6 +138,7 @@ The values `reflowfy deploy` sets come from its flags. Anything else can be set 
 | `kafka.sasl.enabled` | `true` | SASL; `mechanism` `SCRAM-SHA-256`, `securityProtocol` `SASL_PLAINTEXT`. |
 | `kafka.sasl.username` / `password` / `existingSecret` | `reflowfy` / | Credentials, or a secret with `username` and `password` keys. |
 | `postgresql.enabled` | `true` | Deploy PostgreSQL; `false` uses `postgresql.external.*` (host, port, database, username, password or `existingSecret`). |
+| `postgresql.primary.persistence.size` | `10Gi` | The database's disk. Fixed once the database exists; [`reflowfy deploy` keeps it](../cli/deploy.md#database). |
 | `postgresql.auth.*` | `reflowfy` | Chart PostgreSQL credentials (`--postgres-password` sets both passwords). |
 | `postgresql.route.enabled` | `false` | OpenShift passthrough Route (needs TLS and a non-default password). |
 | `api.replicaCount` / `reflowManager.replicaCount` | `1` | Replicas. |

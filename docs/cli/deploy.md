@@ -85,6 +85,12 @@ even when the tag did not change.
 | `--postgres-password` | `POSTGRES_PASSWORD` | | Password for the `reflowfy` user and the superuser. Applied when the database is first created. |
 | `--pg-route` / `--no-pg-route` | `POSTGRES_ROUTE_ENABLED` | `--no-pg-route` | `openshift` only. Passthrough Route (TLS) so desktop pgAdmin/psql can connect. Requires `--postgres-password`. Publishes the database on the apps domain: turn it off afterwards. |
 
+The database's disk is 10 GB on a new release. Kubernetes does not allow another size on an
+existing database, so `reflowfy deploy` asks the cluster (with `kubectl` or `oc`) for the size it
+has and keeps it. A release made by 1.1.16 or earlier stays at 1 GB. If the deploy cannot ask, it
+prints a warning and goes on. 1.1.17 and 1.1.18 did not do this: upgrading an older release with
+them fails with `updates to statefulset spec ... are forbidden`. Deploy again with a later version.
+
 ### Workers and KEDA
 
 | Option | Env var | Default | Description |
