@@ -40,7 +40,7 @@ a token before you expose the API.
 | **Schedules** | Cron schedules, their next runs, pause and resume |
 | **DLQ** | [Runs queued for a later time](#queue-a-run-for-later), and the archive of those that could not start |
 | **System** | Workers, PostgreSQL connections, Kafka lag |
-| **Settings** | The connection to this deployment |
+| **Settings** | The connection to this deployment, and the console's [main color](#change-the-main-color) |
 
 The pages update by themselves. **Ctrl K** or `/` searches for a pipeline, a page or a run by its ID.
 
@@ -75,6 +75,17 @@ Selecting a job, for example, opens its details in a panel at the right, over th
 panel's left edge to make it wider or narrower, and double-click the edge to go back to the usual
 width. The button beside **Close** opens it over almost the whole page, and back. From the keyboard,
 move to the edge with Tab and use the left and right arrow keys. Your browser remembers the width.
+
+## Change the main color
+
+The console is green. To change it, open **Settings** and use the color picker under **Appearance**:
+drag in the color area and on the hue slider, type a color code such as `#7a35b0`, or select one of the
+quick colors. It changes at once, for you only: your browser remembers it, and other people keep
+their own.
+
+It is the color of buttons, links and the current page. The colors of states stay the same: blue is
+running, green completed and red failed. If you pick a light color, text uses a darker shade of it, so
+that you can still read it.
 
 ## What needs more setup
 
