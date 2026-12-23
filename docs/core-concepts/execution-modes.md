@@ -33,10 +33,10 @@ reflowfy run --build   # first time (builds the images)
 reflowfy run -d        # start in the background
 ```
 
-Open Swagger at `http://localhost:8000/docs` and run a pipeline with `mode=local`:
+Open Swagger at `http://localhost:8000/docs` and run a pipeline:
 
 ```bash
-curl -X POST "http://localhost:8000/pipelines/my_pipeline/run?mode=local"
+curl -X POST "http://localhost:8000/pipelines/my_pipeline/run"
 ```
 
 Best for: full local end-to-end testing before deploying.
@@ -74,9 +74,10 @@ Best for: production, large datasets, parallel processing at scale.
 `EXECUTION_MODE` on the manager is the default. Each run can also choose:
 
 - The pipeline run route, `POST /pipelines/[folder/]<name>/run`, takes a `mode` query parameter,
-  `local` or `distributed`, which defaults to **`distributed`**. On the local Compose stack (no
-  Kafka, no workers) pass `mode=local`.
-- The manager's `POST /run` takes `"mode"` in its body; left out, `EXECUTION_MODE` applies.
+  `local` or `distributed`.
+- The manager's `POST /run` takes `"mode"` in its body.
+
+Left out, the manager's own mode applies, so on the local Compose stack there is nothing to pass.
 
 ## What travels to a worker
 
@@ -107,10 +108,15 @@ This has a few consequences:
   variable's name travels, and the worker reads the value from its own environment. Set the
   variable on the manager and the workers. See [Secrets and API auth](./secrets-and-auth.md).
 - **Records you plan yourself do travel.** Lists of records returned from `define_jobs`, and a
-  `PushPipeline`'s pushed records, are carried in the job message. Keep jobs well under Kafka's
-  message size limit (1 MB by default).
+  `PushPipeline`'s pushed records, are carried in the job message.
+- **A job can be larger than a Kafka message.** When Kafka refuses a job for its size (over 1 MiB
+  by default), the manager sends a small reference instead (`schema_version` 3) and the worker
+  loads the job's data from PostgreSQL. There is nothing to configure. The manager logs
+  `job_payload_by_reference`.
 
-Workers reject messages with another `schema_version`.
+**Upgrade the workers before the manager.** An older worker skips a reference it does not
+understand. The job is not lost, but it is only sent again after `JOB_DISPATCH_LEASE_SECONDS`
+(an hour by default).
 
 ## Workers
 
@@ -124,6 +130,13 @@ Workers reject messages with another `schema_version`.
   grace period and is killed), the job is put back in the queue once its heartbeat is about 5
   minutes old and runs again from the start, so it may re-send what it had already written. See
   [Executions](../operations/executions.md) and [Deduplication](../operations/deduplication.md).
+
+- **An error in your code fails the job, not the worker.** That includes `sys.exit()` and a stray
+  `StopIteration` (a `next()` that found nothing): the job is `failed` and the worker takes the
+  next one.
+- **Hung code.** By default a job may run for as long as it needs, so a call that never returns
+  holds its worker. Set [`JOB_TIMEOUT_SECONDS`](../operations/executions.md#job-time-limit) to
+  limit it.
 
 ## Choosing a mode
 

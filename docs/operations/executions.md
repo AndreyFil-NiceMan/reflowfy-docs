@@ -72,12 +72,12 @@ stateDiagram-v2
 Every registered pipeline gets a typed route on the API service (port `8000` in the scaffolded stack):
 
 ```bash
-curl -X POST "http://localhost:8000/pipelines/orders_sync/run?region=eu&mode=local"
+curl -X POST "http://localhost:8000/pipelines/orders_sync/run?region=eu"
 ```
 
 - **Scalar parameters** (`str`, `int`, `float`, `bool`, and anything with `choices`) are query parameters.
 - **List and dict parameters** (for example a `PushPipeline`'s `records`) go in the JSON body.
-- `mode` is `local` or `distributed` (default `distributed`). `local` runs the jobs inside the manager process; `distributed` sends them to Kafka for the worker pool. The local Docker stack has no workers, so use `mode=local` there.
+- `mode` is `local` (the jobs run inside the manager process) or `distributed` (they go to Kafka for the worker pool). Left out, the manager's `EXECUTION_MODE` applies: `local` on the local Docker stack, `distributed` on a cluster.
 - `rate_limit` overrides the pipeline's rate, in jobs per minute, and `record_rate_limit` its rate in records per minute.
 
 A pipeline in a subfolder (`pipelines/team_a/orders.py`) is served at `/pipelines/team_a/orders_sync/run`. `GET /pipelines` lists every pipeline with its parameters, folder and run path.
@@ -93,8 +93,7 @@ curl -X POST http://localhost:8001/run \
         "pipeline_name": "orders_sync",
         "runtime_params": {"region": "eu"},
         "rate_limit": 600,
-        "record_rate_limit": 6000,
-        "mode": "local"
+        "record_rate_limit": 6000
       }'
 ```
 
@@ -117,7 +116,8 @@ The answer is `202 Accepted` with the `execution_id`; planning and dispatch cont
 | `GET /executions/{id}/status` | API | State, total/completed/failed jobs, success rate, error message, `no_data`. |
 | `GET /executions/{id}/stats` | Manager | Full statistics (below). |
 | `GET /executions/{id}/jobs?state=&limit=&offset=` | Manager | Job rows, oldest first. Page with `limit`/`offset` on large runs. |
-| `GET /executions/{id}/errors` | Manager | Failed jobs with error messages and tracebacks. |
+| `GET /executions/{id}/errors?limit=&offset=` | API, Manager | Failed jobs with error messages and tracebacks, oldest first: at most 1000 per request. |
+| `GET /executions/{id}/errors/page?limit=&cursor=` | API, Manager | The same rows as `{"items": [...], "next_cursor": ...}`, 100 by default. Pass `next_cursor` as `cursor` for the next page; it is `null` on the last one. |
 | `GET /stats/overview`, `/stats/pipelines`, `/stats/pipelines/{name}`, `/stats/failures` | Manager | Aggregates across runs. |
 
 `/executions/{id}/stats` includes:
@@ -185,6 +185,7 @@ Notes:
 - **A run that ends `failed`** by itself or by force leaves no job waiting: the jobs no worker had started are settled with it.
 - **Force state** refuses every other state with `422`: `completed` is set by the system, `paused`/`running` by `/pause` and `/resume`, a retry by `/retry-failed`.
 - **Pause during planning** cannot stop the planner halfway (its position in the source lives in memory): planning finishes, and nothing is dispatched until `/resume`.
+- **A run stopped by an error** (the run itself, not one of its jobs) ends `failed`, and the jobs no worker had started fail with it (`The run stopped: ...`). **Retry failed** continues it with those jobs. If the error came while the run was still being planned, its jobs are `cancelled` instead: start a new run.
 
 ```bash
 curl -X POST http://localhost:8001/executions/$ID/pause
@@ -222,6 +223,21 @@ A running job's worker heartbeats every `JOB_HEARTBEAT_SECONDS`. The dispatch lo
 - `dispatched` but never claimed for `JOB_DISPATCH_LEASE_SECONDS` → sent again.
 
 A long job is never mistaken for a dead one as long as it heartbeats; a killed worker is noticed after about 5 minutes with the defaults. Keep the running lease at least three heartbeats long: both services log `job_lease_too_short` at startup otherwise.
+
+### Job time limit
+
+A job whose code never returns (a `fetch` on a dead connection, say) still heartbeats, so no lease
+expires and it holds its worker. Set `JOB_TIMEOUT_SECONDS` on the workers
+(`worker.jobTimeoutSeconds` in the Helm chart) to stop a job that runs longer than that. It is off
+(`0`) by default.
+
+- The job fails with `JobTimeoutError`, a `TimeoutError`, so [`job_retry`](./retries.md) retries it
+  by default.
+- Waiting for a record rate limit or for PostgreSQL does not count.
+- `async` code is stopped and the worker goes on. A thread cannot be stopped: if synchronous code is
+  still running a few seconds later, the worker exits and the platform (Kubernetes) restarts it.
+- Set it well above your longest normal job. The worker logs `job_timed_out`, with the lines the
+  code was at, and `worker_stuck_exit` when it exits.
 
 ### If the manager dies while planning
 
@@ -307,14 +323,16 @@ A worker runs one job at a time, so a job waiting for tokens keeps its worker. A
 records take longer than `RECORD_RATE_PARK_SECONDS` (30) to send at the run's rate does not wait
 on its worker. Instead it is **parked**:
 
-1. The first delivery fetches and transforms the job's records as usual, then saves them on the
-   job's row, before it sends anything.
+1. The first delivery fetches the job's records and saves them on the job's row, before it sends
+   anything. If every transformation is a [per-record](../core-concepts/per-record-and-async.md)
+   function, the records are saved as fetched and only the first slice is transformed. Otherwise the whole
+   job is transformed first and its output is saved.
 2. It sends one slice: about `RECORD_RATE_PARK_SECONDS` of the rate, at least one record.
 3. It hands the job back: `pending`, with the position it reached and the time the bucket has
    its next token. The worker takes the next message meanwhile.
 4. The manager sends the job again at that time, behind whatever other runs queued meanwhile.
-   Any worker resumes it from the saved records (no fetch, no transformations), asks
-   `define_destination` again for the next slice, and sends it.
+   Any worker resumes it from the saved records without fetching again, transforms the next
+   slice if the records were saved as fetched, asks `define_destination` again, and sends it.
 5. The last slice completes the job.
 
 For example, 1000 records in one job at 1 record a minute used to hold a worker for about 17
@@ -338,6 +356,11 @@ What it guarantees:
   dropped, and the job parks on.
 - **The run's end clears it.** A failed slice keeps the saved records, so `job_retry` or
   `/retry-failed` sends on from the position. A cancel drops them.
+- **PostgreSQL holds the saved records.** By default each resume reads all of the job's saved
+  records and sends one slice of them. For jobs of several MB, set `worker.parkChunks: true` in
+  the Helm chart (`REFLOWFY_PARK_CHUNKS=1` on the workers): the records are then saved in parts
+  of up to 100 records or 1 MiB, and a resume reads only the part it needs. Upgrade the manager
+  and every worker to 1.1.18 or later before turning it on.
 - **Each park resets the job's attempts**, so a long job is never failed by `JOB_MAX_ATTEMPTS`.
 - **Parked jobs count as in flight.** They take their place in the run's
   [in-flight window](#jobs-in-flight-under-a-record-limit) and are sent first, so a run does not
@@ -351,11 +374,55 @@ A job is not parked, and keeps its worker as before, when it sends to a pipeline
 records would not be JSON. Each case is logged as `record_rate_park_unavailable` with its
 `reason`. `RECORD_RATE_PARK_SECONDS=0` turns parking off.
 
+##### Records that grow in a transformation
+
+A job may start as 200 ids and become 200 records of 5 MB. Write the step that builds the large
+record per record, and PostgreSQL holds the ids only:
+
+```python
+from reflowfy import Record, RuntimeParams, transformation
+
+
+@transformation(per_record=True)
+def load_document(record: Record, runtime_params: RuntimeParams) -> Record:
+    return {**record, "document": "x" * 5_000_000}
+```
+
+Measured with 200 such records at 5 a minute, the job's row held 2.7 KB and PostgreSQL used
+4 MB. With the whole job transformed first, 60 of them already took 315 MB on the row and 1.6 GB
+of PostgreSQL memory.
+
+`transform_per_slice` on the pipeline class changes when this happens (1.1.19 or later):
+
+| Value | Meaning |
+|---|---|
+| `None` (default) | Per slice when every transformation is a `@transformation(per_record=True)` function whose options are plain values (text, numbers, dates, or tuples of them), and every slice runs the same ones: the pipeline does not override `should_apply_transformation`, and `define_transformations` does not choose steps by looking at the records. |
+| `True` | Always per slice. A batch transformation then gets one slice's records per call, and a `RecordTransformation` subclass starts its state again, so do not use it for a step that needs the whole job (a total, a sort, removing duplicates). Use it for a subclass that only shares a client. |
+| `False` | The whole job is transformed first. |
+
+When a job is transformed per slice:
+
+- A record that fails in a later slice fails the job after the earlier slices were sent. A retry
+  sends on from the position.
+- `SkipJob` in a later slice drops the records that are left. What was sent stays sent.
+- Each slice starts from the job's own `runtime_params`. What a transformation writes there is not
+  seen by the next slice.
+- `define_destination` gets one slice's records. Its `start_pipeline` requests add up over the
+  slices.
+- Large records that become much smaller are saved transformed, since that takes less space.
+- A slice that becomes more records than one delivery may send makes the job fall back to being
+  transformed whole.
+
+Upgrade every worker before you rely on it: an older worker that picks up such a job fails it
+rather than send records that were not transformed. `/retry-failed` sends it on.
+
 What you see:
 
-- **Logs.** `job_parked` (records sent, records left, `resume_in_seconds`) and `job_resumed`.
+- **Logs.** `record_rate_plan_saved` (`plan_bytes`, a warning when more than 16 MiB of transformed
+  records are saved), `job_parked` (records sent, records left, `resume_in_seconds`) and `job_resumed`.
 - **Metric.** `reflowfy_jobs_processed_total{status="parked"}`, one count per park.
-- **Job stats.** The job's `stats` add up all its deliveries, with `record_rate_parks`. While the
+- **Job stats.** The job's `stats` add up all its deliveries, with `record_rate_parks`, and
+  `transformed_per_slice` when each slice was transformed as it was sent. While the
   job is parked they also show `parked`, `records_left` and `resume_in_seconds`. The job row's
   `parked_sent` is the position.
 - **Run stats.** `record_rate` in `/executions/{id}/stats` adds `jobs_parked` and `parks`.
@@ -433,12 +500,13 @@ The new rates are saved on the execution, so a resumed run keeps them, and the s
 | `RECORD_RATE_BACKLOG_SECONDS` | `5` | Seconds of its rate a [record-limited](#jobs-in-flight-under-a-record-limit) run keeps in flight. |
 | `RECORD_RATE_PARK_SECONDS` | `30` | Worker: seconds of records a [record-limited](#long-jobs-park-between-slices) job sends before it parks; `0` never parks. |
 | `RECORD_RATE_JOBS_IN_FLIGHT` | `2` | Fewest jobs in flight per 6000 records/min for a record-limited run. |
-| `CHECKPOINT_BATCH_SIZE` | `1000` | Jobs saved per planning group. |
+| `CHECKPOINT_BATCH_SIZE` | `1000` | Jobs saved per planning group. A group whose jobs carry many records is written in several inserts of about 4 MiB, so a large push does not spike PostgreSQL's memory. |
 | `DRIVER_LEASE_SECONDS` | `60` | How long before another manager takes over an execution's dispatch. |
 | `JOB_HEARTBEAT_SECONDS` | `30` | Worker heartbeat interval for a running job. |
 | `JOB_RUNNING_LEASE_SECONDS` | `300` | A running job without a heartbeat this long is re-run. |
 | `JOB_DISPATCH_LEASE_SECONDS` | `3600` | A dispatched job never claimed this long is sent again. |
 | `JOB_MAX_ATTEMPTS` | `3` | Claims before a job whose worker keeps vanishing is failed. |
+| `JOB_TIMEOUT_SECONDS` | `0` | Worker: longest a job may run ([above](#job-time-limit)); `0` is no limit. |
 | `JOB_LEASE_SWEEP_SECONDS` | `60` | How often the dispatch loop sweeps for expired leases. |
-| `EXECUTION_RETENTION_HOURS` | `24` | Finished executions and jobs older than this are deleted; `0` keeps them. |
+| `EXECUTION_RETENTION_HOURS` | `24` | Finished executions, their jobs and finished [DLQ entries](./scheduling.md#the-dlq-run-this-later) older than this are deleted; `0` keeps them. |
 | `FAILED_EXECUTION_RETENTION_HOURS` | `168` | The same for an execution with a failed job (never shorter than the line above); `0` keeps them. |

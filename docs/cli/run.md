@@ -14,14 +14,14 @@ reflowfy run [--build] [--detach]
 ```
 
 Run it from the project root. It is `docker compose up` (and, with `--build`,
-`docker compose build --no-cache` first).
+`docker compose build` first).
 
 ## Options
 
 | Option | Description |
 |---|---|
-| `-b`, `--build` | Rebuild the images (without the layer cache) before starting. Needs `pyproject.toml` and `uv.lock`. |
-| `-d`, `--detach` | Run in the background. |
+| `-b`, `--build` | Rebuild the images before starting. Docker's cache is used, so after a pipeline edit only your code is copied again. Needs `pyproject.toml` and `uv.lock`. |
+| `-d`, `--detach` | Run in the background, and print where the API, its Swagger page and the manager are. |
 
 ## Requirements
 
@@ -49,9 +49,23 @@ reflowfy run --build -d
 # After editing a pipeline: rebuild and restart
 reflowfy run --build -d
 
+# Rebuild everything from scratch
+docker compose build --no-cache
+
 # Stop the stack
 docker compose down
 ```
+
+In the background, the command ends with the addresses, as published in your
+`docker-compose.yml`:
+
+```
+  API:      http://localhost:8000
+  Swagger:  http://localhost:8000/docs
+  Manager:  http://localhost:8001
+```
+
+The services may need a few seconds before they answer.
 
 ## What starts
 
@@ -62,11 +76,10 @@ docker compose down
 | `reflow-manager` | 8001 | Orchestrator, in `EXECUTION_MODE=local`: it runs the jobs itself |
 | `api` | 8000 | Typed run routes and Swagger UI (`/docs`) |
 
-There is **no Kafka and no worker** in this stack: jobs run in the manager process. Call run
-routes with `?mode=local`, since the API's `mode` defaults to `distributed`:
+There is **no Kafka and no worker** in this stack: jobs run in the manager process.
 
 ```bash
-curl -X POST "http://localhost:8000/pipelines/my_pipeline/run?mode=local"
+curl -X POST "http://localhost:8000/pipelines/my_pipeline/run"
 ```
 
 To try the distributed path (Kafka and workers) locally, see

@@ -51,7 +51,7 @@ The scaffold writes a `.gitignore` (when there is none) that keeps `.env`, which
 
 Your code lives under `src/`, which the images and the CLI put on `PYTHONPATH`. It is not an
 installable package (`[tool.uv] package = false`), so modules import each other by their folder
-name: `from transformations.example_transform import ExampleTransform`.
+name: `from transformations.example_transform import example_transform`.
 
 At startup every service imports every module under `src/pipelines/` (the `PIPELINE_MODULE`,
 default `pipelines`) and the sibling `sources/`, `destinations/` and `transformations/` folders.
@@ -78,10 +78,10 @@ class UserSyncPipeline(AbstractPipeline[UserSyncParams]):
 
 Pipeline names are global: keep them unique across the project.
 
-:::caution A pipeline that fails to construct is skipped silently
-If the class's `__init__` raises (for example because a configuration value is missing), it is
-not registered and no error is shown. When a pipeline does not appear in `GET /pipelines` or
-`reflowfy test`, check that it can be constructed.
+:::caution A pipeline that fails to construct is not registered
+If the class's `__init__` raises (for example because a configuration value is missing), the
+pipeline is left out. [`reflowfy validate`](../cli/validate.md) gives the reason, and so do
+`reflowfy test` and the `problems` list of `GET /pipelines`.
 :::
 
 **Subfolders become URL segments and Swagger groups.** A pipeline in
@@ -163,15 +163,15 @@ See [Transformations](../core-concepts/transformations.md) and
 
 Query templates. Inside a pipeline or transformation, `self.load_query("example_query.sql")`
 finds the file anywhere under `queries/` (subfolders too), returning `.json` parsed to a dict
-and `.sql`/`.txt` as text. Outside a class, `from reflowfy import load_query`.
+and `.sql`/`.txt` as text. In a plain or decorated function, `from reflowfy import load_query`.
 
 In SQL templates every `{{ value }}` becomes a bound parameter (never pasted into the SQL), and a
 table or column name needs `{{ name | ident }}`. See [SQL source](../sources/sql.md).
 
 ## `tests/`
 
-Starter tests written with `reflowfy.testing`; run them with `uv run pytest` after
-`uv add --dev "reflowfy[test]"`. `reflowfy new pipeline` adds a `tests/test_<name>.py` for each
+Starter tests written with `reflowfy.testing`; run them with `uv run pytest` (the
+test tools are in `pyproject.toml`'s `dev` group). `reflowfy new pipeline` adds a `tests/test_<name>.py` for each
 new pipeline, marked `xfail(strict=True)` until you implement it (remove the marker then).
 Every JSON file you record into `tests/fixtures/` with `reflowfy test --save-fixture` is
 replayed by pytest. See [Testing pipelines](../testing/testing-pipelines.md).

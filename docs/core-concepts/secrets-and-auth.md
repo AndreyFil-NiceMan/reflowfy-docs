@@ -218,6 +218,6 @@ For example, create the Secret yourself and point the chart at it (`--set auth.e
 kubectl create secret generic reflowfy-api-token --from-literal=token="$(openssl rand -hex 32)"
 ```
 
-`reflowfy deploy` has no option for the token; set these values in the Helm release yourself. With neither value set, both services run without authentication. See [Kubernetes](../deployment/kubernetes.md).
+`reflowfy deploy` sets them from `REFLOWFY_API_TOKEN` (`--api-token`) or `REFLOWFY_API_TOKEN_SECRET` (`--api-token-secret`). With neither set, both services run without authentication. See [Kubernetes](../deployment/kubernetes.md).
 
 The chart has no setting for your pipelines' own variables (those read by `secret()`). Add them to the `<release>-reflow-manager` and `<release>-worker` deployments yourself, for example from a Kubernetes Secret.

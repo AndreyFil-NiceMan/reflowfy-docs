@@ -45,6 +45,8 @@ class MyPipeline(AbstractPipeline[RuntimeParams]):
         return [enrich_records, tag_category()]
 ```
 
+Every step is a decorated function or a `BaseTransformation`. A plain function in the list fails the job and the error says to decorate it. For no steps, return `[]`.
+
 Steps run in the order returned. If a step returns an empty list, the following steps receive an empty list and nothing is sent.
 
 ## Chaining and conditional steps
@@ -113,7 +115,7 @@ async def attach_rates(records: Records, runtime_params: RuntimeParams) -> Recor
     return [{**r, "rate": rates[r["currency"]]} for r in records]
 ```
 
-Async and sync steps can be mixed freely in one list. See [Per-record and async transformations](./per-record-and-async.md) for steps that call a service once per record, concurrently.
+Async and sync steps can be mixed freely in one list. See [Per-record and async transformations](./per-record-and-async.md) for steps that call a service once per record, concurrently, and [Looking up data in a transformation](./lookups.md) for reading a Reflowfy source in a step.
 
 ## Typed params: prefer the decorator
 

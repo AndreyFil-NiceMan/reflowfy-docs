@@ -5,7 +5,8 @@ sidebar_position: 2
 # reflowfy new
 
 Scaffold a pipeline, or a reusable source, destination or transformation, in the current
-project. Run it from the project root (the folder that holds `src/`).
+project. Run it from the project root (the folder that holds `src/`). Anywhere else it writes nothing,
+says where the project is, and exits with code 1.
 
 ## Usage
 
@@ -35,16 +36,16 @@ with code 2 and writes nothing. An existing file is never overwritten (exit code
 The class is named after `NAME` in CamelCase with `Pipeline` appended
 (`user_sync` → `UserSyncPipeline`), with a `UserSyncPipelineParams(RuntimeParams, total=False)`
 for its parameters. Its hooks are stubs for you to fill in; the comments show the
-`define_jobs` alternative to `define_source`.
+`define_jobs` alternative to `define_source`. Each hook has `@override`, so a type checker
+reports a misspelled one (see [Type checking](./init.md#type-checking)).
 
 With `--push` the class is a `PushPipeline` with `records_per_job = 100`: its records arrive as
 `{"records": [...]}` in the `/run` body, or from another pipeline's `start_pipeline` /
 `pipeline_destination`. See [PushPipeline](../core-concepts/pipelines/push-pipeline.md).
 
-The test file uses `reflowfy.testing.run_pipeline` on a sample record and is marked
-`@pytest.mark.xfail(strict=True)` because the new pipeline is not implemented yet. **Remove the
-marker** once the pipeline works: with `strict=True` a passing test fails the suite, so the
-marker cannot be forgotten. An existing `tests/test_NAME.py` is left alone.
+The test file runs the pipeline on a sample record with `reflowfy.testing.run_pipeline`. Until you
+write the hooks it is an expected failure (`xfail`); after that it is an ordinary test, with nothing
+to remove. Any other error fails it from the start. An existing `tests/test_NAME.py` is left alone.
 
 ### `new source` / `new destination`
 
@@ -93,7 +94,7 @@ use `@transformation(per_record=True)`; see
 ```bash
 reflowfy new pipeline user_sync
 # ✅ Created pipeline: src/pipelines/user_sync.py
-# ✅ Created test: tests/test_user_sync.py  (run: pytest)
+# ✅ Created test: tests/test_user_sync.py  (run: uv run pytest)
 
 reflowfy new pipeline enrich_orders --push
 

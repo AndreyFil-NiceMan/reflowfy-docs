@@ -1,68 +1,154 @@
+/* Same type, colours and state hues as the Reflowfy web console (reflowfy: ui/DESIGN.md).
+   Fonts are bundled, so the site works on a network without internet access. */
+@import '@fontsource/ibm-plex-sans/latin-400.css';
+@import '@fontsource/ibm-plex-sans/latin-400-italic.css';
+@import '@fontsource/ibm-plex-sans/latin-500.css';
+@import '@fontsource/ibm-plex-sans/latin-600.css';
+@import '@fontsource/ibm-plex-sans/latin-700.css';
+@import '@fontsource-variable/jetbrains-mono';
+
 :root {
-  --ifm-color-primary: #1a9e4a;
-  --ifm-color-primary-dark: #168a40;
-  --ifm-color-primary-darker: #13803b;
-  --ifm-color-primary-darkest: #0f6930;
-  --ifm-color-primary-light: #1eb254;
-  --ifm-color-primary-lighter: #22c55e;
-  --ifm-color-primary-lightest: #4ade80;
-  --ifm-code-font-size: 95%;
-  --docusaurus-highlighted-code-line-bg: rgba(0, 255, 128, 0.08);
-  --ifm-font-family-monospace: 'Courier New', 'Consolas', 'Monaco', monospace;
+  --rf-ground: #f5f6f8;
+  --rf-surface: #ffffff;
+  --rf-sunken: #f7f8fa;
+  --rf-ink: #161b24;
+  --rf-ink-2: #3d4552;
+  --rf-ink-3: #5b6472;
+  --rf-line: #e3e6eb;
+  --rf-line-strong: #c9ced6;
+  --rf-blue: #2450b8;
+  --rf-ok: #1d7a4c;
+  --rf-fail: #c4302b;
+
+  --ifm-color-primary: #2450b8;
+  --ifm-color-primary-dark: #2048a6;
+  --ifm-color-primary-darker: #1e449c;
+  --ifm-color-primary-darkest: #193881;
+  --ifm-color-primary-light: #2858ca;
+  --ifm-color-primary-lighter: #2a5cd4;
+  --ifm-color-primary-lightest: #4672dc;
+
+  --ifm-font-family-base: 'IBM Plex Sans', system-ui, sans-serif;
+  --ifm-font-family-monospace: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Consolas, monospace;
+  --ifm-font-color-base: var(--rf-ink);
+  --ifm-heading-color: var(--rf-ink);
+  --ifm-heading-font-weight: 600;
+  --ifm-h1-font-size: 2.125rem;
+  --ifm-h2-font-size: 1.5rem;
+  --ifm-h3-font-size: 1.1875rem;
+  --ifm-line-height-base: 1.6;
+  --ifm-code-font-size: 0.875em;
+  --ifm-code-background: var(--rf-sunken);
+  --ifm-code-border-radius: 4px;
+  --ifm-pre-border-radius: 6px;
+  --ifm-alert-border-radius: 6px;
+  --ifm-alert-border-left-width: 1px;
+  --ifm-alert-shadow: none;
+  --ifm-global-shadow-lw: none;
+  --ifm-background-color: var(--rf-surface);
+  --ifm-background-surface-color: var(--rf-surface);
+  --ifm-navbar-background-color: var(--rf-surface);
+  --ifm-navbar-shadow: none;
+  --ifm-footer-background-color: var(--rf-ground);
+  --ifm-footer-color: var(--rf-ink-2);
+  --ifm-footer-link-color: var(--rf-ink-2);
+  --ifm-footer-title-color: var(--rf-ink);
+  --ifm-toc-border-color: var(--rf-line);
+  --ifm-table-border-color: var(--rf-line);
+  --ifm-table-stripe-background: transparent;
+  --ifm-table-head-background: var(--rf-sunken);
+  --ifm-table-head-color: var(--rf-ink-2);
+  --ifm-hr-background-color: var(--rf-line);
+  --ifm-hr-height: 1px;
+  --ifm-menu-color: var(--rf-ink-2);
+  --ifm-menu-link-padding-vertical: 0.3rem;
+  --docusaurus-highlighted-code-line-bg: #e6ecf8;
 }
 
-[data-theme='dark'] {
-  --ifm-color-primary: #3fb950;
-  --ifm-color-primary-dark: #2ea043;
-  --ifm-color-primary-darker: #238636;
-  --ifm-color-primary-darkest: #196127;
-  --ifm-color-primary-light: #56d364;
-  --ifm-color-primary-lighter: #7ee787;
-  --ifm-color-primary-lightest: #aff5b4;
-  --docusaurus-highlighted-code-line-bg: rgba(63, 185, 80, 0.15);
-  --ifm-background-color: #0d1117;
-  --ifm-background-surface-color: #161b22;
-  --ifm-navbar-background-color: #161b22;
-  --ifm-footer-background-color: #0d1117;
-  --ifm-toc-border-color: #30363d;
-  --ifm-color-emphasis-300: #30363d;
-  --ifm-color-emphasis-200: #21262d;
-  --ifm-menu-color-background-active: rgba(63, 185, 80, 0.1);
-  --ifm-menu-color-active: #3fb950;
+html[data-theme='dark'] {
+  --ifm-background-color: var(--rf-surface);
+  --ifm-background-surface-color: var(--rf-surface);
+  --rf-ground: #12151b;
+  --rf-surface: #171b22;
+  --rf-sunken: #1d222b;
+  --rf-ink: #e8ebf0;
+  --rf-ink-2: #bcc3ce;
+  --rf-ink-3: #949dab;
+  --rf-line: #2b313c;
+  --rf-line-strong: #465061;
+  --rf-blue: #8fb0f7;
+  --rf-ok: #55b584;
+  --rf-fail: #ef7b74;
+
+  --ifm-color-primary: #8fb0f7;
+  --ifm-color-primary-dark: #6b97f4;
+  --ifm-color-primary-darker: #598af3;
+  --ifm-color-primary-darkest: #2464ef;
+  --ifm-color-primary-light: #b3c9fa;
+  --ifm-color-primary-lighter: #c5d6fb;
+  --ifm-color-primary-lightest: #fbfcff;
+  --docusaurus-highlighted-code-line-bg: #29364f;
 }
 
-[data-theme='dark'] .navbar {
-  border-bottom: 1px solid #30363d;
+.navbar {
+  border-bottom: 1px solid var(--rf-line);
 }
 
-[data-theme='dark'] .footer {
-  border-top: 1px solid #30363d;
+.navbar__title {
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
-[data-theme='dark'] code {
-  background-color: #161b22;
-  border: 1px solid #30363d;
-  color: #e6edf3;
+.navbar__logo {
+  height: 1.75rem;
 }
 
-[data-theme='dark'] .theme-code-block {
-  border: 1px solid #30363d;
+.footer {
+  border-top: 1px solid var(--rf-line);
+  font-size: 0.9375rem;
 }
 
-[data-theme='dark'] ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+.footer__title {
+  font-size: 0.9375rem;
 }
 
-[data-theme='dark'] ::-webkit-scrollbar-track {
-  background: #0d1117;
+.footer__copyright {
+  color: var(--rf-ink-3);
+  text-align: left;
 }
 
-[data-theme='dark'] ::-webkit-scrollbar-thumb {
-  background: #30363d;
-  border-radius: 4px;
+code {
+  border-color: var(--rf-line);
 }
 
-[data-theme='dark'] ::-webkit-scrollbar-thumb:hover {
-  background: #3fb950;
+/* ">=" stays two characters */
+pre,
+code {
+  font-variant-ligatures: none;
+}
+
+.theme-code-block {
+  border: 1px solid var(--rf-line);
+  box-shadow: none;
+}
+
+.markdown h2 {
+  margin-top: 2.5rem;
+}
+
+.markdown table {
+  font-size: 0.9375rem;
+}
+
+.markdown th {
+  font-weight: 600;
+  text-align: left;
+}
+
+.menu {
+  font-size: 0.9375rem;
+}
+
+.menu__link--active:not(.menu__link--sublist) {
+  font-weight: 600;
 }

@@ -18,7 +18,7 @@ from reflowfy import sql_source
 |---|---|---|---|
 | `connection_url` | `str` | required | SQLAlchemy URL. Pass it as `secret("ENV")` to keep the password out of job messages |
 | `query` | `str` | required | The query. A template: `{{ value }}` is a bound parameter, `{{ name \| ident }}` an identifier |
-| `id_column` | `str` | `None` | Integer column to cut the run into id ranges. Must be a plain identifier |
+| `id_column` | `str` | `None` | Numeric column to cut the run into id ranges. Must be a plain identifier. A text column is refused, even if it holds digits (see below) |
 | `batch_size` | `int` | `1000` | Width of each id range (ids, not rows) |
 | `params` | `dict` | `None` | Values for hand-written `:name` binds in the query |
 | `retry` | `RetryConfig` | `None` | Retry a failed fetch inside the job. See [Retries](../operations/retries.md) |
@@ -58,7 +58,7 @@ class UsersPipeline(AbstractPipeline[RuntimeParams]):
 
 ## How a run is cut into jobs
 
-- **With `id_column`**, the manager runs `SELECT MIN(id), MAX(id)` over your query and plans one job per range `[lo, lo + batch_size)` up to the maximum. Each job runs your query wrapped in `WHERE id >= :lo AND id < :hi`. `batch_size` is a range width, so sparse ids give smaller jobs (and a range with no rows is a job that reads nothing). An empty result plans no jobs.
+- **With `id_column`**, the manager runs `SELECT MIN(id), MAX(id)` over your query and plans one job per range `[lo, lo + batch_size)` up to the maximum. Each job runs your query wrapped in `WHERE id >= :lo AND id < :hi`. `batch_size` is a range width, so sparse ids give smaller jobs (and a range with no rows is a job that reads nothing). An empty result plans no jobs. Ids stored as text, which SQLite allows in any column, fail the planning with a `ValueError`: cast them to a number in the query (`CAST(id AS INTEGER) AS id`) or leave `id_column` out.
 - **Without `id_column`**, the run is one job that reads the whole result. The manager first checks that the query returns at least one row, so an empty result plans no jobs.
 
 Planning reads no rows beyond that. One trailing `;` in the query is dropped so it can be wrapped.
@@ -166,6 +166,20 @@ sqlite:///path/to/db.sqlite3
 ```
 
 PostgreSQL works out of the box (`psycopg2` ships with Reflowfy); for other databases add their driver (`pymysql`...) to your project. In API responses the password in a connection URL is shown as `***`; see [Secrets and API auth](../core-concepts/secrets-and-auth.md).
+
+## Connection timeout
+
+A PostgreSQL or MySQL server that does not accept the connection within **10 seconds** fails the job (or the planning) with `SourceError`. On PostgreSQL a server that vanishes during a query is noticed in about a minute. Set your own value in the URL (`?connect_timeout=30`) or with `connect_args`:
+
+```python
+sql_source(
+    connection_url=secret("ORDERS_DB_URL"),
+    query="SELECT * FROM orders",
+    connect_args={"connect_timeout": 30},
+)
+```
+
+This does not limit how long a query may run.
 
 ## Errors and health check
 

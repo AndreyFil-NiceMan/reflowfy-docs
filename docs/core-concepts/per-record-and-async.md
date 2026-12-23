@@ -77,6 +77,8 @@ Building an HTTP client per record is slow (tens of milliseconds of CPU each). F
 
 Do not keep async clients at module level: each job may run on a new event loop.
 
+To read a Reflowfy source (Elasticsearch, SQL, S3, an API) in a step, see [Looking up data in a transformation](./lookups.md).
+
 ## Decorator knobs
 
 All knobs are keyword-only.

@@ -23,7 +23,7 @@ from reflowfy import id_based_api_source
 |---|---|---|---|
 | `base_url` | `str` | required | Base URL, e.g. `"https://api.example.com"` |
 | `endpoint_template` | `str` | required | Path. Include `{id}` for per-id mode |
-| `ids` | `list` | `None` | The ids. If empty, taken from the job's `pushed_records` (in a [PushPipeline](../core-concepts/pipelines/push-pipeline.md)), else from a runtime parameter `ids` |
+| `ids` | `list` | `None` | The ids. `[]` means no ids (up to 1.1.18 it was treated as `None`). When `None`, taken from the job's `pushed_records` (in a [PushPipeline](../core-concepts/pipelines/push-pipeline.md)), else from a runtime parameter `ids` |
 | `batch_size` | `int` | `50` | Per-id mode: ids per job |
 | `method` | `str` | `"GET"` | HTTP method |
 | `headers` | `dict` | `None` | Extra request headers |
@@ -63,9 +63,11 @@ class UserDetailsPipeline(AbstractPipeline[RuntimeParams]):
         return console_destination()
 ```
 
+An id is percent-encoded into the URL, so `A1/b` asks for `/users/A1%2Fb`. **Pass ids as they are; don't encode them yourself**, or they are encoded twice.
+
 Each response becomes one record, `{"data": response_json}`. An id that answers **404** is skipped (the API says it does not exist). Any other failure (5xx, 429, 401/403, a timeout, a dropped connection) raises `SourceError` and fails the job, so it can be retried instead of completing with that id missing.
 
-With a `POST`/`PUT`/`PATCH` and a dict `body`, `{id}` in its string values is replaced per request:
+With a `POST`/`PUT`/`PATCH` and a dict `body`, `{id}` in its string values is replaced per request (as it is, not encoded):
 
 ```python
 # POST /users/1   body: {"ref": "1"}
@@ -103,7 +105,7 @@ id_based_api_source(
 
 ## Ids pushed in the run: with a PushPipeline
 
-The usual way to feed ids is a [PushPipeline](../core-concepts/pipelines/push-pipeline.md): the caller sends `{"records": [...]}` to `/run`, the pipeline cuts them into jobs of `records_per_job`, and `define_source` is called once per job with that job's share in `runtime_params["pushed_records"]`. Per-id mode reads `pushed_records` by itself when `ids` is empty; in batch mode, put them in the body:
+The usual way to feed ids is a [PushPipeline](../core-concepts/pipelines/push-pipeline.md): the caller sends `{"records": [...]}` to `/run`, the pipeline cuts them into jobs of `records_per_job`, and `define_source` is called once per job with that job's share in `runtime_params["pushed_records"]`. Per-id mode reads `pushed_records` by itself when `ids` is not given; in batch mode, put them in the body:
 
 ```python
 from reflowfy import PushPipeline, RuntimeParams, console_destination, id_based_api_source, secret
