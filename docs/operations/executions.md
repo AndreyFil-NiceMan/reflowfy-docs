@@ -43,6 +43,10 @@ counts the run in `reflowfy_executions_no_data_total{reason="no_jobs"|"no_record
 flag shows in `/executions/{id}/stats`, in the API's `/executions/{id}/status`, and in the
 `ExecutionSummary` that `on_execution_complete` receives (`summary.no_data`).
 
+In the [web console](./web-console.md), a run that planned no jobs shows **No jobs** beside its
+state, in the lists and on its page. A run that is still creating its jobs shows **Planning jobs…**,
+and one that failed or was cancelled before that was done shows **Planning did not finish**.
+
 `completed`, `failed` and `cancelled` are terminal. Every transition is a compare-and-set in the database, so concurrent requests (a cancel racing the end of a run, a pause racing completion) never overwrite each other: the loser gets a `409`.
 
 ### Job states
