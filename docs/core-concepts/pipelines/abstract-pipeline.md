@@ -247,6 +247,28 @@ registered**. The error is logged as
 working. If a pipeline is missing from Swagger or
 `GET /pipelines`, look for that log line.
 
+### Mistakes that are refused
+
+Reflowfy checks a pipeline's declarations when its file is imported, so a mistake keeps that
+pipeline out, with its reason, instead of failing every job later:
+
+| Mistake | What you see |
+|---|---|
+| A hook with the wrong parameters | `TypeError: … cannot be called with 2 argument(s): it must be def define_destination(records, runtime_params)` |
+| `rate_limit` or `record_rate_limit` that is negative or no number | `ValueError` or `TypeError` naming the attribute |
+| A `dedup_key` function without `staticmethod(...)` | `TypeError` with the fix |
+| A parameter named like a key Reflowfy sets on every job (`batch_id`, `retry_count`, …) | `… is a key reflowfy sets on every job …; give the parameter another name` |
+
+Others can only be seen when the code runs. They fail that run or job, and are never retried:
+
+- a hook that returned `None` (a forgotten `return`) or something that is no source, step or
+  destination: `HookResultError`, naming the hook;
+- `job(..., batch_id=…)` with one of the names above;
+- `start_pipeline` called in `define_transformations`, which runs again before every step.
+
+`reflowfy validate` imports the project as the services do and exits `1` on any of the first kind:
+run it in CI.
+
 One instance of each pipeline serves every execution, including executions running at the same
 time. Do not store anything per run on `self`; pass it through `runtime_params` or `job(...)`.
 Do not call the registry yourself either (`pipeline_registry.register`): importing the module is

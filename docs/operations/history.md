@@ -85,9 +85,12 @@ to `ANALYTICS_MAX_HOLD_HOURS`); it catches up afterwards.
 - **The purge waits for it.** A finished run is deleted from Postgres only after it is copied,
   or at most `ANALYTICS_MAX_HOLD_HOURS` later (logged `analytics_history_dropped` and counted, so
   a ClickHouse that is down for days does not fill Postgres).
+- **An odd value does not stop it.** A number larger than its ClickHouse column holds is stored as
+  the column's limit, and text that is not valid Unicode gets `?` in place of the bad characters.
+  The log line `analytics_values_changed` names the columns and how many values, never the values.
 - **`/retry-failed` waits for it.** Retrying a failed job overwrites its row in Postgres, so
   before it requeues anything the manager copies the failures it is about to retry (only those
-  `error_contains` picks) and waits for that copy. The whole check answers within 7 seconds, well inside the public
+  `error_contains` and `error_type` pick) and waits for that copy. The whole check answers within 7 seconds, well inside the public
   API's 10 s to the manager, even when ClickHouse does not answer at all. A retry right after a
   run ended just works. When they still cannot be copied (ClickHouse is down, or another
   manager holds the sync, or the 7 seconds ran out) the route answers `409` ("History of N failed job(s) is not synced
@@ -103,6 +106,7 @@ to `ANALYTICS_MAX_HOLD_HOURS`); it catches up afterwards.
 | `analytics_lease_freed` | a restarted manager took back the copy its previous process held |
 | `analytics_synced` | rows copied, per table |
 | `analytics_sync_failed` | an insert failed (logged once a minute while it lasts) |
+| `analytics_values_changed` | values were fitted to their columns, by column and count |
 | `analytics_batch_resent` | a batch was sent again after a restart |
 | `retention_waiting_for_analytics` / `analytics_history_dropped` | the purge kept runs, or deleted runs not copied |
 | `analytics_retry_waiting_for_sync` / `analytics_history_skipped` | `/retry-failed` answered 409, or was forced |
