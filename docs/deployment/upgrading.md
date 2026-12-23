@@ -1,0 +1,91 @@
+---
+description: "Move a project to a new Reflowfy release: the package, the base image, a safe moment to deploy, and what to check afterwards."
+---
+
+# Upgrading
+
+A new release reaches your services through the **base image**, and your own machine through the package.
+Update both. The database needs no step of its own: the ReflowManager adds what is new when it starts.
+
+## 1. Update the package
+
+In your project:
+
+```bash
+uv lock --upgrade-package reflowfy
+uv sync
+uv run reflowfy --version
+```
+
+## 2. Load the base image
+
+Download `reflowfy-base-<version>.tar.gz` from the GitHub Release, then:
+
+```bash
+docker load < reflowfy-base-<version>.tar.gz
+```
+
+If `REFLOWFY_BASE_IMAGE` in your `.env` names a version, change it to the new one.
+
+## 3. Check your pipelines
+
+```bash
+uv run reflowfy validate
+uv run pytest
+```
+
+A release may refuse a mistake that an older one let pass. `validate` names each one, with its file.
+
+## 4. Let running jobs finish
+
+Upgrade while no job is running. Pause your [schedules](../operations/scheduling.md), then wait for the
+[executions](../operations/executions.md) to end, or pause them: the jobs in progress finish and no new
+ones start.
+
+:::warning Why it matters
+All services restart together, and the manager adds the new database columns. A worker that finishes a job
+before they exist cannot save its result. After a few tries it gives up, and the job runs again later, so
+its records can be sent twice.
+:::
+
+## 5. Deploy
+
+On a cluster:
+
+```bash
+uv run reflowfy build
+uv run reflowfy deploy     # add --platform kubernetes outside OpenShift, or set DEPLOY_PLATFORM
+uv run reflowfy check
+```
+
+With Docker Compose:
+
+```bash
+uv run reflowfy run --build -d
+```
+
+## 6. Check it, and go on
+
+- `GET /health` on the API and on the manager answers with the new `version`.
+- The **System** page of the [web console](../operations/web-console.md) lists the workers as online.
+- Resume the schedules and executions you paused.
+- With [run history](../operations/history.md) on, run `reflowfy analytics status`. If it says a version is
+  not applied, run `reflowfy analytics init`. Until then nothing new is copied.
+
+## Your project's files
+
+An upgrade does not touch the files `reflowfy init` wrote. To get new parts of `docker-compose.yml` or
+`.env`, make a fresh project beside yours and compare the two:
+
+```bash
+uv run reflowfy init ../compare --no-lock --agent none
+diff docker-compose.yml ../compare/docker-compose.yml
+```
+
+## Upgrading to 1.2.0
+
+- **The [web console](../operations/web-console.md)** is served at `/ui` on the API. If your API has no
+  token, set `REFLOWFY_API_TOKEN`.
+- **Run history and telemetry** are new and off. To use them with Docker Compose, copy the `clickhouse` and
+  `otel-collector` services and their settings from a fresh `docker-compose.yml`, and copy
+  `otel-collector.yaml`. `reflowfy deploy` needs no file of yours: it has them in its chart.

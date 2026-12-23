@@ -69,6 +69,7 @@ const mainSidebar: SidebarsConfig[string] = [
     type: 'category',
     label: 'Running Pipelines',
     items: [
+      'operations/web-console',
       'operations/executions',
       'operations/retries',
       'operations/deduplication',
@@ -107,6 +108,7 @@ const mainSidebar: SidebarsConfig[string] = [
     items: [
       'deployment/docker-compose',
       'deployment/kubernetes',
+      'deployment/upgrading',
     ],
   },
 ];
