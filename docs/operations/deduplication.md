@@ -41,7 +41,7 @@ After the transformations and right before the send, the worker hashes every rec
 - the destination's identity: its class and config, **minus credentials** (rotating a password does not make every record new);
 - the params the plan attached to the job with `job(records, **params)`.
 
-The worker claims those hashes in PostgreSQL in bulk. Records whose hash another job already holds are dropped; the rest are sent.
+The worker claims those hashes in PostgreSQL in bulk, before it sends. Records another job already sent are dropped; the rest are sent.
 
 | Outcome | Job state | Job stats |
 |---------|-----------|-----------|
@@ -52,9 +52,28 @@ The worker claims those hashes in PostgreSQL in bulk. Records whose hash another
 Details worth knowing:
 
 - A claim held by the **same** job counts as won: a job re-run after its worker died is not a duplicate of itself.
-- A job that fails releases its claims, so its retry can send the records.
+- A job that fails releases its claims, so its retry, or another run, can send the records.
+- A job that meets records another **running** job has claimed waits for that job to end ([below](#overlapping-runs)).
 - A job whose transformations dropped every record is not a duplicate; it simply sends nothing.
 - When records were dropped, `define_destination` is called again with only the records that remain, so a destination built from the records (an `api_destination` body, for example) matches what is sent. A [per-record destination or a `fan_out`](../destinations/per-record-destinations.md) is not re-resolved; each record is deduplicated against each of its own destinations, so one record sent to two topics is two independent writes.
+
+## Overlapping runs
+
+A claim says that a job is *about to* send a record, and that job may still fail. So when a job finds some of its records claimed by a job that is still running, it waits:
+
+1. It sends nothing, claims nothing, and goes back to the queue. Its worker is free for other jobs.
+2. It runs again after about 1 second, then 2, 4 and so on, up to 30 seconds between tries. Each try fetches and transforms the job's records again.
+3. When the other job completed, the records it sent are dropped here. When it failed, this job sends them.
+
+A run can therefore take as long as the run it overlaps. The wait does not count as a failure or a retry: it uses none of `job_retry`'s retries or `JOB_MAX_ATTEMPTS`. While it waits, the job is `pending` and is counted in `jobs_retry_scheduled`.
+
+Claims left behind by a worker that died do not block anybody: once its job is no longer running, the next job that has those records takes the claims over. If the dead worker had already sent some of them, those are sent again.
+
+:::note Upgrading
+In versions up to 1.1.18 the overlapping job dropped the claimed records and finished without waiting. If the first job then failed, those records were not sent until a later run carried them or the failed job was retried. During a rolling upgrade, workers that still run the old version keep doing that.
+
+Those versions also do not record what a rate-limited job [parked between slices](./executions.md#long-jobs-park-between-slices) has already sent. Let such runs finish before you upgrade, or an overlapping run can send those records again.
+:::
 
 ## `dedup_key`: what identifies a record
 
@@ -112,8 +131,9 @@ Claims are kept for `CONTENT_DEDUP_RETENTION_HOURS` (default `24`), then purged 
 ## Observability
 
 - Log: `Job <id>: N of M records already processed — dropped` (event `records_deduplicated`), or `job_deduplicated` when nothing was new.
-- Job stats: `records_deduplicated`.
-- Metrics: `reflowfy_records_deduplicated_total{pipeline}`; a fully deduplicated job counts as `reflowfy_jobs_processed_total{status="deduplicated"}`.
+- Log: `dedup_waiting` when a job waits for another one, with that job's id in `held_by`.
+- Job stats: `records_deduplicated`, and `dedup_waits` (how often the job waited).
+- Metrics: `reflowfy_records_deduplicated_total{pipeline}`; a fully deduplicated job counts as `reflowfy_jobs_processed_total{status="deduplicated"}`, and each wait as `status="dedup_waiting"`.
 - Run stats: `deduplicated_jobs` in `/executions/{id}/stats`.
 
 ## Not to be confused with
