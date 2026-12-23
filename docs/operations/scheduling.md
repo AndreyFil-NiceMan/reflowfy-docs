@@ -87,7 +87,9 @@ curl -X POST http://localhost:8001/dlq/schedule \
   -d '{
         "pipeline_name": "orders_sync",
         "job_payload": {"region": "eu"},
-        "delay_minutes": 30
+        "delay_minutes": 30,
+        "record_rate_limit": 600,
+        "reason": "replay at a rate the CRM can take"
       }'
 ```
 
@@ -96,8 +98,18 @@ curl -X POST http://localhost:8001/dlq/schedule \
 | `pipeline_name` | The pipeline to run. An unregistered pipeline answers `404`. |
 | `job_payload` | The **runtime params** of the run. |
 | `delay_minutes` | When to run it. Defaults to `DLQ_DEFAULT_DELAY_MINUTES` (60). |
+| `rate_limit` | The run's rate in jobs per minute, `>= 0`; `0` means unlimited. Left out, the pipeline's own. |
+| `record_rate_limit` | The run's rate in records per minute, `>= 0`; `0` means none. Left out, the pipeline's own. |
+| `reason` | Optional; why the run is queued, at most 500 characters. It becomes the [run's reason](./executions.md#the-reason-for-a-run). |
 
-When the entry is due, the DLQ scheduler starts an ordinary execution with those params and marks the entry `completed`. Due entries of the same pipeline with identical params become one execution; different params get one execution each. If the run cannot be started, the entry is retried with a backoff, and after `DLQ_MAX_RETRIES` (5) attempts it is moved to the archive.
+When the entry is due, the DLQ scheduler starts an ordinary execution with those params, rates and reason, and marks the entry `completed`. If the run cannot be started, the entry is retried with a backoff, and after `DLQ_MAX_RETRIES` (5) attempts it is moved to the archive.
+
+Due entries of the same pipeline become one execution when their params and both rates are equal;
+otherwise each distinct set gets its own. The reason does not keep entries apart: the execution gets
+the different reasons joined with `; `, cut to 500 characters.
+
+Every entry the routes return, archived ones too, has its `rate_limit`, `record_rate_limit` and
+`reason`, `null` where none was given.
 
 | Route (manager) | Purpose |
 |-----------------|---------|
@@ -130,4 +142,4 @@ Completed and cancelled entries are deleted after `EXECUTION_RETENTION_HOURS`, a
 - Schedules: `schedule_trigger`, `schedule_dispatched`, `schedule_trigger_error`, `schedule_paused`, `schedule_resumed`, `schedule_still_paused`.
 - DLQ: `dlq_scheduled`, `dlq_dispatched`, `dlq_rescheduled`, `dlq_archived`, `dlq_cancelled`; the gauge `reflowfy_dlq_depth`.
 
-Logs carry the pipeline and schedule names, never parameter values or the pause reason.
+Logs carry the pipeline and schedule names, never parameter values, or the reason of a pause or of a DLQ entry.

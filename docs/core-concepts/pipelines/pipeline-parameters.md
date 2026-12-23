@@ -140,8 +140,8 @@ execution is being planned) do not see `execution_id`, `batch_number` and the li
 and `define_destination` see all of them. `reflowfy test` fills them too (batch 1 of 1, a first
 attempt), so a hook that reads one behaves the same there.
 
-Do not declare a parameter with a reserved name. The run route also reserves `mode`, `rate_limit`
-and `body`: a parameter with one of those names is refused when the routes are built.
+Do not declare a parameter with a reserved name. The run route also reserves `mode`, `rate_limit`,
+`record_rate_limit`, `run_reason` and `body`: a parameter with one of those names is refused when the routes are built.
 
 ## Where parameters show up
 

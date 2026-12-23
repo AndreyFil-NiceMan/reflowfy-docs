@@ -79,6 +79,7 @@ curl -X POST "http://localhost:8000/pipelines/orders_sync/run?region=eu"
 - **List and dict parameters** (for example a `PushPipeline`'s `records`) go in the JSON body.
 - `mode` is `local` (the jobs run inside the manager process) or `distributed` (they go to Kafka for the worker pool). Left out, the manager's `EXECUTION_MODE` applies: `local` on the local Docker stack, `distributed` on a cluster.
 - `rate_limit` overrides the pipeline's rate, in jobs per minute, and `record_rate_limit` its rate in records per minute.
+- `run_reason` says why you started the run ([below](#the-reason-for-a-run)).
 
 A pipeline in a subfolder (`pipelines/team_a/orders.py`) is served at `/pipelines/team_a/orders_sync/run`. `GET /pipelines` lists every pipeline with its parameters, folder and run path.
 
@@ -93,7 +94,8 @@ curl -X POST http://localhost:8001/run \
         "pipeline_name": "orders_sync",
         "runtime_params": {"region": "eu"},
         "rate_limit": 600,
-        "record_rate_limit": 6000
+        "record_rate_limit": 6000,
+        "reason": "backfill after the outage"
       }'
 ```
 
@@ -103,11 +105,29 @@ curl -X POST http://localhost:8001/run \
 | `runtime_params` | `dict` | The pipeline's parameters. |
 | `rate_limit` | `float` | Jobs per minute; `0` means unlimited. Must be `>= 0`. |
 | `record_rate_limit` | `float` | Records per minute, every worker together; `0` means unlimited. Must be `>= 0`. |
+| `reason` | `str` | Optional; why you started the run, at most 500 characters. See [below](#the-reason-for-a-run). |
 | `mode` | `"local"` \| `"distributed"` | Defaults to the manager's `EXECUTION_MODE`. |
 | `execution_id` | `str` | Optional; your own id. A duplicate answers `409`. |
 | `enable_duplicate_records` | `bool` | Overrides the pipeline's [deduplication](./deduplication.md) setting for this run. |
 
 The answer is `202 Accepted` with the `execution_id`; planning and dispatch continue in the background. An unknown pipeline answers `404` and invalid parameters `422` right away, rather than failing later. A parameter the pipeline does not declare is ignored and reported in the response's `warnings` (so a typo like `totl=5` does not run silently on defaults).
+
+### The reason for a run
+
+A run can carry a short note on why it was started. It is optional: `run_reason` on a pipeline's run
+route, `reason` on the manager's `/run`. The names differ so that a pipeline can still have a
+parameter of its own called `reason`.
+
+```bash
+curl -X POST "http://localhost:8000/pipelines/orders_sync/run?region=eu&run_reason=backfill%20after%20the%20outage"
+```
+
+- At most 500 characters (`422` beyond). Spaces around it are removed, and a blank one is stored as none.
+- It shows as `reason` in `GET /executions`, in `/executions/{id}/stats` and in the
+  [web console](./web-console.md). A password inside a URL in it is masked.
+- It is never written to the logs, and it is not copied to the [run history](./history.md) in
+  ClickHouse: it goes when PostgreSQL deletes the run.
+- A run queued in the [DLQ](./scheduling.md#the-dlq-run-this-later) starts with the reason of its entry.
 
 ## Inspecting a run
 
@@ -125,6 +145,7 @@ The answer is `202 Accepted` with the `execution_id`; planning and dispatch cont
 - `state`, `total_jobs`, and job counts: `jobs_pending`, `jobs_dispatched`, `jobs_running`, `jobs_completed`, `jobs_failed`, `jobs_cancelled`, `jobs_retry_scheduled`, `deduplicated_jobs`;
 - `checkpoints` (jobs are saved in groups of `CHECKPOINT_BATCH_SIZE`) and `current_checkpoint`;
 - `runtime_params` (credentials masked; a push run shows `records` as `{"count": n}`), `rate_limit`, `record_rate_limit`, `rate_limit_changed_at` (set by a [change mid-run](#changing-a-rate-mid-run)), `error_message`;
+- `reason`: [why the run was started](#the-reason-for-a-run), `null` when none was given;
 - `record_rate`: what the [record rate limit](#what-the-limit-did-to-a-run) did to the jobs so far (`null` without one);
 - `no_data`: true when the run completed with nothing from its source ([above](#a-source-with-no-data));
 - `parent_execution_id`, `depth` and `child_pipelines` (see [Chaining pipelines](./chaining.md));

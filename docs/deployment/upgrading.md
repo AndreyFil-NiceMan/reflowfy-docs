@@ -82,6 +82,13 @@ uv run reflowfy init ../compare --no-lock --agent none
 diff docker-compose.yml ../compare/docker-compose.yml
 ```
 
+## Upgrading from 1.2.0
+
+- **`run_reason`** is now taken by a pipeline's run route (the [reason for a run](../operations/executions.md)).
+  A pipeline that declares a parameter of that name gets no route until you rename the parameter.
+- **`rate_limit` of `start_pipeline` and `pipeline_destination`** is now followed. It was ignored, and the
+  child run went at its pipeline's own limit.
+
 ## Upgrading to 1.2.0
 
 - **The [web console](../operations/web-console.md)** is served at `/ui` on the API. If your API has no
