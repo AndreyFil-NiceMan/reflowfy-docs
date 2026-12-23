@@ -73,7 +73,8 @@ def define_destination(self, records, runtime_params):
     ]
 ```
 
-- The target must be a `PushPipeline`; it is checked when the destination is built.
+- The target must be a `PushPipeline`; it is checked when the destination is built, and the records are checked against it before the job sends anything: a refused record fails the job, and none of its other destinations gets any.
+- The records arrive **whole**, `{"data": {...}}` when they came from a built-in source. A target that fetches by id says where the id is with [`record_key = "data.id"`](../core-concepts/pipelines/push-pipeline.md#records-from-another-pipeline).
 - It works alone, in a list, in [`fan_out`](../destinations/per-record-destinations.md), and from a `@destination(per_record=True)` router. Records routed to the same target and params group into one run.
 - Returning the **bare class** of a `PushPipeline` (alone or in a list) means `pipeline_destination(cls.name)`:
 

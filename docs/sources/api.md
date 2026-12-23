@@ -23,7 +23,7 @@ from reflowfy import id_based_api_source
 |---|---|---|---|
 | `base_url` | `str` | required | Base URL, e.g. `"https://api.example.com"` |
 | `endpoint_template` | `str` | required | Path. Include `{id}` for per-id mode |
-| `ids` | `list` | `None` | The ids. `[]` means no ids (up to 1.1.18 it was treated as `None`). When `None`, taken from the job's `pushed_records` (in a [PushPipeline](../core-concepts/pipelines/push-pipeline.md)), else from a runtime parameter `ids` |
+| `ids` | `list` | `None` | The ids. `[]` means no ids (up to 1.1.18 it was treated as `None`). A whole record is refused. When `None`, taken from the job's `pushed_keys`, else its `pushed_records` (in a [PushPipeline](../core-concepts/pipelines/push-pipeline.md)), else from a runtime parameter `ids` |
 | `batch_size` | `int` | `50` | Per-id mode: ids per job |
 | `method` | `str` | `"GET"` | HTTP method |
 | `headers` | `dict` | `None` | Extra request headers |
@@ -105,7 +105,7 @@ id_based_api_source(
 
 ## Ids pushed in the run: with a PushPipeline
 
-The usual way to feed ids is a [PushPipeline](../core-concepts/pipelines/push-pipeline.md): the caller sends `{"records": [...]}` to `/run`, the pipeline cuts them into jobs of `records_per_job`, and `define_source` is called once per job with that job's share in `runtime_params["pushed_records"]`. Per-id mode reads `pushed_records` by itself when `ids` is not given; in batch mode, put them in the body:
+The usual way to feed ids is a [PushPipeline](../core-concepts/pipelines/push-pipeline.md): the caller sends `{"records": [...]}` to `/run`, the pipeline cuts them into jobs of `records_per_job`, and `define_source` is called once per job. With [`record_key`](../core-concepts/pipelines/push-pipeline.md#the-pushed-records-are-keys), the job's ids are in `runtime_params["pushed_keys"]`. Per-id mode reads them by itself when `ids` is not given; in batch mode, put them in the body:
 
 ```python
 from reflowfy import PushPipeline, RuntimeParams, console_destination, id_based_api_source, secret
@@ -114,13 +114,14 @@ from reflowfy import PushPipeline, RuntimeParams, console_destination, id_based_
 class EnrichUsers(PushPipeline[RuntimeParams]):
     name = "enrich_users"
     records_per_job = 200
+    record_key = "id"
 
     def define_source(self, runtime_params: RuntimeParams):
         return id_based_api_source(
             base_url="https://api.example.com",
             endpoint_template="/users/batch",
             method="POST",
-            body={"ids": runtime_params.get("pushed_records", [])},
+            body={"ids": runtime_params.get("pushed_keys", [])},
             response_key="users",
             auth_type="apikey",
             auth_token=secret("USERS_API_KEY"),

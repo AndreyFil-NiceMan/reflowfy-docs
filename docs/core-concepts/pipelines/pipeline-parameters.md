@@ -133,6 +133,7 @@ them with `.get()`:
 | `retry_count`, `is_retry` | How many automatic retries (`job_retry`) this job already used, and whether this run is one. |
 | `records` | PushPipeline only: the whole pushed list. Seen only by `define_jobs`. |
 | `pushed_records` | PushPipeline only: this job's share of the pushed records. |
+| `pushed_keys` | PushPipeline with a [`record_key`](./push-pipeline.md#the-pushed-records-are-keys) only: the keys of that share, as plain values. |
 | `skip_reason`, `skip_extra` | Set by Reflowfy when a hook raises `SkipJob`. |
 
 The execution context is built per job, so `define_source` and `define_jobs` (which run while the

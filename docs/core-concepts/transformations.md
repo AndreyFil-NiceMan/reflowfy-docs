@@ -188,6 +188,7 @@ For an async batch step with state, subclass `AsyncTransformation` and implement
 | `batch_number` / `total_batches` | The checkpoint batch this job was planned in (1-based) and how many there are |
 | `retry_count` / `is_retry` | Automatic retries this job has already used, and whether this run is one (see [Retries](../operations/retries.md)) |
 | `pushed_records` | [PushPipeline](./pipelines/push-pipeline.md) only: this job's share of the pushed records |
+| `pushed_keys` | [PushPipeline](./pipelines/push-pipeline.md) with a `record_key` only: the keys of that share |
 
 A batch step may write a value into `runtime_params` for later steps of the same job to read. If you use a params `TypedDict`, declare that key in it too:
 

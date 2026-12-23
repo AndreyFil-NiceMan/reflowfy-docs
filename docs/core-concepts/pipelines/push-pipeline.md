@@ -59,8 +59,9 @@ records.
 ## The pushed records are keys
 
 Implement `define_source` and the pushed records become keys (IDs, lookups) that each job fetches
-with. `define_source` is called **once per job**, with that job's share in
-`runtime_params["pushed_records"]`, and returns a source (or a list of records, used as they are):
+with. `define_source` is called **once per job** and returns a source (or a list of records, used
+as they are). Name the field that holds a record's key with `record_key`, and read the job's keys
+from `runtime_params["pushed_keys"]`:
 
 ```python
 # src/pipelines/user_sync.py
@@ -70,12 +71,13 @@ from reflowfy import PushPipeline, RuntimeParams, console_destination, id_based_
 class UserSync(PushPipeline[RuntimeParams]):
     name = "user_sync"
     records_per_job = 10           # 10 IDs per job
+    record_key = "id"              # the field that holds the ID
 
     def define_source(self, runtime_params: RuntimeParams):
         return id_based_api_source(
             base_url="https://api.example.com",
             endpoint_template="/users/{id}",          # one request per ID
-            ids=runtime_params.get("pushed_records", []),
+            ids=runtime_params.get("pushed_keys", []),
         )
 
     def define_transformations(self, records, runtime_params: RuntimeParams):
@@ -88,15 +90,62 @@ class UserSync(PushPipeline[RuntimeParams]):
 ```bash
 curl -X POST "http://localhost:8000/pipelines/user_sync/run" \
   -H "Content-Type: application/json" \
-  -d '{"records": [101, 102, 103]}'
+  -d '{"records": [{"id": 101}, {"id": 102}, {"id": 103}]}'
 ```
 
-Read the share with `runtime_params.get("pushed_records", [])`: the key is optional on the params
+:::note Version
+`record_key` and `pushed_keys` need a Reflowfy newer than 1.2.0. Before, take the keys out of
+`runtime_params["pushed_records"]` yourself: `[r["id"] for r in runtime_params.get("pushed_records", [])]`.
+:::
+
+- `record_key` can be dotted for a nested field. Records sent by
+  [another pipeline](#records-from-another-pipeline) need `"data.id"`.
+- A pushed plain value is its own key, so `{"records": [101, 102, 103]}` works too.
+- A record without that field, or with an object, a list or `null` in it, is refused before the run
+  starts: `/run` rejects the request, and `start_pipeline` or `pipeline_destination` fails the job
+  that sends it. The message says which record.
+- The whole records of the job stay in `runtime_params["pushed_records"]`.
+
+Read the keys with `runtime_params.get("pushed_keys", [])`: the key is optional on the params
 type, so subscripting it fails the type check. A key that `define_source` writes into
 `runtime_params` stays with that job.
 
-The same pattern works with any source: an Elasticsearch `terms` query over the job's IDs, a SQL
-`WHERE id IN {{ ids }}`, and so on.
+The same pattern works with any source: an Elasticsearch `terms` query over the job's keys, a SQL
+`WHERE id IN {{ pushed_keys }}`, and so on.
+
+### Records from another pipeline
+
+A pipeline that sends to this one with
+[`pipeline_destination`](../../operations/chaining.md#pipeline_destination-the-jobs-records-become-a-childs-input)
+pushes its records **whole**. Those of a built-in source are `{"data": {...}}`, so the key is one
+level down:
+
+```python
+from reflowfy import PushPipeline, RuntimeParams, console_destination, elastic_source
+
+
+class CustomerSync(PushPipeline[RuntimeParams]):
+    name = "customer_sync"
+    record_key = "data.customer_id"
+
+    def define_source(self, runtime_params: RuntimeParams):
+        return elastic_source(
+            url="http://elasticsearch:9200",
+            index="customers",
+            base_query={"query": {"terms": {"id": runtime_params.get("pushed_keys", [])}}},
+        )
+
+    def define_transformations(self, records, runtime_params: RuntimeParams):
+        return []
+
+    def define_destination(self, records, runtime_params: RuntimeParams):
+        return console_destination()
+```
+
+Don't pass `pushed_records` itself where a source takes ids. `elastic_source` (in a `terms` query)
+and `id_based_api_source` refuse a whole record there and name the fix. Up to 1.2.0 they accepted
+it: Elasticsearch read every key and value of the record as an id and could return other documents,
+and the API answered 404 for each, which is skipped.
 
 To keep the pushed record and add what you looked up, such as one Elasticsearch document per pushed
 ID, leave `define_source` out and look it up in a transformation:
@@ -134,8 +183,8 @@ class ChildSync(PushPipeline[ChildParams]):
         return console_destination()
 ```
 
-With `define_jobs` overridden, `define_source` is optional, and `pushed_records` is set only if you
-attach it yourself with `job(...)`.
+With `define_jobs` overridden, `define_source` is optional, and `pushed_records` and `pushed_keys`
+are set only if you attach them yourself with `job(...)`.
 
 ## The `records` parameter
 
@@ -152,6 +201,7 @@ attach it yourself with `job(...)`.
 | | Required | Notes |
 |---|---|---|
 | `records_per_job` | no | Pushed records per job. Default `100`. |
+| `record_key` | no | With `define_source`: the field, dotted if nested, that holds a pushed record's key. Fills `pushed_keys`. |
 | `define_source(params)` | no | Implement it to treat the pushed records as keys. Called once per job. |
 | `define_jobs(params)` | no | Override to plan the jobs from `params["records"]` yourself. |
 | `define_transformations(records, params)` | yes | Return `[]` for none. |
@@ -185,8 +235,8 @@ reflowfy test enrich_orders -p 'records=[{"id": 1, "amount": 10}]'
 
 The defaults differ: an `IdBasedPipeline` made one job per ID, a `PushPipeline` makes one job per
 100 records. Set `records_per_job = 1` to keep one job per ID. A pipeline that used
-`define_source` with `current_ids` becomes a `PushPipeline` with `define_source` reading
-`pushed_records`.
+`define_source` with `current_ids` becomes a `PushPipeline` with a `record_key` and `define_source`
+reading `pushed_keys`.
 
 ## See also
 
