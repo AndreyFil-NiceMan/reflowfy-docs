@@ -227,6 +227,10 @@ Helm starts from the chart's defaults on each deploy, so a value you set by hand
 says before it runs whether run history is on or off.
 :::
 
+History can also be turned on in `deploy/values.yaml` (`analytics: {enabled: true}`). The variables
+above that `.env` sets still count then, so the passwords stay there; what the file sets wins, and
+what neither sets is the chart's default (the user `reflowfy_writer`, for one).
+
 Settings that cannot work (no `CLICKHOUSE_URL`, a number that is not one, telemetry without
 history) stop the command before helm runs.
 
