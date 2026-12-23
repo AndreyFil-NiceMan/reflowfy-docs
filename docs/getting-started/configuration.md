@@ -20,7 +20,7 @@ rate limit runs unlimited.
 ## The `.env` file
 
 `reflowfy init` writes `.env` with mode `600` and fills a random `POSTGRES_PASSWORD`. It can hold
-credentials, so keep it out of git (the scaffold's `.gitignore` does).
+credentials, so keep it out of git: the `.gitignore` that `init` writes does.
 
 **CLI flags override `.env`.** Every deployment variable below has a `reflowfy deploy` (or
 `reflowfy build`) flag; a flag, when given, wins. See [`reflowfy deploy`](../cli/deploy.md).
@@ -39,6 +39,9 @@ credentials, so keep it out of git (the scaffold's `.gitignore` does).
 
 | Variable | Default | Description |
 |---|---|---|
+| `DEPLOY_PLATFORM` | `openshift` | `openshift` (Routes) or `kubernetes` (Rancher or any other cluster, an Ingress). |
+| `INGRESS_API_HOST` / `INGRESS_MANAGER_HOST` | _(blank)_ | With `kubernetes`: DNS names the Ingress serves the API and the manager on. Blank: not exposed. |
+| `INGRESS_CLASS` / `INGRESS_TLS_SECRET` | _(blank)_ | With `kubernetes`: ingress class (blank: the cluster's default) and an existing TLS secret. |
 | `NAMESPACE` | `reflowfy` | Namespace to deploy into. |
 | `IMAGE_PULL_SECRET` | _(blank)_ | Name of an `imagePullSecret` for a private registry. |
 | `PIPELINE_ENV_SECRET` | _(blank)_ | A Secret holding your pipelines' own variables ([how to make it](../deployment/kubernetes.md#your-pipelines-environment-variables)). |
@@ -154,7 +157,7 @@ deployments in Kubernetes). Defaults are what the code uses when a variable is u
 | `HOST` / `PORT` | `0.0.0.0` / `8001` | Bind address and port. |
 | `EXECUTION_MODE` | `distributed` | `local` runs jobs in the manager process; `distributed` sends them to Kafka. A run's `mode` overrides it. The scaffolded Compose file sets `local`. |
 | `MAX_IN_FLIGHT_JOBS` | `1000` | Jobs per execution kept `dispatched`/`running` at once; the window is topped up as jobs finish. |
-| `CHECKPOINT_BATCH_SIZE` | `1000` | Jobs saved per planning batch (reported as "checkpoints" in stats). |
+| `CHECKPOINT_BATCH_SIZE` | `1000` | Jobs saved per planning batch (reported as "checkpoints" in stats). Written in inserts of about 4 MiB when the jobs carry many records. |
 | `DRIVER_LEASE_SECONDS` | `60` | How long another manager waits before taking over an execution whose dispatch loop stopped heartbeating. |
 | `JOB_LEASE_SWEEP_SECONDS` | `60` | How often expired job leases are checked. |
 | `JOB_RUNNING_LEASE_SECONDS` | `300` | A `running` job with no worker heartbeat for this long goes back to `pending`. |
@@ -170,8 +173,9 @@ deployments in Kubernetes). Defaults are what the code uses when a variable is u
 | `CONTENT_DEDUP_RETENTION_HOURS` | `24` | How long deduplication hashes are kept. |
 | `CONTENT_DEDUP_SWEEP_INTERVAL_SECONDS` | `3600` | How often expired hashes and executions are purged. |
 | `CONTENT_DEDUP_PURGE_CHUNK_SIZE` | `10000` | Rows deleted per transaction. |
-| `EXECUTION_RETENTION_HOURS` | `24` | **Finished executions and their jobs are deleted this many hours after they end.** `0` keeps them forever. |
+| `EXECUTION_RETENTION_HOURS` | `24` | **Finished executions and their jobs are deleted this many hours after they end**, and so are finished DLQ entries. `0` keeps them forever. |
 | `FAILED_EXECUTION_RETENTION_HOURS` | `168` | An execution with a failed job is kept this long instead, so `/retry-failed` still has its jobs. Never shorter than `EXECUTION_RETENTION_HOURS`; `0` keeps them forever. |
+| `DLQ_ARCHIVE_RETENTION_HOURS` | `720` | How long archived DLQ entries (runs that could not be started) are kept. `0` keeps them forever, as does `EXECUTION_RETENTION_HOURS=0`. |
 
 In `local` mode the manager also runs the jobs, so the worker settings below apply to it too.
 
@@ -185,6 +189,7 @@ In `local` mode the manager also runs the jobs, so the worker settings below app
 | `KAFKA_MAX_POLL_INTERVAL_MS` | `3600000` | Longest a job may take between polls before the broker rebalances. |
 | `JOB_HEARTBEAT_SECONDS` | `30` | How often a running job's lease is refreshed. Keep `JOB_RUNNING_LEASE_SECONDS` at least three heartbeats (both services warn at startup otherwise). |
 | `WORKER_HEARTBEAT_SECONDS` | `10` | How often each worker writes its row for [`GET /system/health`](../operations/observability.md#platform-health). Three missed beats make it `stale`. |
+| `JOB_TIMEOUT_SECONDS` | `0` | Fail a job that runs longer than this; `0` is no limit. See [Job time limit](../operations/executions.md#job-time-limit). |
 | `TRANSFORM_CONCURRENCY` | `16` | Default records in flight for per-record steps and per-record destinations without their own `concurrency=`. |
 | `DESTINATION_POOL_IDLE_SECONDS` | `300` | Pooled Kafka producers / HTTP clients unused this long are closed. |
 | `PIPELINE_START_MAX_RECORDS` | `10000` | Records one job may push to one started run. |

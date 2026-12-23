@@ -4,8 +4,8 @@ import type * as Preset from '@docusaurus/preset-classic';
 
 const config: Config = {
   title: 'Reflowfy',
-  tagline: 'Horizontally scalable data movement and transformation framework',
-  favicon: 'img/favicon.ico',
+  tagline: 'A Python framework that moves records between systems as small, tracked jobs',
+  favicon: 'img/favicon.svg',
   // The image build sets SITE_URL to the address the site is served at (the OpenShift Route).
   url: process.env.SITE_URL ?? 'https://reflowfy.dev',
   baseUrl: process.env.BASE_URL ?? '/',
@@ -49,16 +49,16 @@ const config: Config = {
 
   themeConfig: {
     colorMode: {
-      defaultMode: 'dark',
+      defaultMode: 'light',
       disableSwitch: false,
       respectPrefersColorScheme: true,
     },
     navbar: {
       title: 'Reflowfy',
       logo: {
-        alt: 'Reflowfy Logo',
-        src: 'img/logo.png',
-        style: {borderRadius: '6px'},
+        alt: '',
+        src: 'img/logo.svg',
+        srcDark: 'img/logo-dark.svg',
       },
       items: [
         {
@@ -67,6 +67,9 @@ const config: Config = {
           position: 'left',
           label: 'Docs',
         },
+        {to: '/recipes', label: 'Recipes', position: 'left'},
+        {to: '/cli/init', label: 'CLI', position: 'left'},
+        {to: '/roadmap', label: 'Roadmap', position: 'left'},
         {
           href: 'https://github.com/AndreyFil-NiceMan/reflowfy',
           label: 'GitHub',
@@ -75,31 +78,49 @@ const config: Config = {
       ],
     },
     footer: {
-      style: 'dark',
       links: [
         {
-          title: 'Docs',
+          title: 'Start',
           items: [
-            {label: 'Getting Started', to: '/getting-started/installation'},
-            {label: 'Core Concepts', to: '/core-concepts/pipelines/pipeline-basics'},
-            {label: 'CLI Reference', to: '/cli/init'},
+            {label: 'Installation', to: '/getting-started/installation'},
+            {label: 'Quick start', to: '/getting-started/quick-start'},
+            {label: 'Configuration', to: '/getting-started/configuration'},
           ],
         },
         {
-          title: 'Community',
+          title: 'Build',
           items: [
-            {
-              label: 'GitHub',
-              href: 'https://github.com/AndreyFil-NiceMan/reflowfy',
-            },
+            {label: 'Pipeline basics', to: '/core-concepts/pipelines/pipeline-basics'},
+            {label: 'Testing', to: '/testing/testing-pipelines'},
+            {label: 'Recipes', to: '/recipes'},
+          ],
+        },
+        {
+          title: 'Operate',
+          items: [
+            {label: 'Executions', to: '/operations/executions'},
+            {label: 'Observability', to: '/operations/observability'},
+            {label: 'Kubernetes', to: '/deployment/kubernetes'},
+          ],
+        },
+        {
+          title: 'Project',
+          items: [
+            {label: 'Roadmap', to: '/roadmap'},
+            {label: 'GitHub', href: 'https://github.com/AndreyFil-NiceMan/reflowfy'},
           ],
         },
       ],
-      copyright: `Copyright © ${new Date().getFullYear()} Reflowfy. MIT License.`,
+      copyright: 'Reflowfy is open source under the MIT License.',
     },
+    mermaid: {theme: {light: 'neutral', dark: 'dark'}},
     prism: {
       theme: prismThemes.github,
-      darkTheme: prismThemes.dracula,
+      darkTheme: {
+        ...prismThemes.oneDark,
+        // oneDark's own comment colour is too faint to read.
+        styles: [...prismThemes.oneDark.styles, {types: ['comment'], style: {color: '#949dab'}}],
+      },
       additionalLanguages: ['bash', 'yaml', 'python'],
     },
   } satisfies Preset.ThemeConfig,

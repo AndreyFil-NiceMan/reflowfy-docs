@@ -21,13 +21,22 @@ reflowfy test PIPELINE [OPTIONS]
 Run it from the project root: the project's pipelines are discovered as the services do. With a
 path, only that file's pipelines are offered; when the file defines several, you pick one.
 
+With no `PIPELINE` it lists the project's pipelines and exits with code 2 (1 when a file of the project is
+broken). A name that does not exist
+gets the closest one: `No pipeline named 'my_pipelin' — did you mean 'my_pipeline'?`. In a folder with
+no pipelines it says where the project is.
+
+The command stops before running anything when a file of the project does not import, or when the
+pipeline has a misspelled setting such as `ratelimit`. [`reflowfy validate`](./validate.md) lists
+the problems of the whole project.
+
 ## Options
 
 | Option | Default | Description |
 |---|---|---|
 | `-l`, `--limit N` | `100` | Maximum records fetched. |
 | `--dry-run` | off | Print the records instead of sending them. Everything else (including the source read) is real. |
-| `-v`, `--verbose` | `0` | `-v` adds step timings, the runtime params and full tracebacks; `-vv` also prints every record. |
+| `-v`, `--verbose` | `0` | `-v` adds each job's step lines, step timings, the runtime params and full tracebacks; `-vv` also prints every record. |
 | `-p`, `--param KEY=VALUE` | | Set a parameter. Repeatable. |
 | `--no-input` | off | Never prompt; fail (exit 2) if a required parameter is missing. |
 | `--json` | off | Write a machine-readable report to stdout. |
@@ -92,7 +101,8 @@ never open it.
    (batch 1 of 1, a first attempt).
 3. Fetches up to `--limit` records, applies each transformation and reports records in and out,
    skips with their reasons (`SkipRecord`), steps declined by `should_apply_transformation`, and
-   a job dropped with `SkipJob`.
+   a job dropped with `SkipJob`. A source split into several jobs gets one line per step, with
+   the jobs added up; `-v` shows every job's own lines, with timings.
 4. Health-checks and sends to the real destination, unless `--dry-run`, at the pipeline's
    [rate limits](#rate-limits).
 
@@ -109,7 +119,9 @@ it against the real source, say so.
 
 A failing step names itself, the record's position and the line. Logs are plain text (set
 `LOG_JSON=true` in your shell for JSON) and use the same events as the worker, so
-`LOG_DESTINATION=elastic` ships a CLI run's logs too, as `service.name: cli`.
+`LOG_DESTINATION=elastic` ships a CLI run's logs too, as `service.name: cli`. The text lines leave
+out the execution id and the tested pipeline's name, which are the same on every line; JSON and
+Elasticsearch logs keep them.
 
 ## Rate limits
 
@@ -138,8 +150,8 @@ A job that waited logs `record_rate_paced` (or `rate_limit_paced` for the jobs l
 |---|---|
 | `0` | The run succeeded. Also when every record was skipped: read the step lines and the final `N records processed, M skipped`, not only the exit code. |
 | `0` | A `PushPipeline` run where only some jobs failed (reported in yellow). Add `--fail-fast` to make that `1`. |
-| `1` | The run failed (any failure of a single-job run), a fixture did not match, or a started pipeline failed. |
-| `2` | A usage error: bad `-p`, missing required parameter with `--no-input`, `--update-fixture` without `--fixture`. |
+| `1` | The run failed (any failure of a single-job run), a fixture did not match, a started pipeline failed, or there is no pipeline of that name. |
+| `2` | A usage error: no pipeline name, bad `-p`, missing required parameter with `--no-input`, `--update-fixture` without `--fixture`. |
 
 ## JSON output
 

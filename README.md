@@ -1,6 +1,8 @@
-# Website
+# Reflowfy docs
 
-This website is built using [Docusaurus](https://docusaurus.io/), a modern static website generator.
+[![Open the docs site](https://img.shields.io/badge/Open_the_docs_site-2450b8?style=for-the-badge)](https://andreyfil-niceman.github.io/reflowfy-docs/)
+
+The documentation site for [Reflowfy](https://github.com/AndreyFil-NiceMan/reflowfy). It is built using [Docusaurus](https://docusaurus.io/), a modern static website generator.
 
 ## Installation
 

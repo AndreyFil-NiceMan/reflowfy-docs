@@ -34,14 +34,21 @@ my_project/
 ## 2. Look at the sample pipeline
 
 `src/pipelines/my_pipeline.py` reads generated users from a mock source, keeps the active ones,
-upper-cases their names and prints them. Trimmed, with the transformations as `@transformation`
-functions:
+upper-cases their names and prints them. Without its docstrings:
 
 ```python
+from typing import Optional
+
+from typing_extensions import override
+
 from reflowfy import (
     AbstractPipeline,
+    BaseDestination,
+    BaseSource,
+    Record,
     Records,
     RuntimeParams,
+    Transformations,
     console_destination,
     mock_source,
     transformation,
@@ -51,32 +58,40 @@ from reflowfy.sources.mock import generate_sample_data
 SAMPLE_DATA = generate_sample_data(count=500)
 
 
-class MyParams(RuntimeParams, total=False):
-    """This pipeline's parameters (none yet)."""
+@transformation(per_record=True)
+def filter_active_users(record: Record, runtime_params: RuntimeParams) -> Optional[Record]:
+    return record if record["data"].get("active") else None
 
 
-@transformation
-def filter_active_users(records: Records, runtime_params: MyParams) -> Records:
-    return [r for r in records if r["data"].get("active", False)]
+@transformation(per_record=True)
+def uppercase_names(record: Record, runtime_params: RuntimeParams) -> Record:
+    user = record["data"]
+    names = {key: user[key].upper() for key in ("first_name", "last_name") if key in user}
+    return {**record, "data": {**user, **names}}
 
 
-@transformation
-def uppercase_names(records: Records, runtime_params: MyParams) -> Records:
-    for r in records:
-        r["data"]["first_name"] = r["data"]["first_name"].upper()
-    return records
+class SimpleTestParams(RuntimeParams, total=False):
+    """The parameters a run accepts (none yet)."""
 
 
-class MyPipeline(AbstractPipeline[MyParams]):
+class SimpleTestPipeline(AbstractPipeline[SimpleTestParams]):
     name = "my_pipeline"
+    rate_limit = 600  # jobs per minute
 
-    def define_source(self, runtime_params: MyParams):
+    @override
+    def define_source(self, runtime_params: SimpleTestParams) -> BaseSource:
         return mock_source(data=SAMPLE_DATA, batch_size=10)  # 10 records per job
 
-    def define_transformations(self, records, runtime_params: MyParams):
+    @override
+    def define_transformations(
+        self, records: Records, runtime_params: SimpleTestParams
+    ) -> Transformations:
         return [filter_active_users, uppercase_names]
 
-    def define_destination(self, records, runtime_params: MyParams):
+    @override
+    def define_destination(
+        self, records: Records, runtime_params: SimpleTestParams
+    ) -> BaseDestination:
         return console_destination(pretty_print=True, max_records_display=10)
 ```
 
@@ -130,7 +145,6 @@ CI. See [`reflowfy test`](../cli/test.md).
 The starter test runs the pipeline on records you give it, with no network:
 
 ```bash
-uv add --dev "reflowfy[test]"
 uv run pytest
 ```
 
@@ -164,10 +178,10 @@ reflowfy run --build -d
 
 This starts PostgreSQL, pgAdmin, the ReflowManager (in `local` mode: jobs run in the manager
 process, no Kafka) and the API. Open the Swagger UI at
-[http://localhost:8000/docs](http://localhost:8000/docs), or call the pipeline's route:
+[http://localhost:8000/docs](http://localhost:8000/docs) (the command prints the addresses), or call the pipeline's route:
 
 ```bash
-curl -X POST "http://localhost:8000/pipelines/my_pipeline/run?mode=local"
+curl -X POST "http://localhost:8000/pipelines/my_pipeline/run"
 ```
 
 ```json
@@ -179,11 +193,6 @@ curl -X POST "http://localhost:8000/pipelines/my_pipeline/run?mode=local"
   "status": {"state": "pending", "...": "..."}
 }
 ```
-
-:::tip Pass `mode=local` on the Compose stack
-The run route's `mode` defaults to `distributed`. The scaffolded Compose stack has no Kafka and no
-workers, so pass `?mode=local` there.
-:::
 
 Follow the execution:
 

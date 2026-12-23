@@ -32,9 +32,45 @@ to the BuildConfig (`oc set triggers bc/reflowfy-docs --from-github`).
 The build needs Docker Hub, ghcr.io, npm and PyPI, or mirrors of them: the commented build
 args in `buildconfig.yaml` point it at yours.
 
-**Building elsewhere instead.** `docker build --build-arg SITE_URL=https://<host> -t <registry>/reflowfy-docs .`,
-push it, then drop `imagestream.yaml` and `buildconfig.yaml` from `kustomization.yaml` and the
-trigger annotation from `deployment.yaml`, and set the Deployment's image to yours.
+## Deploy a prebuilt image (air-gapped, or your own registry)
+
+Each [release](https://github.com/AndreyFil-NiceMan/reflowfy-docs/releases) of this repository
+has the image attached as `reflowfy-docs-<version>.tar.gz`. Load it and push it to your
+registry:
+
+```bash
+docker load -i reflowfy-docs-1.1.18.tar.gz
+docker tag reflowfy-docs:1.1.18 <registry>/reflowfy-docs:1.1.18
+docker push <registry>/reflowfy-docs:1.1.18
+```
+
+The image fits any host: the server writes `SITE_URL` into the pages when it starts (a changed
+host needs a restart, not a new build). To try it locally:
+`docker run -p 8080:8080 reflowfy-docs:1.1.18`.
+
+Set the four values marked `CHANGE` in `../openshift-prebuilt/kustomization.yaml` (image, tag,
+`SITE_URL`, host), then:
+
+```bash
+oc new-project reflowfy-docs
+oc apply -k deploy/openshift-prebuilt
+oc rollout status deploy/reflowfy-docs
+```
+
+A registry that needs a login also needs a pull secret in the project:
+
+```bash
+oc create secret docker-registry registry-pull --docker-server=<registry> \
+  --docker-username=<user> --docker-password=<token>
+oc secrets link default registry-pull --for=pull
+```
+
+## Release an image
+
+Actions → Release → Run workflow, with the Reflowfy release the docs describe (`1.1.18`). It
+builds the image from the chosen branch, checks that it runs, creates the tag and the GitHub
+Release, and attaches the image. For docs changed again for the same Reflowfy release, add a
+number: `1.1.18-1`. Running it for an existing tag rebuilds that tag's commit.
 
 ## Versions
 
@@ -45,6 +81,14 @@ saying so (log `version_not_served`). Set `DOCS_VERSION` so the release your pro
 served by name.
 
 ## Connect an agent
+
+In a Reflowfy project, one command writes the skill and both configs below:
+
+```bash
+reflowfy skill install --docs-url https://<host>
+```
+
+By hand:
 
 Claude Code (`.mcp.json` in the project):
 
@@ -58,13 +102,24 @@ OpenCode (`opencode.json`):
 {"mcp": {"reflowfy-docs": {"type": "remote", "url": "https://<host>/mcp"}}}
 ```
 
-Check it with `curl -s https://<host>/llms.txt`.
+Check the server itself:
+
+```bash
+curl -s https://<host>/healthz
+curl -s -X POST https://<host>/mcp \
+  -H 'Accept: application/json, text/event-stream' -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+```
+
+The agent's machine must trust the Route's certificate. With an internal CA, start Claude Code
+with `NODE_EXTRA_CA_CERTS=<ca.pem>`.
 
 ## Settings
 
 | Variable | Default | |
 |---|---|---|
 | `PORT` | `8080` | |
+| `SITE_URL` | the build's | the address users open, `https://<host>`; needs a writable `/tmp` |
 | `MCP_ALLOWED_HOSTS` | unset | the Route host(s), comma-separated, to make `/mcp` refuse other `Host` headers |
 | `LOG_LEVEL` | `INFO` | |
 | `ACCESS_LOG` | `false` | `true` logs every request |

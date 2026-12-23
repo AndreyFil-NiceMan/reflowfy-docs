@@ -106,6 +106,11 @@ space in the address if you use one: `https://kibana.internal/s/ops`.
 | `job_dropped` | worker | Dropped by `SkipJob` (with `skip_reason`). |
 | `records_skipped`, `record_skipped` | worker | Records dropped by `SkipRecord` (the second, per record, only when `extra=` was given). |
 | `records_deduplicated`, `job_deduplicated` | worker | Content deduplication dropped records. |
+| `dedup_waiting` | worker | A job waits for a running job that holds some of its records ([overlapping runs](./deduplication.md#overlapping-runs)). |
+| `job_timed_out`, `worker_stuck_exit` | worker | A job ran past [`JOB_TIMEOUT_SECONDS`](./executions.md#job-time-limit); its code could not be stopped, so the worker exits. |
+| `api_requests_retried` | worker | How many of a job's per-record requests were retried. |
+| `job_payload_by_reference` | manager | A job too large for Kafka was [sent as a reference](../core-concepts/execution-modes.md). |
+| `jobs_failed_with_run` | manager | The run was stopped by an error; `/retry-failed` continues it. |
 | `job_redelivered`, `job_cancelled` | worker | A delivery skipped because the job was already claimed or cancelled. |
 | `step_retry`, `job_retry_scheduled`, `job_retry_exhausted` | worker | [Retries](./retries.md). |
 | `transform_declined` | worker | `should_apply_transformation` said no. |
@@ -118,6 +123,7 @@ space in the address if you use one: `https://kibana.internal/s/ops`.
 | `record_rate_paced`, `record_rate_stopped`, `record_rate_job_too_long` | worker | A job waited for its [record rate limit](./executions.md#records-per-minute); stopped because its run ended; would take too long at that rate. |
 | `rate_limit_paced` | cli | A job of a `reflowfy test` run waited for the pipeline's jobs-per-minute [rate limit](../cli/test.md#rate-limits) (`record_rate_paced` is logged there too, for the record limit). |
 | `record_rate_in_flight_capped`, `record_rate_in_flight_uncapped`, `record_rate_summary` | manager | A record-limited run's [in-flight cap](./executions.md#jobs-in-flight-under-a-record-limit) changed or was lifted; [what the limit did](./executions.md#what-the-limit-did-to-a-run) to a run, at its end. |
+| `record_rate_plan_saved` | worker | The records of a job that will be [parked](./executions.md#long-jobs-park-between-slices) were saved (`plan_records`, `plan_bytes`, `transformed_per_slice`). A warning when more than 16 MiB of transformed records were saved. |
 | `job_parked`, `job_resumed`, `record_rate_park_unavailable`, `parked_plan_missing` | worker | A long record-limited job [parked](./executions.md#long-jobs-park-between-slices) after a slice, was resumed, could not be parked (`reason`), or had a position but no saved records (run from the start). |
 | `record_rate_db_error`, `record_rate_lookup_failed`, `record_rate_give_back_failed` | worker | The record bucket could not be read or written (waited out, sent at the planned rate, or unused tokens dropped). |
 | `rate_limit_changed` | manager | A rate was [changed mid-run](./executions.md#changing-a-rate-mid-run). |
@@ -139,6 +145,7 @@ space in the address if you use one: `https://kibana.internal/s/ops`.
 | `reflowfy_job_processing_duration_seconds` | histogram | `pipeline` | Time per job. |
 | `reflowfy_records_processed_total` | counter | `pipeline` | Records sent. |
 | `reflowfy_records_skipped_total` | counter | `pipeline`, `transformation` | Records dropped with `SkipRecord`, an invalid `record_type`, or `on_error="skip"`. |
+| `reflowfy_source_fetches_total` | counter | `pipeline`, `source` | Sources read by a pipeline's own code, inside a transformation or hook. |
 | `reflowfy_records_deduplicated_total` | counter | `pipeline` | Records not sent because another job already sent them. |
 | `reflowfy_step_retries_total` | counter | `pipeline`, `step` | Step retries inside jobs. |
 | `reflowfy_record_rate_wait_seconds_total` | counter | `pipeline` | Seconds sends waited for the [record rate limit](./executions.md#records-per-minute). |
@@ -159,6 +166,7 @@ space in the address if you use one: `https://kibana.internal/s/ops`.
 | `failed` | Failed for good. |
 | `skipped` | Dropped with `SkipJob` (stored as `completed` with 0 records). |
 | `deduplicated` | Every record had already been sent. |
+| `dedup_waiting` | Sent nothing and went back to the queue: a running job holds some of its records ([overlapping runs](./deduplication.md#overlapping-runs)). |
 | `retry_scheduled` | Failed and will run again (`job_retry`). |
 | `parked` | Sent a slice under its record rate limit and went back to the queue for the rest ([parking](./executions.md#long-jobs-park-between-slices)). |
 | `redelivered` | A second delivery of a job already claimed; skipped. |
@@ -218,11 +226,13 @@ Each job row has a `stats` JSON, returned by `GET /executions/{id}/jobs`:
 | `records_skipped`, `record_skip_reasons` | Records dropped and why (`{"reason": count}`). |
 | `skip_reason` | Why the job was dropped with `SkipJob`. |
 | `records_deduplicated` | Records dropped by content deduplication. |
+| `dedup_waits` | Times the job waited for another job's records, only when it did. |
 | `error`, `error_type` | For a failed job: the message and the exception class. |
 | `step_retries` | `{step: retries}`, only when a step retried. |
 | `trace_id`, `trace_kept` | Only with [tracing](#traces) on: the job's trace, and whether it was exported. |
 | `retry_count`, `error_history`, `retry_scheduled`, `retry_in_seconds` | Only for a pipeline with `job_retry`. |
 | `destinations`, `destinations_failed_optional` | Only for a per-record destination or `fan_out`. |
+| `source_fetches` | `{source: {calls, records, seconds}}`, only when the job's own code [read a source](../core-concepts/lookups.md). |
 | `started_pipelines` | `{target: {runs, records}}`, only when the job started child runs. |
 | `record_rate_limit`, `record_rate_tokens`, `record_rate_sends`, `record_rate_carried`, `record_rate_wait_seconds` | Only under a [record rate limit](./executions.md#records-per-minute): the rate, records paid for, paced sends, tokens from an earlier job's leftovers, seconds waited. `record_rate_stopped` when the run ended mid-send. `record_rate_parks` for a [parked](./executions.md#long-jobs-park-between-slices) job (and, while parked, `parked`, `records_left`, `resume_in_seconds`). |
 

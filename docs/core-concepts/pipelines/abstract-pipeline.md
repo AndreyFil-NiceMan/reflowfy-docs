@@ -149,6 +149,11 @@ job's fetched records. `define_transformations` is asked again after each step, 
 writes a key into `runtime_params` can make a later step appear. The list may only grow: a step
 that already ran must keep its position and name.
 
+A hook that forgets its `return` fails with a `HookResultError` that names it, such as
+``UserSync.define_source returned None (did it forget `return`?)``. It is a `TypeError`, so
+`job_retry` does not retry it. A `None` from `define_destination` is accepted only when there are
+no records to send.
+
 ### Async hooks
 
 Only `define_transformations`, `define_destination` and `should_apply_transformation` may be
@@ -234,6 +239,10 @@ the worker instead. Declare the keys you attach with `job(...)` in the params ty
 | `on_invalid_record` | `"fail"` | `"skip"` drops records that do not match `record_type`. |
 | `validate_steps` | `False` | Check each step's output against its return annotation. |
 
+Python accepts any name on a class, so a misspelled attribute has no effect. `reflowfy test` and
+[`reflowfy validate`](../../cli/validate.md) stop on one that looks like a name in this table, and
+the services log it when they start. Start an attribute of your own with `_` if it is reported.
+
 ## Auto-registration
 
 There is no registry to call. Any subclass with a `name` is instantiated and registered when its
@@ -245,7 +254,8 @@ If `__init__` raises (for example a missing configuration value), the pipeline i
 registered**. The error is logged as
 `Pipeline '<name>' failed to register and will not be available`, and every other pipeline keeps
 working. If a pipeline is missing from Swagger or
-`GET /pipelines`, look for that log line.
+`GET /pipelines`, run [`reflowfy validate`](../../cli/validate.md): it says why, also for a class
+that has no `name`.
 
 ### Mistakes that are refused
 
@@ -316,6 +326,8 @@ class UsersToCrm(AbstractPipeline[RuntimeParams]):
         return 3000 if runtime_params.get("env") == "prod" else None   # None = use the attribute
 ```
 
+The unit is a **minute**: `5` is one record every 12 seconds, and 5 records a second is `300`.
+
 It resolves in the same order as `rate_limit` (the run request's `record_rate_limit`, then the
 hook, then the attribute; `0` means none). A job waits for its tokens right before it sends, and
 only a record's first attempt costs one: a retry is free. Both rates can be changed while the run
@@ -327,7 +339,9 @@ How each destination is paced is in
 
 `self.load_query("orders.sql")` reads a template from the project's `queries/` directory (searched
 recursively; a `.json` file is parsed to a dict). `self.load_query_text(name)` returns the raw
-text. The module-level `load_query` from `reflowfy` does the same in a plain function.
+text. The module-level `load_query` from `reflowfy` does the same in a plain or
+decorated function: it looks in the first `queries/` directory that has the file, starting above
+the file that calls it.
 
 ## Other helpers
 

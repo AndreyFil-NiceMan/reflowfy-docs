@@ -29,7 +29,7 @@ The only test suite is the docs server's (`agent/`, below). **`yarn build` is th
 
 **i18n.** The site is English-only (`docusaurus.config.ts` → `i18n.locales: ['en']`). A Hebrew (RTL) locale was experimented with and has been fully removed; no `i18n/` translation content or locale branching remains.
 
-**Customization** beyond Markdown lives in `src/`: `src/pages/index.tsx` is the landing page, `src/components/HomepageFeatures/` the feature cards, and `src/css/custom.css` holds theme/color overrides (default color mode is `dark`).
+**Customization** beyond Markdown lives in `src/`: `src/pages/index.tsx` is the landing page, and `src/css/custom.css` holds the theme: the type, colours and state hues of the Reflowfy web console (`ui/DESIGN.md` in reflowfy), with fonts bundled from `@fontsource` for networks without internet access. The site follows the reader's light/dark setting. The home page's code sample and terminal output come from a real `reflowfy test` run; re-run it when you change them. No emoji icons, feature cards or slogans there.
 
 ## Content structure
 
@@ -77,6 +77,14 @@ DOCS_SITE_ROOT=../build uv run python -m reflowfy_docs.server     # http://local
 uv run pytest -q
 ```
 
-`SITE_URL`/`BASE_URL` (env) set the site's `url`/`baseUrl` at build time; the image takes
-`SITE_URL` as a build arg (the Route's host). CI (`.github/workflows/ci.yml`) builds the site,
-typechecks, bundles, runs `agent/tests`, and builds and smoke-tests the image.
+`SITE_URL`/`BASE_URL` (env) set the site's `url`/`baseUrl` at build time. The image is built for
+no host (`https://reflowfy-docs.invalid`, `PLACEHOLDER` in `reflowfy_docs/address.py`) and the
+server writes its `SITE_URL` env into a copy of the site when it starts, so one released image
+fits every cluster; a `SITE_URL` build arg fixes the address in the image instead.
+
+`.github/workflows/release.yml` (run by hand with a version, or on a published GitHub Release)
+attaches the image to the Release as `reflowfy-docs-<version>.tar.gz`. The version is the
+Reflowfy release the docs describe, plus `-1`, `-2`… for docs-only fixes.
+
+CI (`.github/workflows/ci.yml`) builds the site, typechecks, bundles, runs `agent/tests`, and
+builds and smoke-tests the image (`scripts/smoke_test_image.sh`).
