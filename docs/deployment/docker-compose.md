@@ -43,7 +43,7 @@ loop, [`reflowfy test`](../cli/test.md) is faster: it needs no Docker at all.
 | `postgres` | 5432 | PostgreSQL 15 (`reflowfy` / `reflowfy`, database `reflowfy`), data in the `postgres_data` volume |
 | `pgadmin` | 5050 | pgAdmin (`admin@admin.com` / `admin`) |
 | `reflow-manager` | 8001 | Orchestrator. `EXECUTION_MODE: local`: it plans **and runs** the jobs in-process |
-| `api` | 8000 | Typed run routes, Swagger UI at `/docs` |
+| `api` | 8000 | Typed run routes, Swagger UI at `/docs`, the [web console](../operations/web-console.md) at `/ui` |
 
 The stack has **no Kafka and no worker**: Kafka settings are ignored in `local` mode. Call the
 run routes with `?mode=local`, because the API's `mode` parameter defaults to `distributed`:

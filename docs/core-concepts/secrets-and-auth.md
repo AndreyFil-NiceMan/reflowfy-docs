@@ -174,6 +174,7 @@ curl -X POST http://localhost:8000/pipelines/orders/run \
 ```
 
 - `/health` and `/metrics` stay open, so liveness/readiness probes and Prometheus keep working.
+- The files of the [web console](../operations/web-console.md) under `/ui` are open too. They hold no data: the console asks for the token before it reads anything.
 - CORS preflight (`OPTIONS`) requests pass.
 - Everything else answers `401` with `WWW-Authenticate: Bearer realm="reflowfy"`, the Swagger UI at `/docs` included.
 - Each rejection is logged as `auth_rejected` with a `reason` of `missing` or `invalid`, never the token presented. At startup each service logs `auth_configured` saying whether authentication is on.

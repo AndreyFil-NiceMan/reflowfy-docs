@@ -60,7 +60,7 @@ the pods, even with an unchanged tag. See [`reflowfy deploy`](../cli/deploy.md) 
 
 | Resource | Notes |
 |---|---|
-| `reflowfy-api` Deployment + Service (8000) | Typed run routes, Swagger UI, `/health`, `/metrics`. |
+| `reflowfy-api` Deployment + Service (8000) | Typed run routes, Swagger UI, the [web console](../operations/web-console.md) at `/ui`, `/health`, `/metrics`. |
 | `reflowfy-reflow-manager` Deployment + Service (8001) | Planning, dispatch loop, schedules, recovery. `EXECUTION_MODE` is not set, so it runs `distributed`. |
 | `reflowfy-worker` Deployment | Kafka consumers. `terminationGracePeriodSeconds: 120`. |
 | `ScaledObject` + `TriggerAuthentication` | With KEDA enabled (SASL credentials passed to KEDA's Kafka scaler). |
