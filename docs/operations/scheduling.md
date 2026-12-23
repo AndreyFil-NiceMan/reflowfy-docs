@@ -43,7 +43,7 @@ How schedules behave:
 
 - **Times are UTC.** For 02:00 local time, convert it.
 - Schedules are validated when the class is defined: a duplicate name or an invalid cron expression raises immediately.
-- On startup the manager syncs the declared schedules to the database: new ones are added, a changed cron expression recomputes the next run, a schedule no longer in the code is disabled.
+- On startup the manager syncs the declared schedules to the database: new ones are added, a changed cron expression recomputes the next run, a schedule no longer in the code is disabled. One declared again later counts from now (`schedule_reenabled`): a time that passed while it was gone does not fire.
 - The scheduler polls every `PIPELINE_SCHEDULER_POLL_INTERVAL_SECONDS` (default `30`). A schedule that came due while the manager was down fires **once** on the next poll; missed ticks are not replayed.
 - Runs may **overlap**: a new tick fires even if the previous run of the same pipeline is still going.
 - A run that cannot start (the params are no longer valid, the pipeline is gone) is logged as `schedule_trigger_error`, and the schedule still moves on to its next time.

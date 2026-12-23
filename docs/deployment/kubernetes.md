@@ -115,7 +115,7 @@ when you send the API token.
 
 | Resource | Notes |
 |---|---|
-| `reflowfy-api` Deployment + Service (8000) | Typed run routes, Swagger UI, `/health`, `/metrics`. |
+| `reflowfy-api` Deployment + Service (8000) | Typed run routes, Swagger UI, the [web console](../operations/web-console.md) at `/ui`, `/health`, `/metrics`. |
 | `reflowfy-reflow-manager` Deployment + Service (8001) | Planning, dispatch loop, schedules, recovery. `EXECUTION_MODE` is not set, so it runs `distributed`. |
 | `reflowfy-worker` Deployment | Kafka consumers. `terminationGracePeriodSeconds: 120`. |
 | `reflowfy` Ingress | With `ingress.apiHost` and/or `ingress.managerHost` set. |
@@ -134,7 +134,7 @@ Set any of these in your project's `deploy/values.yaml`, or with `--values` and 
 
 | Value | Default | Description |
 |---|---|---|
-| `env` / `envFrom` | `[]` | Environment variables of all three services, [below](#your-pipelines-environment-variables). |
+| `extraEnv` / `extraEnvFrom` | `[]` | Environment variables of all three services, [below](#your-pipelines-environment-variables). |
 | `kafka.external.bootstrapServers` | `kafka:9092` | Brokers (`--kafka`). |
 | `kafka.topic` / `kafka.groupId` | `reflow.jobs` / `reflowfy-workers` | Job topic and workers' group. |
 | `kafka.sasl.enabled` | `true` | SASL; `mechanism` `SCRAM-SHA-256`, `securityProtocol` `SASL_PLAINTEXT`. |
@@ -155,7 +155,7 @@ Set any of these in your project's `deploy/values.yaml`, or with `--values` and 
 | `worker.keda.pollingInterval` / `cooldownPeriod` | `10` / `60` | Seconds. |
 | `worker.keda.*` | | More settings, under [KEDA autoscaling](#keda-autoscaling). |
 | `*.resources` | api/manager 250m/256Mi to 1 CPU/1Gi; worker 250m/256Mi to 2 CPU/2Gi | Requests and limits. |
-| `*.env` / `*.envFrom` | `[]` | Variables of one service. |
+| `*.extraEnv` / `*.extraEnvFrom` | `[]` | Variables of one service. |
 | `*.nodeSelector` / `tolerations` / `affinity` | | [Which nodes](#where-the-pods-run) the service's pods run on. |
 | `*.podAnnotations` / `*.podLabels` | `{}` | Added to the service's pods. |
 | `*.serviceAccountName` | _(empty)_ | An existing service account; empty uses the namespace's default. |
@@ -163,12 +163,15 @@ Set any of these in your project's `deploy/values.yaml`, or with `--values` and 
 | `api.service` / `reflowManager.service` | `ClusterIP`, 8000 / 8001 | `type`, `port`, and `nodePort` for the type `NodePort`. |
 | `hostAliases` | `[]` | Extra `/etc/hosts` lines of every pod: `[{ip: 10.0.0.5, hostnames: [kafka-1.lab]}]`. |
 | `reflowManager.pipelineModule` | `pipelines` | `PIPELINE_MODULE`. |
-| `reflowManager.logLevel` | `INFO` | `LOG_LEVEL` of every service. |
 | `observability.environment` | `production` | Log tag `service.environment`. |
+| `observability.logLevel` | _(empty)_ | `LOG_LEVEL` of every service; empty is `INFO`. |
 | `observability.logJson` | `true` | `LOG_JSON`: JSON log lines, or text. |
 | `observability.logDestination` | `both` | `stdout`, `elastic` or `both`. |
 | `observability.elasticLog.*` | | `url`, `index`, `username`, `password` or `existingSecret`, `verifyCerts`, `caCerts`. |
 | `observability.otel.endpoint` | _(empty)_ | OTLP endpoint for traces; empty disables. |
+| `observability.kibanaUrl` | _(empty)_ | Kibana, for the web console's log links (`--kibana-url`). |
+| `analytics.*` / `clickhouse.*` | off | [Run history](#run-history-in-clickhouse). |
+| `telemetry.*` | off | The collector for job traces and platform metrics; `telemetry.collector` takes `image`, `resources`, `nodeSelector`, `tolerations` and `affinity`. |
 | `ingress.apiHost` / `ingress.managerHost` | _(empty)_ | Hosts the Ingress serves (`--api-host`, `--manager-host`). |
 | `ingress.className` / `ingress.tlsSecret` / `ingress.annotations` | / / ingress-nginx body limit off | Ingress class, TLS secret and annotations. |
 | `auth.apiToken` / `auth.existingSecret` / `auth.existingSecretKey` | / / `token` | API authentication, below. |
@@ -177,6 +180,38 @@ Set any of these in your project's `deploy/values.yaml`, or with `--values` and 
 | `busybox.image` | `busybox:1.36` | Init-container image. |
 
 `*` stands for `api`, `reflowManager` and `worker`.
+
+## Run history in ClickHouse
+
+Off by default. Point the manager at your ClickHouse (the chart never deploys one), after
+making its tables with [`reflowfy analytics init`](../cli/analytics.md). With `reflowfy deploy`,
+set `ANALYTICS_ENABLED`, `CLICKHOUSE_URL` and the rest in `.env`
+([the list](../cli/deploy.md#run-history-and-telemetry)): each deploy sends them, and resets
+values set by hand. In `deploy/values.yaml`, or with helm itself, the values are:
+
+```yaml
+clickhouse:
+  endpoint: https://ch.internal:8443   # the HTTP interface
+  database: reflowfy
+  users:
+    writer: reflowfy_writer            # INSERT and SELECT on the database
+    reader: ''                         # SELECT only, for /analytics/*; empty = the writer reads
+  existingSecret: clickhouse           # a Secret with key writer-password; or writerPassword
+  readerPassword: ''                   # or key reader-password in existingSecret
+  caSecret: ''                         # a Secret with key ca.crt, for a private CA
+  cluster: ''                          # a replicated cluster
+analytics:
+  enabled: true
+  retentionDays: 30
+  maxHoldHours: 72
+  maxRangeDays: 0                      # the longest range of one /analytics request; 0 = the retention
+  queryTimeoutSeconds: 10
+  maxResultRows: 100000
+```
+
+Only the reflow-manager gets the settings; `analytics.enabled` without `clickhouse.endpoint`
+fails the render. See [Run history](../operations/history.md) and
+[Reading the history](../operations/history-api.md).
 
 ## API authentication
 
@@ -199,44 +234,50 @@ See [Secrets and auth](../core-concepts/secrets-and-auth.md).
 ## Your pipelines' environment variables
 
 Credentials referenced with `secret("ENV")` are read from the environment of the process that
-builds the source: set them on the **manager** (which plans with the source) **and** the
-**workers**. Variables under `env` reach both, and the API too. Create the secret once:
+builds the source: the **manager** (which plans with the source) **and** the **workers**. Keep them
+in `.env.pipelines` ([Secrets](../core-concepts/secrets-and-auth.md#where-the-variables-go)), make a
+Secret of that file, and name the Secret when you deploy. Every service then gets its keys:
 
 ```bash
-kubectl create secret generic orders -n <namespace> --from-literal=url='postgresql://...'
+kubectl create secret generic reflowfy-pipelines -n <namespace> --from-env-file=.env.pipelines
+reflowfy deploy --env-from-secret reflowfy-pipelines   # or PIPELINE_ENV_SECRET in .env
 ```
 
-and name it in `deploy/values.yaml`, written as in a Kubernetes container:
+Write the values without quotes: `kubectl` keeps quotes as part of the value. After changing the
+Secret, deploy again so the pods restart with the new values.
+
+To name the variables one by one, or to give one to a single service, write them in
+`deploy/values.yaml` as in a Kubernetes container. `--env-from-secret` typed on the command line is
+added to the file's `extraEnvFrom`; `PIPELINE_ENV_SECRET` gives way to it.
 
 ```yaml
-env:
+extraEnv:
   - name: ORDERS_DB
     valueFrom: {secretKeyRef: {name: orders, key: url}}
   - name: ORDERS_REGION
     value: eu
 
 # Or every key of a secret at once
-envFrom:
+extraEnvFrom:
   - secretRef: {name: pipelines}
 ```
 
-`worker.env`, `reflowManager.env` and `api.env` add a variable to one service. The stronger one
-wins: the service's own `env`, then the top-level `env`, then what the chart
-sets, then `envFrom`. So `env` is also the way to set a
+`worker.extraEnv`, `reflowManager.extraEnv` and `api.extraEnv` add a variable to one service.
+The stronger one wins: the service's own `extraEnv`, then the top-level `extraEnv`, then what the
+chart sets, then `extraEnvFrom`. So `extraEnv` is also the way to set a
 [Reflowfy variable](../getting-started/configuration.md) that has no chart value:
 
 ```yaml
 reflowManager:
-  env:
+  extraEnv:
     - {name: MAX_IN_FLIGHT_JOBS, value: "200"}
 ```
 
-Write numbers and `true`/`false` in quotes: Kubernetes takes only text. Pods read a secret when
-they start, so run `reflowfy deploy` again after changing one.
+Write numbers and `true`/`false` in quotes: Kubernetes takes only text.
 
 :::warning Variables you added with `kubectl set env`
 Helm does not remove them, and Kubernetes refuses a variable that ends up with both a value and a
-secret. Remove those that are now in `env` once, before the next deploy, and `LOG_LEVEL` if you set
+secret. Remove those that are now in `extraEnv` once, before the next deploy, and `LOG_LEVEL` if you set
 it on the API or the workers, which now get it from the chart:
 
 ```bash
@@ -345,8 +386,9 @@ DATABASE_URL=postgresql://reflowfy:...@pg.prod:5432/reflowfy
 uses for TCP keepalives).
 
 Finished executions, their jobs and finished DLQ entries are deleted after
-`EXECUTION_RETENTION_HOURS` (24) by default; set it to `0` on the manager to keep them. Archived
-DLQ entries are kept for `DLQ_ARCHIVE_RETENTION_HOURS` (720).
+`EXECUTION_RETENTION_HOURS` (24) by default; set it to `0` on the manager to keep them. An execution
+with a failed job is kept `FAILED_EXECUTION_RETENTION_HOURS` (168), and archived DLQ entries
+`DLQ_ARCHIVE_RETENTION_HOURS` (720).
 
 ## Monitoring
 

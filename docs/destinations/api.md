@@ -47,7 +47,9 @@ By default the destination sends **exactly one request per job**, with `body` ve
 
 - a `dict` or `list` is sent as JSON (`Content-Type: application/json`);
 - a `str` or `bytes` is sent as a raw body (set your own `Content-Type` in `headers`);
-- `None` sends a request with no body.
+- `None` sends a request with no body. For `POST`, `PUT` and `PATCH` the log says once that the
+  job's records are not in the request (`api_request_without_body`). A `{field}` placeholder in
+  `url`, `params` or `headers` is refused here: only `per_record=True` fills one.
 
 The records are not added to the body for you. Build it from `records` in `define_destination`:
 

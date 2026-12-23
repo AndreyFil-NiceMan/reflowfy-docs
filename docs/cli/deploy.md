@@ -150,7 +150,7 @@ so `reflowfy deploy` asks the cluster (with `kubectl` or `oc`) for the size and 
 has and keeps them. If your settings ask for others, it stops before anything changes. For a larger
 disk it prints the two commands to run once, which work if the storage class allows growing. A disk
 cannot shrink. A release made by 1.1.16 or earlier stays at 1 GB. If the deploy cannot ask, it
-prints a warning and goes on. 1.1.17 and 1.1.18 did not do this: upgrading an older release with
+prints a warning and goes on. 1.1.17, 1.1.18 and 1.2.0 did not do this: upgrading an older release with
 them fails with `updates to statefulset spec ... are forbidden`. Deploy again with a later version.
 
 ### Workers and KEDA
@@ -170,25 +170,65 @@ them fails with `updates to statefulset spec ... are forbidden`. Deploy again wi
 | `--log-destination` | `LOG_DESTINATION` | `stdout`, `elastic` or `both` (chart default `both`). |
 | `--elastic-log-url` | `ELASTIC_LOG_URL` | Elasticsearch for shipped logs. |
 | `--elastic-log-username` / `--elastic-log-password` | `ELASTIC_LOG_USERNAME` / `ELASTIC_LOG_PASSWORD` | Its credentials (the password goes into a chart-managed secret). |
-
-The other log and tracing settings in `.env` reach the chart too; see
-[Configuration](../getting-started/configuration.md#observability).
+| `--kibana-url` | `KIBANA_URL` | Kibana, for the web console's log links. |
 
 ### API token
 
 | Option | Env var | Description |
 |---|---|---|
-| `--api-token` | `REFLOWFY_API_TOKEN` | Bearer token the API and the manager require, stored in a chart-managed secret. Sent on every deploy: one set on the release by hand is reset by the next deploy. |
-| `--api-token-secret` | `REFLOWFY_API_TOKEN_SECRET` | An existing secret holding the token under the key `token`, used instead. |
+| `--api-token` | `REFLOWFY_API_TOKEN` | Bearer token the API and the manager require (kept in a chart-managed secret). |
+| `--api-token-secret` | `REFLOWFY_API_TOKEN_SECRET` | A secret holding the token under the key `token`, used instead. |
 
-With neither, the command warns that both services accept every request.
+Without either, the command warns that both services accept every request.
 
-## Your pipelines' variables
+### Your pipelines' variables
 
-The variables of your project's `.env` stay on your machine: only the settings on this page are
-sent. What your pipelines read with `secret("ENV")` or `os.environ` goes in `env` or `envFrom` of
-`deploy/values.yaml`; see
-[Kubernetes](../deployment/kubernetes.md#your-pipelines-environment-variables).
+| Option | Env var | Description |
+|---|---|---|
+| `--env-from-secret` | `PIPELINE_ENV_SECRET` | An existing Secret whose keys become environment variables of every service: what your pipelines read with `secret("ENV")`. Make it from `.env.pipelines`, see [Kubernetes](../deployment/kubernetes.md#your-pipelines-environment-variables). |
+
+`extraEnv` and `extraEnvFrom` of `deploy/values.yaml` do the same with one variable at a time, or for
+one service. The command names the variables of `.env` and `.env.pipelines` that only your pipelines
+read and that none of these brings to the cluster.
+
+### Every other setting
+
+Settings of `.env` without a flag are sent too when they are set: `LOG_LEVEL`, `LOG_JSON`,
+`ENVIRONMENT`, `KAFKA_SECURITY_PROTOCOL`, `KAFKA_SASL_MECHANISM`, the other `ELASTIC_LOG_*`,
+`OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_TRACES_SAMPLER_ARG` and `REFLOWFY_TRACE_*`. A blank one leaves
+the chart's default. Settings that concern only your machine (`REFLOWFY_BASE_IMAGE`,
+`PGADMIN_IMAGE`, …) stay there.
+
+### Run history and telemetry
+
+No flags: set these in the environment or `.env`. They are the variables
+[`reflowfy analytics`](./analytics.md) reads, so the deployed manager uses the tables that
+`reflowfy analytics init` made.
+
+| Env var | Default | Description |
+|---|---|---|
+| `ANALYTICS_ENABLED` | `false` | Copy finished runs to your ClickHouse. |
+| `CLICKHOUSE_URL` | _(required when on)_ | Its HTTP interface, e.g. `https://ch.internal:8443`, as the cluster reaches it, without a user or password in it. |
+| `CLICKHOUSE_USER` / `CLICKHOUSE_PASSWORD` | `default` / | The manager's user: `INSERT` and `SELECT`. |
+| `CLICKHOUSE_QUERY_USER` / `CLICKHOUSE_QUERY_PASSWORD` | | A `SELECT`-only user for `/analytics/*`. |
+| `CLICKHOUSE_EXISTING_SECRET` | | A secret with the key `writer-password` (and `reader-password`, `collector-password`), used instead of the passwords. |
+| `CLICKHOUSE_CA_SECRET` | | A secret with the key `ca.crt`, for a private CA. `CLICKHOUSE_CA_CERTS` is a file on your machine and does not reach the cluster. |
+| `CLICKHOUSE_DATABASE`, `CLICKHOUSE_CLUSTER`, `ANALYTICS_*` | | As in [Run history](../operations/history.md). |
+| `TELEMETRY_ENABLED` | `false` | Run the collector: job traces and platform metrics. Needs `ANALYTICS_ENABLED`. |
+| `OTLP_TOKEN` or `OTLP_TOKEN_SECRET` | generated | What the services send the collector, or a secret with the key `token`. |
+| `CLICKHOUSE_COLLECTOR_USER` / `CLICKHOUSE_COLLECTOR_PASSWORD` | the manager's user | The collector's own ClickHouse user. |
+| `OTEL_COLLECTOR_IMAGE` | chart default | Collector image, e.g. from an internal mirror. |
+| `OTEL_TRACES_SAMPLER_ARG`, `REFLOWFY_TRACE_*` | chart defaults | Which jobs' traces are kept. |
+
+:::warning Every deploy sets everything again
+Helm starts from the chart's defaults on each deploy, so a value you set by hand with
+`helm upgrade` is reset by the next `reflowfy deploy`. Keep these settings in `.env` or
+`deploy/values.yaml` (`analytics`, `clickhouse`, `telemetry`). The command
+says before it runs whether run history is on or off.
+:::
+
+Settings that cannot work (no `CLICKHOUSE_URL`, a number that is not one, telemetry without
+history) stop the command before helm runs.
 
 ## Example
 
