@@ -116,7 +116,8 @@ The answer is `202 Accepted` with the `execution_id`; planning and dispatch cont
 | `GET /executions/{id}/status` | API | State, total/completed/failed jobs, success rate, error message, `no_data`. |
 | `GET /executions/{id}/stats` | Manager | Full statistics (below). |
 | `GET /executions/{id}/jobs?state=&limit=&offset=` | Manager | Job rows, oldest first. Page with `limit`/`offset` on large runs. |
-| `GET /executions/{id}/errors` | Manager | Failed jobs with error messages and tracebacks. |
+| `GET /executions/{id}/errors?limit=&offset=` | API, Manager | Failed jobs with error messages and tracebacks, oldest first: at most 1000 per request. |
+| `GET /executions/{id}/errors/page?limit=&cursor=` | API, Manager | The same rows as `{"items": [...], "next_cursor": ...}`, 100 by default. Pass `next_cursor` as `cursor` for the next page; it is `null` on the last one. |
 | `GET /stats/overview`, `/stats/pipelines`, `/stats/pipelines/{name}`, `/stats/failures` | Manager | Aggregates across runs. |
 
 `/executions/{id}/stats` includes:
@@ -150,6 +151,7 @@ Notes:
 - **Retry failed** re-runs each job from the start, so a job that failed after a partial write sends those records again, unless the run uses [`enable_duplicate_records = False`](./deduplication.md).
 - **Force state** refuses every other state with `422`: `completed` is set by the system, `paused`/`running` by `/pause` and `/resume`, a retry by `/retry-failed`.
 - **Pause during planning** cannot stop the planner halfway (its position in the source lives in memory): planning finishes, and nothing is dispatched until `/resume`.
+- **A run stopped by an error** (the run itself, not one of its jobs) ends `failed`, and the jobs no worker had started fail with it (`The run stopped: ...`). **Retry failed** continues it with those jobs. If the error came while the run was still being planned, its jobs are `cancelled` instead: start a new run.
 
 ```bash
 curl -X POST http://localhost:8001/executions/$ID/pause
@@ -187,6 +189,21 @@ A running job's worker heartbeats every `JOB_HEARTBEAT_SECONDS`. The dispatch lo
 - `dispatched` but never claimed for `JOB_DISPATCH_LEASE_SECONDS` → sent again.
 
 A long job is never mistaken for a dead one as long as it heartbeats; a killed worker is noticed after about 5 minutes with the defaults. Keep the running lease at least three heartbeats long: both services log `job_lease_too_short` at startup otherwise.
+
+### Job time limit
+
+A job whose code never returns (a `fetch` on a dead connection, say) still heartbeats, so no lease
+expires and it holds its worker. Set `JOB_TIMEOUT_SECONDS` on the workers
+(`worker.jobTimeoutSeconds` in the Helm chart) to stop a job that runs longer than that. It is off
+(`0`) by default.
+
+- The job fails with `JobTimeoutError`, a `TimeoutError`, so [`job_retry`](./retries.md) retries it
+  by default.
+- Waiting for a record rate limit or for PostgreSQL does not count.
+- `async` code is stopped and the worker goes on. A thread cannot be stopped: if synchronous code is
+  still running a few seconds later, the worker exits and the platform (Kubernetes) restarts it.
+- Set it well above your longest normal job. The worker logs `job_timed_out`, with the lines the
+  code was at, and `worker_stuck_exit` when it exits.
 
 ### If the manager dies while planning
 
@@ -455,5 +472,6 @@ The new rates are saved on the execution, so a resumed run keeps them, and the s
 | `JOB_RUNNING_LEASE_SECONDS` | `300` | A running job without a heartbeat this long is re-run. |
 | `JOB_DISPATCH_LEASE_SECONDS` | `3600` | A dispatched job never claimed this long is sent again. |
 | `JOB_MAX_ATTEMPTS` | `3` | Claims before a job whose worker keeps vanishing is failed. |
+| `JOB_TIMEOUT_SECONDS` | `0` | Worker: longest a job may run ([above](#job-time-limit)); `0` is no limit. |
 | `JOB_LEASE_SWEEP_SECONDS` | `60` | How often the dispatch loop sweeps for expired leases. |
-| `EXECUTION_RETENTION_HOURS` | `24` | Finished executions and jobs older than this are deleted; `0` keeps them. |
+| `EXECUTION_RETENTION_HOURS` | `24` | Finished executions, their jobs and finished [DLQ entries](./scheduling.md#the-dlq-run-this-later) older than this are deleted; `0` keeps them. |

@@ -97,6 +97,10 @@ The shipper batches on a background thread and never blocks job processing. If E
 | `records_skipped`, `record_skipped` | worker | Records dropped by `SkipRecord` (the second, per record, only when `extra=` was given). |
 | `records_deduplicated`, `job_deduplicated` | worker | Content deduplication dropped records. |
 | `dedup_waiting` | worker | A job waits for a running job that holds some of its records ([overlapping runs](./deduplication.md#overlapping-runs)). |
+| `job_timed_out`, `worker_stuck_exit` | worker | A job ran past [`JOB_TIMEOUT_SECONDS`](./executions.md#job-time-limit); its code could not be stopped, so the worker exits. |
+| `api_requests_retried` | worker | How many of a job's per-record requests were retried. |
+| `job_payload_by_reference` | manager | A job too large for Kafka was [sent as a reference](../core-concepts/execution-modes.md). |
+| `jobs_failed_with_run` | manager | The run was stopped by an error; `/retry-failed` continues it. |
 | `job_redelivered`, `job_cancelled` | worker | A delivery skipped because the job was already claimed or cancelled. |
 | `step_retry`, `job_retry_scheduled`, `job_retry_exhausted` | worker | [Retries](./retries.md). |
 | `transform_declined` | worker | `should_apply_transformation` said no. |

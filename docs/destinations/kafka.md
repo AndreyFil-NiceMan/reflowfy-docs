@@ -76,11 +76,15 @@ class SyncPipeline(AbstractPipeline[RuntimeParams]):
 
 - Every record becomes one JSON-encoded message. A record that cannot be JSON-encoded fails the
   job before anything is sent.
+- **A message over `max_request_size` (1 MiB by default) also fails the job before anything is
+  sent**, and is not retried. The error (`PermanentDestinationError`) names the record's position
+  and size. The size is the key plus the value, before compression. To send larger messages, pass
+  `max_request_size=` and raise the topic's `max.message.bytes` too.
 - All messages are handed to the producer first, then all acknowledgements are awaited together,
   so `aiokafka` batches them. **Order within a partition is the records' order.**
 - If a message fails, the error names its position (`record 3 of 500`), never its contents. Every
   message already handed over is still awaited, and the send is retried according to
-  `retry_config`. A retry re-sends the whole job's messages.
+  `retry_config`. A retry sends only the messages that were not acknowledged.
 
 `kafka_destination` no longer takes a `concurrency=` argument (removed in 1.1.4): the batched send
 is faster than the old per-message concurrency.
@@ -109,6 +113,9 @@ kafka_destination(
     key=lambda record: f"{record['data']['region']}:{record['data']['id']}",
 )
 ```
+
+When the field of a single-placeholder key (`"{data.customer_id}"`) is `None`, the message has no
+key.
 
 ## Message headers: `headers`
 

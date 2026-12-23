@@ -27,7 +27,7 @@ from reflowfy import api_destination
 | `headers` | `dict \| callable` | `None` | Request headers. Per-record mode: values may hold `{field}` placeholders, or pass a function of the record |
 | `auth_type` | `str` | `None` | `"bearer"`, `"apikey"` or `"basic"` |
 | `auth_token` | `str` | `None` | The credential. For `"basic"` pass `"user:password"` |
-| `timeout` | `float` | `30.0` | Request timeout in seconds |
+| `timeout` | `float` | `30.0` | Seconds each step of a request may take. See [Timeouts](#timeouts) |
 | `params` | `dict` | `None` | URL query parameters. Per-record mode: values may hold `{field}` placeholders |
 | `body` | any | `None` | Per-job mode: the request body, sent verbatim |
 | `retry_config` | `RetryConfig` | 3 attempts | Retry policy. See [Errors and retries](#errors-and-retries) |
@@ -159,9 +159,13 @@ A headers function is only allowed with `per_record=True`.
 
 `{field}` is `record["field"]` and `{data.region}` walks nested dicts. Nothing is evaluated (it is
 not `str.format`). **Every request is built before the first one is sent**, so a record missing a
-placeholder field (`TemplateError`), a non-dict `params_field`, or a headers function that raises
-fails the job with nothing sent. These errors are not retried, and they name the record's position,
+placeholder field (`TemplateError`), a non-dict `params_field`, a record that is not JSON, or a
+headers function that raises fails the job with nothing sent. These errors are not retried, and they name the record's position,
 never its values.
+
+The same goes for a value that would send the request to another URL: `None` or an empty value in
+the URL's path, or a path segment that becomes `.` or `..`. `/users/{id}` never turns into
+`/users/None` or `/users/`.
 
 `body_field` and `params_field` name a top-level key; a dotted path like `"data.payload"` is not
 followed. Templates in `url`, `params` and `headers` do follow dotted paths.
@@ -170,10 +174,10 @@ followed. Templates in `url`, `params` and `headers` do follow dotted paths.
 
 | Response | What happens |
 |---|---|
-| 2xx | Success |
+| 2xx | Success, even if the rest of the response cannot be read: the record is not sent again |
 | 4xx other than 408, 425, 429 | `PermanentDestinationError`: **not retried**, the job fails at once (check the URL, payload and credentials) |
 | 408, 425, 429, 5xx, connection errors | `DestinationError`: retried according to `retry_config` |
-| 429 or 503 with `Retry-After` | The wait before the next attempt is the server's `Retry-After` (seconds or an HTTP date), capped at `retry_config.max_wait_seconds` |
+| 429 or 503 with `Retry-After` | The wait before the next attempt is the server's `Retry-After` (seconds or an HTTP date), kept between `min_wait_seconds` and `max_wait_seconds` of `retry_config` |
 
 Error messages carry the status, content type and size, for example
 `HTTP 404 Not Found (application/json, 812 bytes)`, but **never the response body**, which may echo
@@ -190,11 +194,23 @@ api_destination(
 )
 ```
 
-A retry re-sends the **whole job**, including requests that were already accepted, so make the
-endpoint idempotent (a PUT or an upsert) when that matters.
+**In per-record mode each request has its own retries.** A request that fails is retried alone, and
+the ones already accepted are not sent again. When one request runs out of attempts, no new ones
+start, the ones in flight finish, and the job fails.
+
+A **job** that runs again (`job_retry`, `/retry-failed`, a lost worker) sends all its records again,
+and a request that timed out may have been accepted. Make the endpoint idempotent (a PUT or an
+upsert) when that matters.
 
 `PermanentDestinationError` is exported from `reflowfy`, so a custom destination or a
 `retry_on`/`never_retry` setting can refer to it.
+
+## Timeouts
+
+`timeout` applies to each step of a request: connecting, sending the body, and each read of the
+response. A whole request may take at most **5 times `timeout`** (150 seconds by default), so a
+response that trickles in cannot hold the job. A request that times out is retried like a
+connection error.
 
 ## Health check
 
@@ -202,7 +218,8 @@ Before a job sends, the destination sends one `HEAD` request to the host (the UR
 `{` placeholder), falling back to `OPTIONS` if `HEAD` fails. A status below 500 counts as
 healthy. A failed probe is retried once after one second before the job fails. On a worker, a
 healthy result is reused for 30 seconds by every job calling the same host with the same client
-settings.
+settings. A URL whose **host** holds a placeholder (`https://{tenant}.example.com/...`) is not
+probed.
 
 A stub server used in tests needs to answer `HEAD`. Turn the check off with
 `health_check_enabled=False`.
@@ -230,4 +247,6 @@ target inside it. Per-record mode does not need it. See
 
 On a worker, one HTTP client is shared by every job calling the same scheme and host with the same
 client headers, auth and timeout. A connection error evicts it, so the retry gets a fresh client.
+**Cookies are never kept**: a `Set-Cookie` in a response is ignored, so an endpoint that needs a
+session cookie must get it through `headers`.
 See [Connection pool per worker](../core-concepts/destinations.md#connection-pool-per-worker).
