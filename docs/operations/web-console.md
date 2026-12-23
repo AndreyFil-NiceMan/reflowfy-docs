@@ -35,10 +35,10 @@ a token before you expose the API.
 |---|---|
 | **Overview** | Health of each service, a timeline of recent and coming runs, runs in progress, and what needs attention |
 | **Executions** | Every run, newest first, by state and pipeline. A run's page has its progress, jobs, errors and settings, and the buttons to pause, resume, cancel and retry |
-| **Pipelines** | Each pipeline with its parameters, steps, source, destination and recent runs. **Run pipeline** opens a form made from its parameters |
+| **Pipelines** | Each pipeline with its parameters, steps, source, destination and recent runs. **Run pipeline** opens a [form made from its parameters](#run-a-pipeline) |
 | **Errors** | Failed jobs of all pipelines, grouped by the kind of error |
 | **Schedules** | Cron schedules, their next runs, pause and resume |
-| **DLQ** | Runs queued for a later time |
+| **DLQ** | [Runs queued for a later time](#queue-a-run-for-later), and the archive of those that could not start |
 | **System** | Workers, PostgreSQL connections, Kafka lag |
 | **Settings** | The connection to this deployment |
 
@@ -46,6 +46,35 @@ The pages update by themselves. **Ctrl K** or `/` searches for a pipeline, a pag
 
 **New to it?** Select **Guide** in the sidebar. It walks you through the real pages: finding your way
 around, finding out why a run failed, running a pipeline, and pausing or cancelling one.
+
+## Run a pipeline
+
+Besides the pipeline's parameters, the form takes three optional settings for this run:
+
+- **Rate limit**, in jobs per minute, and **record rate limit**, in records per minute. Left empty,
+  the pipeline's own [limits](./executions.md#rate-limits) apply; `0` means no limit.
+- **Reason**: [why you start the run](./executions.md#the-reason-for-a-run). It shows on the run's
+  page, but not for a run read from the [run history](./history.md), which does not keep it.
+
+## Queue a run for later
+
+The [DLQ](./scheduling.md#the-dlq-run-this-later) holds runs to start at a later time. An entry has
+its own parameters, limits and reason. Besides filling in a new one, you can start from a run or an
+entry that exists, and change it before you queue it:
+
+- **Send to DLQ…** on a run's page queues the same pipeline again.
+- **Copy from an execution** on the DLQ page fills the form from a run you choose.
+- **Queue again…** on an entry of the DLQ page queues it once more.
+
+This queues a new run of the whole pipeline. To run only a run's failed jobs again, use its retry
+button.
+
+## Details at the side
+
+Selecting a job, for example, opens its details in a panel at the right, over the page. Drag the
+panel's left edge to make it wider or narrower, and double-click the edge to go back to the usual
+width. The button beside **Close** opens it over almost the whole page, and back. From the keyboard,
+move to the edge with Tab and use the left and right arrow keys. Your browser remembers the width.
 
 ## What needs more setup
 

@@ -128,17 +128,22 @@ services discover your pipelines from `PIPELINE_MODULE` (default `pipelines`) at
 
 ## Chart values
 
-The values `reflowfy deploy` sets come from its flags. Anything else can be set by running the
-`helm` command it prints, with your own `--set` or `-f values.yaml`.
+Set any of these in your project's `deploy/values.yaml`, or with `--values` and `--set`.
+[`reflowfy deploy`](../cli/deploy.md#your-own-chart-settings) says which place wins, and
+`reflowfy deploy --dry-run` shows the result without changing anything.
 
 | Value | Default | Description |
 |---|---|---|
+| `extraEnv` / `extraEnvFrom` | `[]` | Environment variables of all three services, [below](#your-pipelines-environment-variables). |
 | `kafka.external.bootstrapServers` | `kafka:9092` | Brokers (`--kafka`). |
 | `kafka.topic` / `kafka.groupId` | `reflow.jobs` / `reflowfy-workers` | Job topic and workers' group. |
 | `kafka.sasl.enabled` | `true` | SASL; `mechanism` `SCRAM-SHA-256`, `securityProtocol` `SASL_PLAINTEXT`. |
 | `kafka.sasl.username` / `password` / `existingSecret` | `reflowfy` / | Credentials, or a secret with `username` and `password` keys. |
 | `postgresql.enabled` | `true` | Deploy PostgreSQL; `false` uses `postgresql.external.*` (host, port, database, username, password or `existingSecret`). |
+| `postgresql.primary.persistence.size` / `storageClass` | `10Gi` / the cluster's default | The database's disk. Fixed once the database exists; [`reflowfy deploy` keeps it](../cli/deploy.md#database). |
+| `postgresql.primary.resources` | 500m/2Gi to 2 CPU/4Gi | The database's requests and limits. |
 | `postgresql.auth.*` | `reflowfy` | Chart PostgreSQL credentials (`--postgres-password` sets both passwords). |
+| `postgresql.auth.existingSecret` | _(empty)_ | A secret you made, used instead, with the keys `password` and `postgres-password`. A database that exists keeps the password it was created with. |
 | `postgresql.route.enabled` | `false` | OpenShift passthrough Route (needs TLS and a non-default password). |
 | `api.replicaCount` / `reflowManager.replicaCount` | `1` | Replicas. |
 | `worker.replicaCount` | `1` | Workers without KEDA (`--workers`). |
@@ -148,13 +153,26 @@ The values `reflowfy deploy` sets come from its flags. Anything else can be set 
 | `worker.keda.minReplicaCount` / `maxReplicaCount` | `0` / `100` | Scale bounds. |
 | `worker.keda.lagThreshold` | `10` | Lag per replica. |
 | `worker.keda.pollingInterval` / `cooldownPeriod` | `10` / `60` | Seconds. |
+| `worker.keda.*` | | More settings, under [KEDA autoscaling](#keda-autoscaling). |
 | `*.resources` | api/manager 250m/256Mi to 1 CPU/1Gi; worker 250m/256Mi to 2 CPU/2Gi | Requests and limits. |
+| `*.extraEnv` / `*.extraEnvFrom` | `[]` | Variables of one service. |
+| `*.nodeSelector` / `tolerations` / `affinity` | | [Which nodes](#where-the-pods-run) the service's pods run on. |
+| `*.podAnnotations` / `*.podLabels` | `{}` | Added to the service's pods. |
+| `*.serviceAccountName` | _(empty)_ | An existing service account; empty uses the namespace's default. |
+| `*.extraVolumes` / `*.extraVolumeMounts` | `[]` | Volumes for the service's pods, and where its container mounts them. |
+| `api.service` / `reflowManager.service` | `ClusterIP`, 8000 / 8001 | `type`, `port`, and `nodePort` for the type `NodePort`. |
+| `hostAliases` | `[]` | Extra `/etc/hosts` lines of every pod: `[{ip: 10.0.0.5, hostnames: [kafka-1.lab]}]`. |
 | `reflowManager.pipelineModule` | `pipelines` | `PIPELINE_MODULE`. |
-| `reflowManager.logLevel` | `INFO` | `LOG_LEVEL`. |
 | `observability.environment` | `production` | Log tag `service.environment`. |
+| `observability.logLevel` | _(empty)_ | `LOG_LEVEL` of every service; empty is `INFO`. |
+| `reflowManager.logLevel` | _(empty)_ | Another level for the manager only. |
+| `observability.logJson` | `true` | `LOG_JSON`: JSON log lines, or text. |
 | `observability.logDestination` | `both` | `stdout`, `elastic` or `both`. |
 | `observability.elasticLog.*` | | `url`, `index`, `username`, `password` or `existingSecret`, `verifyCerts`, `caCerts`. |
 | `observability.otel.endpoint` | _(empty)_ | OTLP endpoint for traces; empty disables. |
+| `observability.kibanaUrl` | _(empty)_ | Kibana, for the web console's log links (`--kibana-url`). |
+| `analytics.*` / `clickhouse.*` | off | [Run history](#run-history-in-clickhouse). |
+| `telemetry.*` | off | The collector for job traces and platform metrics; `telemetry.collector` takes `image`, `resources`, `nodeSelector`, `tolerations` and `affinity`. |
 | `ingress.apiHost` / `ingress.managerHost` | _(empty)_ | Hosts the Ingress serves (`--api-host`, `--manager-host`). |
 | `ingress.className` / `ingress.tlsSecret` / `ingress.annotations` | / / ingress-nginx body limit off | Ingress class, TLS secret and annotations. |
 | `auth.apiToken` / `auth.existingSecret` / `auth.existingSecretKey` | / / `token` | API authentication, below. |
@@ -162,13 +180,15 @@ The values `reflowfy deploy` sets come from its flags. Anything else can be set 
 | `podSecurityContext` / `securityContext` | `{}` | Pod and container security contexts. The images run as UID `10001`, GID `0`, so `runAsNonRoot: true` works. |
 | `busybox.image` | `busybox:1.36` | Init-container image. |
 
+`*` stands for `api`, `reflowManager` and `worker`.
+
 ## Run history in ClickHouse
 
 Off by default. Point the manager at your ClickHouse (the chart never deploys one), after
 making its tables with [`reflowfy analytics init`](../cli/analytics.md). With `reflowfy deploy`,
 set `ANALYTICS_ENABLED`, `CLICKHOUSE_URL` and the rest in `.env`
 ([the list](../cli/deploy.md#run-history-and-telemetry)): each deploy sends them, and resets
-values set by hand. With helm itself, the values are:
+values set by hand. In `deploy/values.yaml`, or with helm itself, the values are:
 
 ```yaml
 clickhouse:
@@ -177,7 +197,7 @@ clickhouse:
   users:
     writer: reflowfy_writer            # INSERT and SELECT on the database
     reader: ''                         # SELECT only, for /analytics/*; empty = the writer reads
-  writerPassword: change-me            # or existingSecret: a Secret with key writer-password
+  existingSecret: clickhouse           # a Secret with key writer-password; or writerPassword
   readerPassword: ''                   # or key reader-password in existingSecret
   caSecret: ''                         # a Secret with key ca.crt, for a private CA
   cluster: ''                          # a replicated cluster
@@ -227,13 +247,81 @@ reflowfy deploy --env-from-secret reflowfy-pipelines   # or PIPELINE_ENV_SECRET 
 Write the values without quotes: `kubectl` keeps quotes as part of the value. After changing the
 Secret, deploy again so the pods restart with the new values.
 
-If you run the chart with `helm` yourself, set `extraEnvFrom` (a list of `envFrom` entries) or
-`extraEnv` (a list of `env` entries). A variable Reflowfy sets itself wins over a key of the Secret.
+To name the variables one by one, or to give one to a single service, write them in
+`deploy/values.yaml` as in a Kubernetes container. `--env-from-secret` typed on the command line is
+added to the file's `extraEnvFrom`; `PIPELINE_ENV_SECRET` gives way to it.
+
+```yaml
+extraEnv:
+  - name: ORDERS_DB
+    valueFrom: {secretKeyRef: {name: orders, key: url}}
+  - name: ORDERS_REGION
+    value: eu
+
+# Or every key of a secret at once
+extraEnvFrom:
+  - secretRef: {name: pipelines}
+```
+
+`worker.extraEnv`, `reflowManager.extraEnv` and `api.extraEnv` add a variable to one service.
+The stronger one wins: the service's own `extraEnv`, then the top-level `extraEnv`, then what the
+chart sets, then `extraEnvFrom`. So `extraEnv` is also the way to set a
+[Reflowfy variable](../getting-started/configuration.md) that has no chart value:
+
+```yaml
+reflowManager:
+  extraEnv:
+    - {name: MAX_IN_FLIGHT_JOBS, value: "200"}
+```
+
+Write numbers and `true`/`false` in quotes: Kubernetes takes only text.
+
+:::warning Variables you added with `kubectl set env`
+Helm does not remove them, and Kubernetes refuses a variable that ends up with both a value and a
+secret. Remove those that are now in `extraEnv` once, before the next deploy, and `LOG_LEVEL` if you set
+it on the API or the workers, which now get it from the chart:
+
+```bash
+kubectl set env deployment/reflowfy-reflow-manager deployment/reflowfy-worker -n <namespace> \
+  ORDERS_DB- LOG_LEVEL-
+```
+:::
+
+## Where the pods run
+
+```yaml
+# deploy/values.yaml
+worker:
+  nodeSelector: {disk: ssd}
+  tolerations:
+    - {key: batch, operator: Exists}
+  extraVolumes:
+    - {name: ca, secret: {secretName: company-ca}}
+  extraVolumeMounts:
+    - {name: ca, mountPath: /etc/company-ca, readOnly: true}
+```
+
+The same settings exist for `api` and `reflowManager`. The bundled PostgreSQL has its own under
+`postgresql.primary`, as in the
+[Bitnami chart](https://github.com/bitnami/charts/tree/main/bitnami/postgresql).
 
 ## KEDA autoscaling
 
 ```bash
 reflowfy deploy --keda --keda-min 0 --keda-max 20 --keda-lag-threshold 10
+```
+
+Or in `deploy/values.yaml`, where the timing can be set too:
+
+```yaml
+worker:
+  keda:
+    enabled: true
+    minReplicaCount: 0
+    maxReplicaCount: 20
+    lagThreshold: 10
+    pollingInterval: 10     # seconds between checks
+    cooldownPeriod: 60      # seconds without work before going to zero workers
 ```
 
 KEDA watches the lag of the workers' consumer group on the job topic and scales the worker
@@ -244,6 +332,36 @@ execution, which bounds the lag one execution creates.
 
 ```bash
 kubectl get scaledobject -n <namespace>
+```
+
+The other settings of `worker.keda` are KEDA's own; what is left out keeps KEDA's default:
+
+| Setting | Description |
+|---|---|
+| `activationLagThreshold` | Lag above which the first worker starts. `0`: any waiting job. |
+| `initialCooldownPeriod` | Seconds after the first deploy before the workers may go to zero. |
+| `idleReplicaCount` | `0` with a higher `minReplicaCount`: none while idle, at least the minimum once there is work. KEDA takes no other number. |
+| `fallback` | Workers to run when KEDA cannot read the lag, such as `{failureThreshold: 3, replicas: 5}`. |
+| `behavior` | How fast to scale between 1 and the maximum: the `behavior` of a [HorizontalPodAutoscaler](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/#configurable-scaling-behavior). |
+| `annotations` | On the `ScaledObject`; `autoscaling.keda.sh/paused: "true"` stops the scaling. |
+| `triggerMetadata` | More settings of KEDA's [Kafka trigger](https://keda.sh/docs/latest/scalers/apache-kafka/), or other values for the chart's own. |
+| `extraTriggers` | More triggers beside Kafka's. |
+
+For example, at least three workers during office hours, and a slow scale-down:
+
+```yaml
+worker:
+  keda:
+    enabled: true
+    behavior:
+      scaleDown: {stabilizationWindowSeconds: 600}
+    extraTriggers:
+      - type: cron
+        metadata:
+          timezone: Europe/Berlin
+          start: 0 8 * * *
+          end: 0 18 * * *
+          desiredReplicas: "3"
 ```
 
 ## Stopping workers safely

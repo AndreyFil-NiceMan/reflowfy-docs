@@ -10,6 +10,9 @@ Reflowfy is configured in three places:
   and `docker-compose.yml` read it: registry, Kafka, database, KEDA, logging.
 - **`.env.pipelines`** beside it, which you create: what **your pipelines** read, such as
   `secret("ORDERS_DB_URL")`. See [Secrets](../core-concepts/secrets-and-auth.md#where-the-variables-go).
+- **`deploy/values.yaml`**: settings of the Helm chart, such as disk size, memory, CPU and KEDA
+  timing. Only `reflowfy deploy` reads it. See
+  [Your own chart settings](../cli/deploy.md#your-own-chart-settings).
 - **Environment variables of the services** (API, ReflowManager, worker). Most have sensible
   defaults; tune them in `docker-compose.yml` locally, or on the deployments in Kubernetes.
 
@@ -22,8 +25,8 @@ rate limit runs unlimited.
 `reflowfy init` writes `.env` with mode `600` and fills a random `POSTGRES_PASSWORD`. It can hold
 credentials, so keep it out of git: the `.gitignore` that `init` writes does.
 
-**CLI flags override `.env`.** Every deployment variable below has a `reflowfy deploy` (or
-`reflowfy build`) flag; a flag, when given, wins. See [`reflowfy deploy`](../cli/deploy.md).
+**`deploy/values.yaml` and CLI flags override `.env`.** Most deployment variables below have a
+`reflowfy deploy` (or `reflowfy build`) flag; a flag, when given, wins over both. See [`reflowfy deploy`](../cli/deploy.md).
 
 ### Images and registry
 
@@ -93,8 +96,9 @@ gets its credentials as arguments (`security_protocol`, `sasl_mechanism`, `sasl_
 
 ### Observability
 
-These go to every service (Compose passes them through; `reflowfy deploy` forwards the log
-destination and Elasticsearch settings to the chart).
+These go to every service (Compose passes them through; `reflowfy deploy` passes the ones the
+chart has a setting for: all but `ELASTIC_LOG_REQUEST_TIMEOUT` and `METRICS_PORT`). Up to 1.1.18 it passed only the log destination
+and the Elasticsearch address and login, so check the values in your `.env` before the next deploy.
 
 | Variable | Default | Description |
 |---|---|---|
@@ -210,6 +214,6 @@ variable in both keeps its value from `.env`.
 ## See also
 
 - [`reflowfy init`](../cli/init.md): writes `.env`.
-- [`reflowfy deploy`](../cli/deploy.md): reads it; flags override it.
+- [`reflowfy deploy`](../cli/deploy.md): reads it; `deploy/values.yaml` and flags override it.
 - [Docker Compose](../deployment/docker-compose.md) and [Kubernetes](../deployment/kubernetes.md).
 - [Executions](../operations/executions.md): leases, the dispatch window and rate limits.

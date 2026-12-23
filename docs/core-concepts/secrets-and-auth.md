@@ -220,4 +220,4 @@ kubectl create secret generic reflowfy-api-token --from-literal=token="$(openssl
 
 `reflowfy deploy` sets them from `REFLOWFY_API_TOKEN` (`--api-token`) or `REFLOWFY_API_TOKEN_SECRET` (`--api-token-secret`). With neither set, both services run without authentication. See [Kubernetes](../deployment/kubernetes.md).
 
-The chart has no setting for your pipelines' own variables (those read by `secret()`). Add them to the `<release>-reflow-manager` and `<release>-worker` deployments yourself, for example from a Kubernetes Secret.
+Your pipelines' own variables (those read by `secret()`) come from a Kubernetes Secret named with `--env-from-secret`, or from the chart's `extraEnv` and `extraEnvFrom`; see [Your pipelines' environment variables](../deployment/kubernetes.md#your-pipelines-environment-variables).

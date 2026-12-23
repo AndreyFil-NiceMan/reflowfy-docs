@@ -20,7 +20,66 @@ points the deployments at `<registry>/<project>/reflowfy-<service>:<tag>`.
 reflowfy deploy [OPTIONS]
 ```
 
-Options are read from flags, then the environment, then `.env` in the current directory.
+Options are read from flags, then the environment, then `.env` in the current directory. Every
+other setting of the chart goes in `deploy/values.yaml`.
+
+## Your own chart settings
+
+Disk size, memory, CPU, KEDA timing and everything else the Helm chart can do is yours to set in
+`deploy/values.yaml`, which [`reflowfy init`](./init.md) writes and `reflowfy deploy` reads when it
+exists. In the generated file every setting is commented out and shows the chart's default. A
+project made before this file existed can create it.
+
+```yaml
+# deploy/values.yaml
+postgresql:
+  primary:
+    persistence:
+      size: 2Gi
+    resources:
+      requests: {cpu: 100m, memory: 256Mi}
+      limits: {cpu: "1", memory: 1Gi}
+
+worker:
+  resources:
+    limits: {cpu: "4", memory: 6Gi}
+  keda:
+    enabled: true
+    maxReplicaCount: 20
+    pollingInterval: 30
+    cooldownPeriod: 300
+```
+
+Commit the file. Keep passwords in `.env` or in an existing Kubernetes Secret.
+
+| Option | Description |
+|---|---|
+| `-f`, `--values FILE` | One more values file, for example per cluster. Repeatable: a later file beats an earlier one, and all of them beat `deploy/values.yaml`. |
+| `--set KEY=VALUE` | One setting, written as for Helm. Repeatable. A number or `true` that must be a text, such as the value of a variable or a node label, goes in a file instead, in quotes. |
+| `--dry-run` | Show every setting and where it comes from, then the manifests Helm would install. Changes nothing. Passwords and Secrets are shown as `***`. |
+
+When the same setting is in several places, the strongest one is used. From weakest to strongest:
+
+1. the chart's default
+2. `.env` or the environment
+3. `deploy/values.yaml`, then the `--values` files
+4. an option typed on the command line, such as `--workers 5`
+5. `--set`
+
+A setting of `.env` that loses to a file is reported:
+
+```text
+ℹ️  worker.replicaCount = 3 from deploy/values.yaml; .env (WORKERS) is not used
+```
+
+The settings are listed under [Chart values](../deployment/kubernetes.md#chart-values). The chart
+refuses one it does not know, so a misspelled name stops the deploy instead of doing nothing:
+
+```text
+Error: values don't meet the specifications of the schema(s) in the following chart(s):
+reflowfy:
+- worker: Additional property replicaCout is not allowed
+```
 
 ## Prerequisites
 
@@ -85,6 +144,15 @@ even when the tag did not change.
 | `--postgres-password` | `POSTGRES_PASSWORD` | | Password for the `reflowfy` user and the superuser. Applied when the database is first created. |
 | `--pg-route` / `--no-pg-route` | `POSTGRES_ROUTE_ENABLED` | `--no-pg-route` | `openshift` only. Passthrough Route (TLS) so desktop pgAdmin/psql can connect. Requires `--postgres-password`. Publishes the database on the apps domain: turn it off afterwards. |
 
+The database's disk is 10 GB on a new release; set `postgresql.primary.persistence.size` in
+`deploy/values.yaml` for another size. Kubernetes does not allow a change on an existing database,
+so `reflowfy deploy` asks the cluster (with `kubectl` or `oc`) for the size and storage class it
+has and keeps them. If your settings ask for others, it stops before anything changes. For a larger
+disk it prints the two commands to run once, which work if the storage class allows growing. A disk
+cannot shrink. A release made by 1.1.16 or earlier stays at 1 GB. If the deploy cannot ask, it
+prints a warning and goes on. 1.1.17, 1.1.18 and 1.2.0 did not do this: upgrading an older release with
+them fails with `updates to statefulset spec ... are forbidden`. Deploy again with a later version.
+
 ### Workers and KEDA
 
 | Option | Env var | Default | Description |
@@ -119,15 +187,17 @@ Without either, the command warns that both services accept every request.
 |---|---|---|
 | `--env-from-secret` | `PIPELINE_ENV_SECRET` | An existing Secret whose keys become environment variables of every service: what your pipelines read with `secret("ENV")`. Make it from `.env.pipelines`, see [Kubernetes](../deployment/kubernetes.md#your-pipelines-environment-variables). |
 
-Without it, the command names the variables of `.env` and `.env.pipelines` that only your
-pipelines read, since they do not reach the cluster.
+`extraEnv` and `extraEnvFrom` of `deploy/values.yaml` do the same with one variable at a time, or for
+one service. The command names the variables of `.env` and `.env.pipelines` that only your pipelines
+read and that none of these brings to the cluster.
 
 ### Every other setting
 
 Settings of `.env` without a flag are sent too when they are set: `LOG_LEVEL`, `LOG_JSON`,
 `ENVIRONMENT`, `KAFKA_SECURITY_PROTOCOL`, `KAFKA_SASL_MECHANISM`, the other `ELASTIC_LOG_*`,
 `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_TRACES_SAMPLER_ARG` and `REFLOWFY_TRACE_*`. A blank one leaves
-the chart's default.
+the chart's default. Settings that concern only your machine (`REFLOWFY_BASE_IMAGE`,
+`PGADMIN_IMAGE`, …) stay there.
 
 ### Run history and telemetry
 
@@ -152,18 +222,17 @@ No flags: set these in the environment or `.env`. They are the variables
 
 :::warning Every deploy sets everything again
 Helm starts from the chart's defaults on each deploy, so a value you set by hand with
-`helm upgrade` is reset by the next `reflowfy deploy`. Keep these settings in `.env`. The command
+`helm upgrade` is reset by the next `reflowfy deploy`. Keep these settings in `.env` or
+`deploy/values.yaml` (`analytics`, `clickhouse`, `telemetry`). The command
 says before it runs whether run history is on or off.
 :::
 
+History can also be turned on in `deploy/values.yaml` (`analytics: {enabled: true}`). The variables
+above that `.env` sets still count then, so the passwords stay there; what the file sets wins, and
+what neither sets is the chart's default (the user `reflowfy_writer`, for one).
+
 Settings that cannot work (no `CLICKHOUSE_URL`, a number that is not one, telemetry without
 history) stop the command before helm runs.
-
-## What it does not set
-
-Settings that concern only your machine (`REFLOWFY_BASE_IMAGE`, `PGADMIN_IMAGE`, …), and chart
-values with no variable in `.env`. The command prints the full `helm` command (secret values
-masked) before it runs, which you can reuse with extra `--set` values.
 
 ## Example
 

@@ -82,6 +82,13 @@ uv run reflowfy init ../compare --no-lock --agent none
 diff docker-compose.yml ../compare/docker-compose.yml
 ```
 
+## Upgrading from 1.2.0
+
+- **`run_reason`** is now taken by a pipeline's run route (the [reason for a run](../operations/executions.md)).
+  A pipeline that declares a parameter of that name gets no route until you rename the parameter.
+- **`rate_limit` of `start_pipeline` and `pipeline_destination`** is now followed. It was ignored, and the
+  child run went at its pipeline's own limit.
+
 ## Upgrading to 1.2.0
 
 - **The [web console](../operations/web-console.md)** is served at `/ui` on the API. If your API has no
@@ -89,3 +96,15 @@ diff docker-compose.yml ../compare/docker-compose.yml
 - **Run history and telemetry** are new and off. To use them with Docker Compose, copy the `clickhouse` and
   `otel-collector` services and their settings from a fresh `docker-compose.yml`, and copy
   `otel-collector.yaml`. `reflowfy deploy` needs no file of yours: it has them in its chart.
+
+## Upgrading from 1.2.0 or earlier
+
+- **The database keeps its disk.** `reflowfy deploy` reads the size it has and passes it on, so a release
+  first installed with 1.1.16 or earlier can be upgraded again. See
+  [deploy](../cli/deploy.md#database).
+- **Chart settings go in [`deploy/values.yaml`](../cli/deploy.md#your-own-chart-settings).** `init` writes it
+  in a new project; in yours, create it when you need one. It beats `.env`.
+- **The chart refuses a setting it does not know.** If you run `helm` with a values file of your own, a
+  misspelled or removed name in it now stops the upgrade and is named.
+- **Variables you added with `kubectl set env`** must be removed once before you move them to `extraEnv`.
+  See [Kubernetes](kubernetes.md#your-pipelines-environment-variables).
