@@ -160,7 +160,7 @@ Set any of these in your project's `deploy/values.yaml`, or with `--values` and 
 | `*.podAnnotations` / `*.podLabels` | `{}` | Added to the service's pods. |
 | `*.serviceAccountName` | _(empty)_ | An existing service account; empty uses the namespace's default. |
 | `*.extraVolumes` / `*.extraVolumeMounts` | `[]` | Volumes for the service's pods, and where its container mounts them. |
-| `api.service` / `reflowManager.service` | `ClusterIP`, 8000 / 8001 | `type`, `port` and `nodePort`. |
+| `api.service` / `reflowManager.service` | `ClusterIP`, 8000 / 8001 | `type`, `port`, and `nodePort` for the type `NodePort`. |
 | `hostAliases` | `[]` | Extra `/etc/hosts` lines of every pod: `[{ip: 10.0.0.5, hostnames: [kafka-1.lab]}]`. |
 | `reflowManager.pipelineModule` | `pipelines` | `PIPELINE_MODULE`. |
 | `reflowManager.logLevel` | `INFO` | `LOG_LEVEL` of every service. |
@@ -221,7 +221,8 @@ envFrom:
 ```
 
 `worker.env`, `reflowManager.env` and `api.env` add a variable to one service. The stronger one
-wins: the service's own, then `env`, then what the chart sets. So this is also the way to set a
+wins: the service's own `env`, then the top-level `env`, then what the chart
+sets, then `envFrom`. So `env` is also the way to set a
 [Reflowfy variable](../getting-started/configuration.md) that has no chart value:
 
 ```yaml
@@ -232,6 +233,17 @@ reflowManager:
 
 Write numbers and `true`/`false` in quotes: Kubernetes takes only text. Pods read a secret when
 they start, so run `reflowfy deploy` again after changing one.
+
+:::warning Variables you added with `kubectl set env`
+Helm does not remove them, and Kubernetes refuses a variable that ends up with both a value and a
+secret. Remove those that are now in `env` once, before the next deploy, and `LOG_LEVEL` if you set
+it on the API or the workers, which now get it from the chart:
+
+```bash
+kubectl set env deployment/reflowfy-reflow-manager deployment/reflowfy-worker -n <namespace> \
+  ORDERS_DB- LOG_LEVEL-
+```
+:::
 
 ## Where the pods run
 
