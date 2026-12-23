@@ -134,6 +134,7 @@ Set any of these in your project's `deploy/values.yaml`, or with `--values` and 
 
 | Value | Default | Description |
 |---|---|---|
+| `env` / `envFrom` | `[]` | Environment variables of all three services, [below](#your-pipelines-environment-variables). |
 | `kafka.external.bootstrapServers` | `kafka:9092` | Brokers (`--kafka`). |
 | `kafka.topic` / `kafka.groupId` | `reflow.jobs` / `reflowfy-workers` | Job topic and workers' group. |
 | `kafka.sasl.enabled` | `true` | SASL; `mechanism` `SCRAM-SHA-256`, `securityProtocol` `SASL_PLAINTEXT`. |
@@ -142,6 +143,7 @@ Set any of these in your project's `deploy/values.yaml`, or with `--values` and 
 | `postgresql.primary.persistence.size` / `storageClass` | `10Gi` / the cluster's default | The database's disk. Fixed once the database exists; [`reflowfy deploy` keeps it](../cli/deploy.md#database). |
 | `postgresql.primary.resources` | 500m/2Gi to 2 CPU/4Gi | The database's requests and limits. |
 | `postgresql.auth.*` | `reflowfy` | Chart PostgreSQL credentials (`--postgres-password` sets both passwords). |
+| `postgresql.auth.existingSecret` | _(empty)_ | A secret you made, used instead, with the keys `password` and `postgres-password`. A database that exists keeps the password it was created with. |
 | `postgresql.route.enabled` | `false` | OpenShift passthrough Route (needs TLS and a non-default password). |
 | `api.replicaCount` / `reflowManager.replicaCount` | `1` | Replicas. |
 | `worker.replicaCount` | `1` | Workers without KEDA (`--workers`). |
@@ -151,9 +153,17 @@ Set any of these in your project's `deploy/values.yaml`, or with `--values` and 
 | `worker.keda.minReplicaCount` / `maxReplicaCount` | `0` / `100` | Scale bounds. |
 | `worker.keda.lagThreshold` | `10` | Lag per replica. |
 | `worker.keda.pollingInterval` / `cooldownPeriod` | `10` / `60` | Seconds. |
+| `worker.keda.*` | | More settings, under [KEDA autoscaling](#keda-autoscaling). |
 | `*.resources` | api/manager 250m/256Mi to 1 CPU/1Gi; worker 250m/256Mi to 2 CPU/2Gi | Requests and limits. |
+| `*.env` / `*.envFrom` | `[]` | Variables of one service. |
+| `*.nodeSelector` / `tolerations` / `affinity` | | [Which nodes](#where-the-pods-run) the service's pods run on. |
+| `*.podAnnotations` / `*.podLabels` | `{}` | Added to the service's pods. |
+| `*.serviceAccountName` | _(empty)_ | An existing service account; empty uses the namespace's default. |
+| `*.extraVolumes` / `*.extraVolumeMounts` | `[]` | Volumes for the service's pods, and where its container mounts them. |
+| `api.service` / `reflowManager.service` | `ClusterIP`, 8000 / 8001 | `type`, `port` and `nodePort`. |
+| `hostAliases` | `[]` | Extra `/etc/hosts` lines of every pod: `[{ip: 10.0.0.5, hostnames: [kafka-1.lab]}]`. |
 | `reflowManager.pipelineModule` | `pipelines` | `PIPELINE_MODULE`. |
-| `reflowManager.logLevel` | `INFO` | `LOG_LEVEL`. |
+| `reflowManager.logLevel` | `INFO` | `LOG_LEVEL` of every service. |
 | `observability.environment` | `production` | Log tag `service.environment`. |
 | `observability.logJson` | `true` | `LOG_JSON`: JSON log lines, or text. |
 | `observability.logDestination` | `both` | `stdout`, `elastic` or `both`. |
@@ -165,6 +175,8 @@ Set any of these in your project's `deploy/values.yaml`, or with `--values` and 
 | `global.imagePullSecrets` | `[]` | Pull secrets (`--image-pull-secret`). |
 | `podSecurityContext` / `securityContext` | `{}` | Pod and container security contexts. The images run as UID `10001`, GID `0`, so `runAsNonRoot: true` works. |
 | `busybox.image` | `busybox:1.36` | Init-container image. |
+
+`*` stands for `api`, `reflowManager` and `worker`.
 
 ## API authentication
 
@@ -188,15 +200,56 @@ See [Secrets and auth](../core-concepts/secrets-and-auth.md).
 
 Credentials referenced with `secret("ENV")` are read from the environment of the process that
 builds the source: set them on the **manager** (which plans with the source) **and** the
-**workers**. The chart has no value for extra environment variables, so add them to those
-deployments yourself, for example from a secret:
+**workers**. Variables under `env` reach both, and the API too. Create the secret once:
 
 ```bash
-kubectl set env deployment/reflowfy-reflow-manager deployment/reflowfy-worker \
-  --from=secret/orders-db
+kubectl create secret generic orders -n <namespace> --from-literal=url='postgresql://...'
 ```
 
-Check that they survive your next `reflowfy deploy` (a Helm upgrade re-renders the deployments).
+and name it in `deploy/values.yaml`, written as in a Kubernetes container:
+
+```yaml
+env:
+  - name: ORDERS_DB
+    valueFrom: {secretKeyRef: {name: orders, key: url}}
+  - name: ORDERS_REGION
+    value: eu
+
+# Or every key of a secret at once
+envFrom:
+  - secretRef: {name: pipelines}
+```
+
+`worker.env`, `reflowManager.env` and `api.env` add a variable to one service. The stronger one
+wins: the service's own, then `env`, then what the chart sets. So this is also the way to set a
+[Reflowfy variable](../getting-started/configuration.md) that has no chart value:
+
+```yaml
+reflowManager:
+  env:
+    - {name: MAX_IN_FLIGHT_JOBS, value: "200"}
+```
+
+Write numbers and `true`/`false` in quotes: Kubernetes takes only text. Pods read a secret when
+they start, so run `reflowfy deploy` again after changing one.
+
+## Where the pods run
+
+```yaml
+# deploy/values.yaml
+worker:
+  nodeSelector: {disk: ssd}
+  tolerations:
+    - {key: batch, operator: Exists}
+  extraVolumes:
+    - {name: ca, secret: {secretName: company-ca}}
+  extraVolumeMounts:
+    - {name: ca, mountPath: /etc/company-ca, readOnly: true}
+```
+
+The same settings exist for `api` and `reflowManager`. The bundled PostgreSQL has its own under
+`postgresql.primary`, as in the
+[Bitnami chart](https://github.com/bitnami/charts/tree/main/bitnami/postgresql).
 
 ## KEDA autoscaling
 
@@ -225,6 +278,36 @@ execution, which bounds the lag one execution creates.
 
 ```bash
 kubectl get scaledobject -n <namespace>
+```
+
+The other settings of `worker.keda` are KEDA's own; what is left out keeps KEDA's default:
+
+| Setting | Description |
+|---|---|
+| `activationLagThreshold` | Lag above which the first worker starts. `0`: any waiting job. |
+| `initialCooldownPeriod` | Seconds after the first deploy before the workers may go to zero. |
+| `idleReplicaCount` | `0` with a higher `minReplicaCount`: none while idle, at least the minimum once there is work. KEDA takes no other number. |
+| `fallback` | Workers to run when KEDA cannot read the lag, such as `{failureThreshold: 3, replicas: 5}`. |
+| `behavior` | How fast to scale between 1 and the maximum: the `behavior` of a [HorizontalPodAutoscaler](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/#configurable-scaling-behavior). |
+| `annotations` | On the `ScaledObject`; `autoscaling.keda.sh/paused: "true"` stops the scaling. |
+| `triggerMetadata` | More settings of KEDA's [Kafka trigger](https://keda.sh/docs/latest/scalers/apache-kafka/), or other values for the chart's own. |
+| `extraTriggers` | More triggers beside Kafka's. |
+
+For example, at least three workers during office hours, and a slow scale-down:
+
+```yaml
+worker:
+  keda:
+    enabled: true
+    behavior:
+      scaleDown: {stabilizationWindowSeconds: 600}
+    extraTriggers:
+      - type: cron
+        metadata:
+          timezone: Europe/Berlin
+          start: 0 8 * * *
+          end: 0 18 * * *
+          desiredReplicas: "3"
 ```
 
 ## Stopping workers safely

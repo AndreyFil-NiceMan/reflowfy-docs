@@ -72,7 +72,14 @@ A setting of `.env` that loses to a file is reported:
 ℹ️  worker.replicaCount = 3 from deploy/values.yaml; .env (WORKERS) is not used
 ```
 
-The settings are listed under [Chart values](../deployment/kubernetes.md#chart-values).
+The settings are listed under [Chart values](../deployment/kubernetes.md#chart-values). The chart
+refuses one it does not know, so a misspelled name stops the deploy instead of doing nothing:
+
+```text
+Error: values don't meet the specifications of the schema(s) in the following chart(s):
+reflowfy:
+- worker: Additional property replicaCout is not allowed
+```
 
 ## Prerequisites
 
@@ -176,9 +183,11 @@ The other log and tracing settings in `.env` reach the chart too; see
 
 With neither, the command warns that both services accept every request.
 
-## What it does not set
+## Your pipelines' variables
 
-The chart has no setting for the environment variables your pipelines read (`secret("ENV")`); see
+The variables of your project's `.env` stay on your machine: only the settings on this page are
+sent. What your pipelines read with `secret("ENV")` or `os.environ` goes in `env` or `envFrom` of
+`deploy/values.yaml`; see
 [Kubernetes](../deployment/kubernetes.md#your-pipelines-environment-variables).
 
 ## Example
