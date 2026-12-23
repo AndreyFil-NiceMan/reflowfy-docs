@@ -78,12 +78,14 @@ move to the edge with Tab and use the left and right arrow keys. Your browser re
 
 ## Change the main color
 
-The console is green. To change it, open **Settings** and pick a **Main color**: green, teal, blue,
-indigo, purple, pink, orange or slate. It changes at once, for you only: your browser remembers it,
-and other people keep their own.
+The console is green. To change it, open **Settings** and use the color picker under **Appearance**:
+drag in the color area and on the hue slider, type a color code such as `#7a35b0`, or select one of the
+quick colors. It changes at once, for you only: your browser remembers it, and other people keep
+their own.
 
 It is the color of buttons, links and the current page. The colors of states stay the same: blue is
-running, green completed and red failed.
+running, green completed and red failed. If you pick a light color, text uses a darker shade of it, so
+that you can still read it.
 
 ## What needs more setup
 
