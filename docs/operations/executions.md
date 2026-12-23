@@ -172,16 +172,17 @@ curl -N -H "Authorization: Bearer $REFLOWFY_API_TOKEN" \
 | Action | Route (manager) | Effect |
 |--------|-----------------|--------|
 | Pause | `POST /executions/{id}/pause` | Stops sending within about a second; jobs in flight finish. `409` if not running. |
-| Resume | `POST /executions/{id}/resume` | Marks it `running` and starts a new dispatch loop. |
+| Resume | `POST /executions/{id}/resume` | Marks it `running` and starts a new dispatch loop, with the mode and rates the run was planned with. |
 | Cancel | `POST /executions/{id}/cancel` | Moves the run to `cancelled` and marks every job no worker has started `cancelled`. `409` if already finished. |
-| Retry failed | `POST /executions/{id}/retry-failed[?error_contains=text]` | Requeues the failed jobs (optionally only those whose error contains the text), reopens the run and restarts dispatch. `409` while paused, and, with [run history](./history.md) on, when the run's failures cannot be copied to ClickHouse first (`?force=true` retries anyway). |
+| Retry failed | `POST /executions/{id}/retry-failed[?error_contains=text][&error_type=T]` | Requeues the failed jobs (optionally only those whose error contains the text, or whose error type is exactly `T`, as `GET /executions/{id}/errors?group=error_type` groups them), reopens the run and restarts dispatch. `409` while paused, and, with [run history](./history.md) on, when the run's failures cannot be copied to ClickHouse first (`?force=true` retries anyway). |
 | Change rates | `PATCH /executions/{id}/rate-limit` | Changes the job and/or record rate while the run goes on. See [Changing a rate mid-run](#changing-a-rate-mid-run). `409` if already finished. |
 | Force state | `PATCH /executions/{id}/state` | Administrative override: only `failed` (with `error_message`) or `cancelled`, from a non-terminal state. |
 
 Notes:
 
 - **Cancel** cannot interrupt a job that is already `running`; it finishes, so a little more data may be delivered after the call returns. Messages already in Kafka for cancelled jobs are skipped by the workers. The response includes `cancelled_jobs`.
-- **Retry failed** re-runs each job from the start, so a job that failed after a partial write sends those records again, unless the run uses [`enable_duplicate_records = False`](./deduplication.md).
+- **Retry failed** re-runs each job from the start, so a job that failed after a partial write sends those records again, unless the run uses [`enable_duplicate_records = False`](./deduplication.md): then the records the destination had acknowledged are left out.
+- **A run that ends `failed`** by itself or by force leaves no job waiting: the jobs no worker had started are settled with it.
 - **Force state** refuses every other state with `422`: `completed` is set by the system, `paused`/`running` by `/pause` and `/resume`, a retry by `/retry-failed`.
 - **Pause during planning** cannot stop the planner halfway (its position in the source lives in memory): planning finishes, and nothing is dispatched until `/resume`.
 

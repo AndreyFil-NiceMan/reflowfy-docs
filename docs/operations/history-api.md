@@ -75,7 +75,7 @@ row per attempt. So the answers keep two numbers apart:
 |---|---|
 | `404` on every route, with a hint | history is off (`ANALYTICS_ENABLED`); see [Run history](./history.md#turn-it-on) |
 | `404` on one run or job | not in history: still running, not copied yet (see `/analytics/status`), or older than the retention |
-| `422` | the request cannot be answered as asked: a range past the limit, an unknown `metric`, `interval`, `state`, `triggered_by` or `outcome`, a cursor this API did not give |
+| `422` | the request cannot be answered as asked: a range past the limit, an unknown `metric`, `interval`, `state`, `triggered_by` or `outcome`, a cursor this API did not give, a time before 1970 or after 2298 |
 | `503` | ClickHouse did not answer, or refused the query. Runs are not affected; `/analytics/status` still answers (it reads Postgres) and names the copy's last failure |
 
 ## A read-only user

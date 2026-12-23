@@ -157,16 +157,20 @@ See [Secrets and auth](../core-concepts/secrets-and-auth.md).
 ## Your pipelines' environment variables
 
 Credentials referenced with `secret("ENV")` are read from the environment of the process that
-builds the source: set them on the **manager** (which plans with the source) **and** the
-**workers**. The chart has no value for extra environment variables, so add them to those
-deployments yourself, for example from a secret:
+builds the source: the **manager** (which plans with the source) **and** the **workers**. Keep them
+in `.env.pipelines` ([Secrets](../core-concepts/secrets-and-auth.md#where-the-variables-go)), make a
+Secret of that file, and name the Secret when you deploy. Every service then gets its keys:
 
 ```bash
-kubectl set env deployment/reflowfy-reflow-manager deployment/reflowfy-worker \
-  --from=secret/orders-db
+kubectl create secret generic reflowfy-pipelines -n <namespace> --from-env-file=.env.pipelines
+reflowfy deploy --env-from-secret reflowfy-pipelines   # or PIPELINE_ENV_SECRET in .env
 ```
 
-Check that they survive your next `reflowfy deploy` (a Helm upgrade re-renders the deployments).
+Write the values without quotes: `kubectl` keeps quotes as part of the value. After changing the
+Secret, deploy again so the pods restart with the new values.
+
+If you run the chart with `helm` yourself, set `extraEnvFrom` (a list of `envFrom` entries) or
+`extraEnv` (a list of `env` entries). A variable Reflowfy sets itself wins over a key of the Secret.
 
 ## KEDA autoscaling
 

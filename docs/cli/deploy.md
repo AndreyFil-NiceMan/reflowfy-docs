@@ -95,6 +95,22 @@ even when the tag did not change.
 
 Without either, the command warns that both services accept every request.
 
+### Your pipelines' variables
+
+| Option | Env var | Description |
+|---|---|---|
+| `--env-from-secret` | `PIPELINE_ENV_SECRET` | An existing Secret whose keys become environment variables of every service: what your pipelines read with `secret("ENV")`. Make it from `.env.pipelines`, see [Kubernetes](../deployment/kubernetes.md#your-pipelines-environment-variables). |
+
+Without it, the command names the variables of `.env` and `.env.pipelines` that only your
+pipelines read, since they do not reach the cluster.
+
+### Every other setting
+
+Settings of `.env` without a flag are sent too when they are set: `LOG_LEVEL`, `LOG_JSON`,
+`ENVIRONMENT`, `KAFKA_SECURITY_PROTOCOL`, `KAFKA_SASL_MECHANISM`, the other `ELASTIC_LOG_*`,
+`OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_TRACES_SAMPLER_ARG` and `REFLOWFY_TRACE_*`. A blank one leaves
+the chart's default.
+
 ### Run history and telemetry
 
 No flags: set these in the environment or `.env`. They are the variables
@@ -114,7 +130,7 @@ No flags: set these in the environment or `.env`. They are the variables
 | `OTLP_TOKEN` or `OTLP_TOKEN_SECRET` | generated | What the services send the collector, or a secret with the key `token`. |
 | `CLICKHOUSE_COLLECTOR_USER` / `CLICKHOUSE_COLLECTOR_PASSWORD` | the manager's user | The collector's own ClickHouse user. |
 | `OTEL_COLLECTOR_IMAGE` | chart default | Collector image, e.g. from an internal mirror. |
-| `OTEL_TRACES_SAMPLER_ARG`, `REFLOWFY_TRACE_*` | chart defaults | Which jobs' traces are kept. Sent with `TELEMETRY_ENABLED`. |
+| `OTEL_TRACES_SAMPLER_ARG`, `REFLOWFY_TRACE_*` | chart defaults | Which jobs' traces are kept. |
 
 :::warning Every deploy sets everything again
 Helm starts from the chart's defaults on each deploy, so a value you set by hand with
@@ -127,10 +143,9 @@ history) stop the command before helm runs.
 
 ## What it does not set
 
-The environment variables your pipelines read (`secret("ENV")`): see
-[Kubernetes](../deployment/kubernetes.md#your-pipelines-environment-variables). The command
-prints the full `helm` command (secret values masked) before it runs, which you can
-reuse with extra `--set` values.
+Settings that concern only your machine (`REFLOWFY_BASE_IMAGE`, `PGADMIN_IMAGE`, …), and chart
+values with no variable in `.env`. The command prints the full `helm` command (secret values
+masked) before it runs, which you can reuse with extra `--set` values.
 
 ## Example
 

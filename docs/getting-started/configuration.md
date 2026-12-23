@@ -4,10 +4,12 @@ sidebar_position: 4
 
 # Configuration
 
-Reflowfy is configured in two places:
+Reflowfy is configured in three places:
 
 - **`.env`** at your project root, scaffolded by `reflowfy init`. The CLI (`build`, `deploy`)
   and `docker-compose.yml` read it: registry, Kafka, database, KEDA, logging.
+- **`.env.pipelines`** beside it, which you create: what **your pipelines** read, such as
+  `secret("ORDERS_DB_URL")`. See [Secrets](../core-concepts/secrets-and-auth.md#where-the-variables-go).
 - **Environment variables of the services** (API, ReflowManager, worker). Most have sensible
   defaults; tune them in `docker-compose.yml` locally, or on the deployments in Kubernetes.
 
@@ -18,7 +20,7 @@ rate limit runs unlimited.
 ## The `.env` file
 
 `reflowfy init` writes `.env` with mode `600` and fills a random `POSTGRES_PASSWORD`. It can hold
-credentials, so keep it out of git (the scaffold has no `.gitignore`: add one).
+credentials, so keep it out of git (the scaffold's `.gitignore` does).
 
 **CLI flags override `.env`.** Every deployment variable below has a `reflowfy deploy` (or
 `reflowfy build`) flag; a flag, when given, wins. See [`reflowfy deploy`](../cli/deploy.md).
@@ -39,6 +41,7 @@ credentials, so keep it out of git (the scaffold has no `.gitignore`: add one).
 |---|---|---|
 | `NAMESPACE` | `reflowfy` | Namespace to deploy into. |
 | `IMAGE_PULL_SECRET` | _(blank)_ | Name of an `imagePullSecret` for a private registry. |
+| `PIPELINE_ENV_SECRET` | _(blank)_ | A Secret holding your pipelines' own variables ([how to make it](../deployment/kubernetes.md#your-pipelines-environment-variables)). |
 
 ### Kafka
 
@@ -47,7 +50,7 @@ reach the broker the chart points them at.
 
 | Variable | Default | Description |
 |---|---|---|
-| `KAFKA_BOOTSTRAP_SERVERS` | `localhost:9092` | Broker address(es). Required by `reflowfy deploy`. |
+| `KAFKA_BOOTSTRAP_SERVERS` | _(blank)_ | Broker address(es), as the cluster reaches them. Required by `reflowfy deploy`; Compose needs none. |
 | `KAFKA_TOPIC` | `reflow.jobs` | Topic jobs are dispatched on. Create it on the broker yourself. |
 | `KAFKA_GROUP_ID` | `reflowfy-workers` | Workers' consumer group (KEDA watches its lag). |
 | `KAFKA_SASL_ENABLED` | `true` | SASL authentication. `false` (or `--no-kafka-sasl`) disables it. |
@@ -92,7 +95,7 @@ destination and Elasticsearch settings to the chart).
 
 | Variable | Default | Description |
 |---|---|---|
-| `ENVIRONMENT` | `local` | `service.environment` on every log line. The chart sets `production`. |
+| `ENVIRONMENT` | _(blank)_ | `service.environment` on every log line. Blank: `local` with Compose, `production` when deployed. |
 | `LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING` or `ERROR`. |
 | `LOG_JSON` | `true` | ECS JSON lines; `false` for human-readable text. `reflowfy test` prints text unless you set it in your shell. |
 | `LOG_DESTINATION` | `stdout` | `stdout`, `elastic` or `both`. The chart defaults to `both`. |
@@ -195,7 +198,8 @@ In `local` mode the manager also runs the jobs, so the worker settings below app
 | `REFLOWFY_BASE_IMAGE` | Base image for `reflowfy build`. |
 | `LOG_JSON`, `LOG_LEVEL`, `LOG_DESTINATION` | Logging of `reflowfy test` (it logs as `service.name: cli`). |
 
-The CLI loads `.env` from the current directory before every command.
+The CLI loads `.env`, then `.env.pipelines`, from the current directory before every command. A
+variable in both keeps its value from `.env`.
 
 ## See also
 

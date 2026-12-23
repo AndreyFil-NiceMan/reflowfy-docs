@@ -9,7 +9,8 @@ PostgreSQL, pgAdmin, the ReflowManager and the API, built from your project.
 
 ## Before you start
 
-- Docker with Compose v2 (BuildKit is on by default).
+- Docker with Compose 2.24 or later (`docker compose version`): older ones cannot read the
+  optional `env_file` of the scaffolded file.
 - The Reflowfy base image, loaded once per version:
   `docker load < reflowfy-base-<version>.tar.gz`
   (see [Installation](../getting-started/installation.md#the-base-image-for-docker-builds)).
@@ -92,17 +93,35 @@ The Compose file passes these from `.env` (with defaults) to the API and the man
 | `POSTGRES_IMAGE`, `PGADMIN_IMAGE`, `REFLOWFY_BASE_IMAGE` | | Images. |
 
 The manager also gets `DATABASE_URL`, `PIPELINE_MODULE: pipelines`, `EXECUTION_MODE: local`; the
-API gets `REFLOW_MANAGER_URL: http://reflow-manager:8001`. Anything else (your pipelines'
-`secret("ENV")` variables, [tuning variables](../getting-started/configuration.md#service-environment-variables))
-goes into the service's `environment:` block, or a `docker-compose.override.yml`:
+API gets `REFLOW_MANAGER_URL: http://reflow-manager:8001`.
+[Tuning variables](../getting-started/configuration.md#service-environment-variables) go into the
+service's `environment:` block, or a `docker-compose.override.yml`:
 
 ```yaml
 # docker-compose.override.yml (picked up by docker compose automatically)
 services:
   reflow-manager:
     environment:
-      ORDERS_DB_URL: postgresql://app:secret@host.docker.internal:5432/orders
       MAX_IN_FLIGHT_JOBS: "200"
+```
+
+### Your pipelines' variables
+
+What your pipelines read (`secret("ORDERS_DB_URL")`) goes in `.env.pipelines` beside the Compose
+file, one `KEY=value` per line. The manager and the API load it; the file may be absent.
+
+```bash
+# .env.pipelines
+ORDERS_DB_URL=postgresql://app:secret@host.docker.internal:5432/orders
+```
+
+A project made by an older `reflowfy init` needs this on its `reflow-manager` and `api` services
+(`reflowfy run` says so when a variable would not arrive):
+
+```yaml
+env_file:
+  - path: .env.pipelines
+    required: false
 ```
 
 ## Run history in ClickHouse
@@ -114,7 +133,7 @@ The Compose file has a ClickHouse service under the `analytics` profile, off unl
 ANALYTICS_ENABLED=true
 
 docker compose --profile analytics up -d
-CLICKHOUSE_URL=http://localhost:8123 CLICKHOUSE_PASSWORD=reflowfy reflowfy analytics init
+docker compose exec reflow-manager reflowfy analytics init
 ```
 
 The manager reaches it as `http://clickhouse:8123` (user `default`, password
