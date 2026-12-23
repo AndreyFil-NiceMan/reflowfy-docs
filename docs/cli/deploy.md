@@ -55,7 +55,7 @@ Commit the file. Keep passwords in `.env` or in an existing Kubernetes Secret.
 | Option | Description |
 |---|---|
 | `-f`, `--values FILE` | One more values file, for example per cluster. Repeatable: a later file beats an earlier one, and all of them beat `deploy/values.yaml`. |
-| `--set KEY=VALUE` | One setting, written as for Helm. Repeatable. |
+| `--set KEY=VALUE` | One setting, written as for Helm. Repeatable. A number or `true` that must be a text, such as the value of a variable or a node label, goes in a file instead, in quotes. |
 | `--dry-run` | Show every setting and where it comes from, then the manifests Helm would install. Changes nothing. Passwords and Secrets are shown as `***`. |
 
 When the same setting is in several places, the strongest one is used. From weakest to strongest:

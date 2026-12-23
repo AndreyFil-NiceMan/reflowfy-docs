@@ -97,8 +97,7 @@ gets its credentials as arguments (`security_protocol`, `sasl_mechanism`, `sasl_
 ### Observability
 
 These go to every service (Compose passes them through; `reflowfy deploy` passes the ones the
-chart has a setting for: all but `ELASTIC_LOG_FLUSH_*`, `ELASTIC_LOG_QUEUE_MAX`,
-`ELASTIC_LOG_REQUEST_TIMEOUT` and `METRICS_PORT`). Up to 1.1.18 it passed only the log destination
+chart has a setting for: all but `ELASTIC_LOG_REQUEST_TIMEOUT` and `METRICS_PORT`). Up to 1.1.18 it passed only the log destination
 and the Elasticsearch address and login, so check the values in your `.env` before the next deploy.
 
 | Variable | Default | Description |
