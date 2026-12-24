@@ -98,7 +98,7 @@ curl -X POST "http://localhost:8000/pipelines/user_sync/run" \
 ```
 
 :::note Version
-`define_source(self, records, runtime_params)` needs a Reflowfy newer than 1.2.0. Up to 1.2.0 it was
+`define_source(self, records, runtime_params)` needs Reflowfy 1.2.1 or later. Up to 1.2.0 it was
 `define_source(self, runtime_params)`, with the records in `runtime_params["pushed_records"]`. That
 form still runs, but a type checker reports it. Only a `PushPipeline` gets `records` here: an
 `AbstractPipeline` has none yet when its `define_source` is called.

@@ -37,7 +37,7 @@ INSTRUCTIONS = """\
 The Reflowfy documentation: how to write, test, run and deploy Reflowfy pipelines.
 Use search_docs for a question, get_page to read a page in full (pages link to each other by
 relative .md paths: pass the target's id), and list_pages to see every page by section.
-Pass `version` (e.g. "1.1.14") to read the docs of the release a project uses; the default is
+Pass `version` (e.g. "1.2.1") to read the docs of the release a project uses; the default is
 the latest. A version this server does not serve answers from the latest docs, with a note
 saying so."""
 

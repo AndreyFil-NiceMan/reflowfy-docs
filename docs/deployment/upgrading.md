@@ -82,12 +82,41 @@ uv run reflowfy init ../compare --no-lock --agent none
 diff docker-compose.yml ../compare/docker-compose.yml
 ```
 
-## Upgrading from 1.2.0
+## Upgrading to 1.2.1
 
+The number is small, but several things change. The
+[release notes](https://github.com/AndreyFil-NiceMan/reflowfy/releases/tag/1.2.1) have the full list.
+
+**Can stop a pipeline or a deploy**
+
+- **Parameter types.** A union without `str`, other than `int | float`, is refused, so its pipeline does not
+  register. A union with `str` needs a text default.
+- **Whole records given as IDs** to `elastic_source` or `id_based_api_source` are refused. Read the ID out:
+  see [Records from another pipeline](../core-concepts/pipelines/push-pipeline.md#records-from-another-pipeline).
+- **The chart refuses a setting it does not know.** If you run `helm` with a values file of your own, a
+  misspelled or removed name in it now stops the upgrade and is named.
+- **Variables you added with `kubectl set env`** must be removed once before you move them to `extraEnv`.
+  See [Kubernetes](kubernetes.md#your-pipelines-environment-variables).
 - **`run_reason`** is now taken by a pipeline's run route (the [reason for a run](../operations/executions.md)).
   A pipeline that declares a parameter of that name gets no route until you rename the parameter.
+
+**Can send records again**
+
+- **Duplicate protection.** With `enable_duplicate_records = False`, records of the last 24 hours can be sent once
+  more to destinations with a token, and to Kafka ones with producer settings. See
+  [Deduplication](../operations/deduplication.md).
+
+**Good to know**
+
+- **[Archaeologist](../operations/web-console.md)** is on by default: anyone who can open the console can see ID
+  values from the Elasticsearch your project logs in to. `ARCHAEOLOGIST_ENABLED=false` on the manager turns it off.
 - **`rate_limit` of `start_pipeline` and `pipeline_destination`** is now followed. It was ignored, and the
   child run went at its pipeline's own limit.
+- **The database keeps its disk.** `reflowfy deploy` reads the size it has and passes it on, so a release
+  first installed with 1.1.16 or earlier can be upgraded again. See
+  [deploy](../cli/deploy.md#database).
+- **Chart settings go in [`deploy/values.yaml`](../cli/deploy.md#your-own-chart-settings).** `init` writes it
+  in a new project; in yours, create it when you need one. It beats `.env`.
 
 ## Upgrading to 1.2.0
 
@@ -96,15 +125,3 @@ diff docker-compose.yml ../compare/docker-compose.yml
 - **Run history and telemetry** are new and off. To use them with Docker Compose, copy the `clickhouse` and
   `otel-collector` services and their settings from a fresh `docker-compose.yml`, and copy
   `otel-collector.yaml`. `reflowfy deploy` needs no file of yours: it has them in its chart.
-
-## Upgrading from 1.2.0 or earlier
-
-- **The database keeps its disk.** `reflowfy deploy` reads the size it has and passes it on, so a release
-  first installed with 1.1.16 or earlier can be upgraded again. See
-  [deploy](../cli/deploy.md#database).
-- **Chart settings go in [`deploy/values.yaml`](../cli/deploy.md#your-own-chart-settings).** `init` writes it
-  in a new project; in yours, create it when you need one. It beats `.env`.
-- **The chart refuses a setting it does not know.** If you run `helm` with a values file of your own, a
-  misspelled or removed name in it now stops the upgrade and is named.
-- **Variables you added with `kubectl set env`** must be removed once before you move them to `extraEnv`.
-  See [Kubernetes](kubernetes.md#your-pipelines-environment-variables).
