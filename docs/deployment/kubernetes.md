@@ -386,6 +386,11 @@ DATABASE_URL=postgresql://reflowfy:...@pg.prod:5432/reflowfy
 `DB_SESSION_KEEPALIVES=false` on the services (PgBouncer rejects the startup options Reflowfy
 uses for TCP keepalives).
 
+Options after the `?` are kept, in the names of libpq, and apply to the manager and the workers:
+`?sslmode=verify-full&sslrootcert=/ca/pg.crt&connect_timeout=10`. The certificate has to be a file
+in the pods (see `extraVolumes`). A few that the workers' driver has no match for, such as
+`keepalives` and `channel_binding`, apply to the manager only; the worker logs which ones it leaves out.
+
 Finished executions, their jobs and finished DLQ entries are deleted after
 `EXECUTION_RETENTION_HOURS` (24) by default; set it to `0` on the manager to keep them. An execution
 with a failed job is kept `FAILED_EXECUTION_RETENTION_HOURS` (168), and archived DLQ entries
