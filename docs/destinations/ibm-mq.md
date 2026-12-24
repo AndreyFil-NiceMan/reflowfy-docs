@@ -222,7 +222,7 @@ Failed to send to queue 'ORDERS.IN': records 501-1000 of 1100 not written: MQRC_
 
 Reasons that a retry cannot fix fail the job at once (`PermanentDestinationError`): an unknown
 queue, queue manager or channel, a user without permission (`MQRC_NOT_AUTHORIZED`), a message over
-the queue's or channel's `MAXMSGL`, or a wrong key repository or CipherSpec. When a message is too
+the queue's or channel's `MAXMSGL`, or a key repository or CipherSpec that the client cannot use. When a message is too
 big, the error names the largest one of its unit. A full queue and a lost connection are retried.
 
 ## Connections and health check
