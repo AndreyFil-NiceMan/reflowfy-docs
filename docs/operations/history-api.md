@@ -19,7 +19,7 @@ curl -H "Authorization: Bearer $REFLOWFY_API_TOKEN" \
 |---|---|
 | `GET /analytics/status` | how far the copy is: each table's position, lag and rows in flight, who copies, the last failure |
 | `GET /analytics/overview` | jobs by outcome and records out, per hour and in total; the pipelines that failed most |
-| `GET /analytics/errors` | failures of every pipeline by error type: the numbers of the per-pipeline route below, the pipelines, and `over_time`, the failures in each of `parts` (24) equal parts of the range |
+| `GET /analytics/errors` | failures of every pipeline by error type, the 50 most frequent types: the numbers of the per-pipeline route below, the pipelines, and `over_time`, the failures in each of `parts` (24) equal parts of the range |
 | `GET /analytics/pipelines` | per pipeline: runs by state, success rate, failed job attempts (`failures`), records, job p50/p95 time, last run, jobs per day |
 | `GET /analytics/pipelines/{name}/timeseries` | one number over time. `metric`: `jobs`, `records_out`, `failures`, `p95_duration`. `interval`: `5m`, `15m`, `1h`, `6h`, `1d` |
 | `GET /analytics/pipelines/{name}/errors` | failures by error type: how many, in how many jobs and runs, first and last seen, a sample message |
