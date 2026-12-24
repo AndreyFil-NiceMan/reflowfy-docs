@@ -72,7 +72,7 @@ class OrdersToRabbitMQ(AbstractPipeline[RuntimeParams]):
 | `ssl_context` | `ssl.SSLContext` | `None` | TLS settings for `amqps://`. Default: the system's certificate authorities |
 | `retry_config` | `RetryConfig` | 3 attempts | Retry policy for the send. See [Failures and retries](#failures-and-retries) |
 
-The password in a `url` must be percent-encoded when it holds `/`, `#`, `?` or `@`. `username=` and
+A password (or virtual host) in a `url` must be percent-encoded when it holds `/`, `#`, `?` or `@`. `username=` and
 `password=` take the text as it is.
 
 :::note Queues and exchanges must exist
