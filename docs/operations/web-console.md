@@ -55,6 +55,8 @@ remembers which ones you closed. A closed folder still shows how many of its pip
 running. Show only those that are failing, running, never run or have a paused schedule with the
 buttons above the list. **Failing** means that the last run failed, or that jobs of it have failed so far.
 
+**From and to** shows the icons of the source and the destination. Point at one to see its name.
+
 Select a pipeline to open it at the side. The list stays as you left it.
 
 | Tab | What it shows |
