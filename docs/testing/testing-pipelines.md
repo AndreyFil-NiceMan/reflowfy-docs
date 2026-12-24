@@ -218,7 +218,7 @@ def test_invoices(mock_source):
 - `mock_source(SourceClass, records=[...], where=lambda config: ...)` answers any `fetch()` a step makes on that kind of source.
 - Outside pytest: `with mock_network() as net:` gives the same two as `net.http` and `net.sources`.
 
-**Covered:** HTTP sent with `httpx` (sync and async), `aiohttp`, `requests`, `urllib3`, the Elasticsearch client and `boto3`, and `fetch()` on any Reflowfy source. Kafka and RabbitMQ connections are refused, not mocked, unless you pass `allow_network=True`. **Not covered:** raw sockets and database drivers used directly; those still reach the network (freeze the step, see below).
+**Covered:** HTTP sent with `httpx` (sync and async), `aiohttp`, `requests`, `urllib3`, the Elasticsearch client and `boto3`, and `fetch()` on any Reflowfy source. Kafka, RabbitMQ and IBM MQ connections are refused, not mocked, unless you pass `allow_network=True`. **Not covered:** raw sockets and database drivers used directly; those still reach the network (freeze the step, see below).
 
 Mock routes are static: they cannot fail twice then succeed, or simulate a timeout. To test retries, run a tiny local HTTP server inside the test and use `allow_network=True`; to test a timeout rule, test the step with `apply_transformation` and a call that raises `TimeoutError`.
 

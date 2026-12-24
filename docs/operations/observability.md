@@ -115,6 +115,7 @@ space in the address if you use one: `https://kibana.internal/s/ops`.
 | `job_redelivered`, `job_cancelled` | worker | A delivery skipped because the job was already claimed or cancelled. |
 | `step_retry`, `job_retry_scheduled`, `job_retry_exhausted` | worker | [Retries](./retries.md). |
 | `transform_declined` | worker | `should_apply_transformation` said no. |
+| `ibm_mq_sent` (debug) | worker | An IBM MQ send finished: `messages` and `units` (units of work). |
 | `records_routed`, `destination_optional_failed` | worker | Per-record destinations and `fan_out`. |
 | `pipelines_started`, `pipeline_started`, `pipeline_start_failed` | worker / manager | [Chained runs](./chaining.md). |
 | `hook_fired`, `hook_failed` | manager | Lifecycle hooks. |
