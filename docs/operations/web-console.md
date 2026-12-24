@@ -112,15 +112,20 @@ pipeline's run page, select **Open Archaeologist**. A panel opens at the right, 
 
 Loading does not start anything. Fill in the rest of the form, then select **Start**.
 
-Only the ID is pushed, as one record per ID:
+Only the IDs are pushed, as a plain list. Each ID is one record, and a number stays a number:
 
 ```json
-{"order_id": "ORD-2026-48211"}
+[2838, 2839, 2840]
 ```
 
-The field's name is the key as you typed it, so `customer.id` gives `{"customer.id": 90311}`. To read
-the rest of each document, fetch it by its ID in the pipeline's
+So `records` in the pipeline's hooks holds the values themselves, not objects. To read the rest of each
+document, fetch it by its ID in the pipeline's
 [`define_source`](../core-concepts/pipelines/push-pipeline.md).
+
+:::note
+Release 1.2.1 pushed an object per ID, such as `{"order_id": 2838}`. A pipeline that reads
+`record["order_id"]` must read `record` instead.
+:::
 
 - An ID that several documents share is loaded once. Documents without the field are left out. The
   panel shows how many of each.
@@ -135,26 +140,27 @@ the rest of each document, fetch it by its ID in the pipeline's
 
 ### Which sources you can choose
 
-The list holds what your project reads Elasticsearch with. A search uses its address, login and
-connection settings, but not its index or query:
+The list holds the Elasticsearch sources of your project's `sources/` folder. A source is a function
+that returns an `elastic_source(...)`, is annotated `-> BaseSource` and needs no arguments:
 
-- A function in `sources/` that returns an `elastic_source(...)`, is annotated `-> BaseSource` and needs
-  no arguments. Without the annotation it is not called, so not listed (the manager logs
-  `archaeologist_source_left_out`):
+```python
+from reflowfy import BaseSource, elastic_source, secret
 
-  ```python
-  from reflowfy import BaseSource, elastic_source, secret
+def orders_archive() -> BaseSource:
+    return elastic_source(
+        url="https://es-archive:9200",
+        auth=("reader", secret("ES_PASSWORD")),
+        index="orders-*",
+        base_query={"query": {"match_all": {}}},
+    )
+```
 
-  def orders_archive() -> BaseSource:
-      return elastic_source(
-          url="https://es-archive:9200",
-          auth=("reader", secret("ES_PASSWORD")),
-          index="orders-*",
-          base_query={"query": {"match_all": {}}},
-      )
-  ```
+A search uses the source's address, login and connection settings, but not its index or query.
 
-- A pipeline whose `define_source` returns an `elastic_source(...)` with only its default parameters.
+- A function without the annotation is not called, so not listed. The manager logs
+  `archaeologist_source_left_out`.
+- A source that a pipeline builds in its own `define_source` is not listed. To search it, move it to a
+  function in `sources/` and call that function in the pipeline. Release 1.2.1 listed pipelines too.
 
 The ReflowManager connects to Elasticsearch, so set the credentials there too. Each source is read once:
 restart the ReflowManager after you change one.
