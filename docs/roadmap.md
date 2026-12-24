@@ -31,8 +31,6 @@ change.
 ## In progress
 
 - **Web UI**: a browser interface to investigate failed pipelines, trigger runs on demand, and configure pipelines on the go.
-- **RabbitMQ destination**: RabbitMQ as a destination connector.
-- **WebSphere MQ (WMQ) destination**: enterprise WMQ destination connector.
 
 ## Planned
 

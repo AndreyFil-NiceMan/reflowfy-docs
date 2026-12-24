@@ -61,6 +61,7 @@ Several destinations, per-record routing and `fan_out` are covered in detail in
 |---|---|---|
 | `kafka_destination` | High-throughput event streaming; one message per record, sent as one batch | [Kafka](../destinations/kafka.md) |
 | `rabbitmq_destination` | A RabbitMQ queue or exchange; one confirmed message per record (needs `aio-pika`) | [RabbitMQ](../destinations/rabbitmq.md) |
+| `ibm_mq_destination` | IBM MQ (WebSphere MQ) queues; one message per record, committed in units of work | [IBM MQ](../destinations/ibm-mq.md) |
 | `api_destination` | Webhooks and REST endpoints; one request per job, or one per record | [HTTP API](../destinations/api.md) |
 | `s3_destination` | Files in S3 or an S3-compatible store (needs `boto3`); one object per job, or one per record | [S3](../destinations/s3.md) |
 | `console_destination` | Local development and debugging | [Console](../destinations/console.md) |
@@ -98,9 +99,9 @@ def define_destination(self, records, runtime_params):
 
 ## Per-record templates
 
-Kafka `key` and `headers`, RabbitMQ `queue`, `routing_key` and `headers`, the API destination's
-`url`, `params` and `headers` (in per-record mode), and the S3 destination's `prefix` and `key`
-accept `{field}` placeholders filled from each record:
+Kafka `key` and `headers`, RabbitMQ `queue`, `routing_key` and `headers`, IBM MQ `properties`,
+the API destination's `url`, `params` and `headers` (in per-record mode), and the S3
+destination's `prefix` and `key` accept `{field}` placeholders filled from each record:
 
 - `{field}` is `record["field"]`; `{data.region}` walks nested dicts. Records from the built-in
   sources have the shape `{"data": {...}}`, so most templates start with `data.`.
@@ -161,25 +162,27 @@ with `DestinationUnhealthy`, a `DestinationError` (so a pipeline with `job_retry
   unhealthy above `lag_threshold`. See the
   [Kafka reference](../destinations/kafka.md#consumer-lag-health-check).
 - **RabbitMQ destination:** connects and logs in. It does not check that the queue exists.
+- **IBM MQ destination:** connects and opens the queue for output.
 - **S3 destination:** asks S3 for the bucket (`HeadBucket`). "Not allowed" (403) counts as healthy,
   since credentials that may only write get that answer.
 - **Console destination:** always healthy.
 
 On a worker, a healthy result is reused for 30 seconds for destinations that check the same thing
-(the same host and client settings, the same Kafka cluster, or the same
-RabbitMQ broker and login), so jobs do not probe once each.
+(the same host and client settings, the same Kafka cluster, the same
+RabbitMQ broker and login, or the same IBM MQ queue), so jobs do not probe once each.
 
 ## Connection pool per worker
 
-Kafka producers, RabbitMQ connections and HTTP clients are shared rather than opened per job:
+Kafka producers, RabbitMQ and IBM MQ connections and HTTP clients are shared rather than opened per job:
 
 - A worker keeps one pool for its whole life. Every job, execution and pipeline that writes to the
   **same Kafka cluster with the same credentials and producer settings** reuses one producer (the
   topic does not matter), and every one that calls the **same host with the same client settings**
   (headers, auth, timeout) reuses one HTTP client. RabbitMQ destinations share a connection per
-  broker, virtual host and login. Different credentials never share a connection.
+  broker, virtual host and login; IBM MQ destinations one per queue manager and channel, whatever
+  the queue. Different credentials never share a connection.
 - Connections unused for `DESTINATION_POOL_IDLE_SECONDS` (default `300`) are closed.
-- A connection that fails (a Kafka send error, an HTTP transport error) is evicted, so the retry
+- A connection that fails (a Kafka or IBM MQ send error, an HTTP transport error) is evicted, so the retry
   builds a fresh one.
 - In local mode, the manager keeps one pool per execution; `reflowfy test` uses one per job.
 
