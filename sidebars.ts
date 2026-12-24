@@ -62,6 +62,7 @@ const mainSidebar: SidebarsConfig[string] = [
     items: [
       'destinations/kafka',
       'destinations/api',
+      'destinations/s3',
       'destinations/console',
       'destinations/per-record-destinations',
     ],
