@@ -50,8 +50,8 @@ around, finding out why a run failed, running a pipeline, and pausing or cancell
 
 ## Move through time
 
-Everything on the Overview is about the time range at its top right: the timeline, with each
-pipeline's failures and success, the jobs finished, and the errors.
+Everything on the Overview is about the time range at its top right: the jobs finished,
+the timeline with each pipeline's failures and success, and the errors.
 
 | To | Do this |
 |---|---|
