@@ -245,13 +245,13 @@ Each job row has a `stats` JSON, returned by `GET /executions/{id}/jobs`:
 ```json
 [
   {"step": "source.fetch", "start_ms": 0.4, "duration_ms": 182.0, "records_out": 500},
-  {"step": "transform clean", "start_ms": 182.9, "duration_ms": 41.3, "records_in": 500, "records_out": 498},
+  {"step": "transform clean", "start_ms": 182.9, "duration_ms": 41.3, "mode": "sync", "records_in": 500, "records_out": 498},
   {"step": "destination.health_check", "start_ms": 224.8, "duration_ms": 12.1},
   {"step": "destination.send", "start_ms": 237.0, "duration_ms": 30012.5, "failed": true}
 ]
 ```
 
-The names are those of the job's [trace](#traces). `failed` marks the step that an error or `JOB_TIMEOUT_SECONDS` ended; the worker's `job_failed` log line has it as `failed_step`. An error raised outside a step, for example in `define_destination`, marks none, and the error message names the hook.
+The names are those of the job's [trace](#traces). `failed` marks the step that an error or `JOB_TIMEOUT_SECONDS` ended; the worker's `job_failed` log line has it as `failed_step`. An error raised outside a step, for example in `define_destination`, marks none, and the error message names the hook. A transformation with `"mode": "skipped"` did not run: `should_apply_transformation` declined it.
 
 - A retried job shows its last run, and a [parked](./executions.md#long-jobs-park-between-slices) job its last delivery.
 - At most 50 steps are kept, the last one always.
