@@ -124,7 +124,8 @@ document, fetch it by its ID in the pipeline's
 
 :::note
 Release 1.2.1 pushed an object per ID, such as `{"order_id": 2838}`. A pipeline that reads
-`record["order_id"]` must read `record` instead.
+`record["order_id"]`, or sets `dedup_key = "order_id"`, must use the record itself instead. See
+[what a plain record means for the other hooks](../core-concepts/pipelines/push-pipeline.md).
 :::
 
 - An ID that several documents share is loaded once. Documents without the field are left out. The
