@@ -128,8 +128,9 @@ ibm_mq_destination(
 
 Names use letters, digits and `_`, and do not start with a digit. Every record's message is built
 **before the first one is sent**: a missing field, a function that raises or returns the wrong
-type, or a record that JSON cannot hold fails the job with nothing written. That is not retried,
-and the error names the record's position, never its contents.
+type, a value with a NUL character (MQ would cut it off there), or a record that JSON cannot hold
+fails the job with nothing written. That is not retried, and the error names the record's
+position, never its contents.
 
 :::note Properties and older readers
 MQ carries properties in an RFH2 header. An application that does not ask for them can receive that
