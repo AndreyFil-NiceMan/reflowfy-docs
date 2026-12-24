@@ -62,6 +62,7 @@ Several destinations, per-record routing and `fan_out` are covered in detail in
 | `kafka_destination` | High-throughput event streaming; one message per record, sent as one batch | [Kafka](../destinations/kafka.md) |
 | `rabbitmq_destination` | A RabbitMQ queue or exchange; one confirmed message per record (needs `aio-pika`) | [RabbitMQ](../destinations/rabbitmq.md) |
 | `api_destination` | Webhooks and REST endpoints; one request per job, or one per record | [HTTP API](../destinations/api.md) |
+| `s3_destination` | Files in S3 or an S3-compatible store (needs `boto3`); one object per job, or one per record | [S3](../destinations/s3.md) |
 | `console_destination` | Local development and debugging | [Console](../destinations/console.md) |
 | `pipeline_destination` | Hand the records to another `PushPipeline` | [Chaining pipelines](../operations/chaining.md) |
 
@@ -97,8 +98,9 @@ def define_destination(self, records, runtime_params):
 
 ## Per-record templates
 
-Kafka `key` and `headers`, RabbitMQ `queue`, `routing_key` and `headers`, and the API destination's `url`, `params` and `headers` (in
-per-record mode), accept `{field}` placeholders filled from each record:
+Kafka `key` and `headers`, RabbitMQ `queue`, `routing_key` and `headers`, the API destination's
+`url`, `params` and `headers` (in per-record mode), and the S3 destination's `prefix` and `key`
+accept `{field}` placeholders filled from each record:
 
 - `{field}` is `record["field"]`; `{data.region}` walks nested dicts. Records from the built-in
   sources have the shape `{"data": {...}}`, so most templates start with `data.`.
@@ -159,6 +161,8 @@ with `DestinationUnhealthy`, a `DestinationError` (so a pipeline with `job_retry
   unhealthy above `lag_threshold`. See the
   [Kafka reference](../destinations/kafka.md#consumer-lag-health-check).
 - **RabbitMQ destination:** connects and logs in. It does not check that the queue exists.
+- **S3 destination:** asks S3 for the bucket (`HeadBucket`). "Not allowed" (403) counts as healthy,
+  since credentials that may only write get that answer.
 - **Console destination:** always healthy.
 
 On a worker, a healthy result is reused for 30 seconds for destinations that check the same thing
