@@ -171,7 +171,7 @@ The [DLQ](./scheduling.md#the-dlq-run-this-later) holds runs to start at a later
 its own parameters, limits and reason. Besides filling in a new one, you can start from a run or an
 entry that exists, and change it before you queue it:
 
-- **Send to DLQ…** on a run's page queues the same pipeline again.
+- **More**, then **Send to DLQ…**, on a run's page queues the same pipeline again.
 - **Copy from an execution** on the DLQ page fills the form from a run you choose.
 - **Queue again…** on an entry of the DLQ page queues it once more.
 
