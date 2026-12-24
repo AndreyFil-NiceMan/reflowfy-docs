@@ -30,7 +30,7 @@ from reflowfy import ibm_mq_destination
 | `conn_name` | `str \| list` | required | `"host(port)"`. Several (a list, or separated by commas): the first that answers is used |
 | `channel` | `str` | required | Server-connection channel (SVRCONN) |
 | `queue` | `str` | required | Target queue |
-| `username`, `password` | `str` | `None` | User ID and password; give both or neither |
+| `username`, `password` | `str` | `None` | User ID and password, ASCII characters only; give both or neither |
 | `cipher_spec` | `str` | `None` | The channel's CipherSpec, e.g. `"ANY_TLS12_OR_HIGHER"`. Turns TLS on; needs `key_repository` |
 | `key_repository` | `str` | `None` | Path of the key repository (`.p12` or `.kdb`). See [TLS](#tls) |
 | `key_repository_password` | `str` | `None` | Its password |
