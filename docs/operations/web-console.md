@@ -40,7 +40,7 @@ a token before you expose the API.
 | **Schedules** | Cron schedules, their next runs, pause and resume |
 | **DLQ** | [Runs queued for a later time](#queue-a-run-for-later), and the archive of those that could not start |
 | **System** | Workers, PostgreSQL connections, Kafka lag |
-| **Settings** | The connection to this deployment, and the console's [main color](#change-the-main-color) |
+| **Settings** | The connection to this deployment, and the console's [theme](#use-dark-mode) and [main color](#change-the-main-color) |
 
 The pages update by themselves. **Ctrl K** or `/` searches for a pipeline, a page or a run by its ID.
 
@@ -48,6 +48,10 @@ The pages update by themselves. **Ctrl K** or `/` searches for a pipeline, a pag
 around, finding out why a run failed, running a pipeline, and pausing or cancelling one.
 
 ## Run a pipeline
+
+The form of a [push pipeline](../core-concepts/pipelines/push-pipeline.md) also has a box for its
+records: a JSON list of objects, or of strings such as `["29282", "34455"]`. Under the box it says
+what will be sent, for example "Pushes 2 strings."
 
 Besides the pipeline's parameters, the form takes three optional settings for this run:
 
@@ -72,9 +76,32 @@ button.
 ## Details at the side
 
 Selecting a job, for example, opens its details in a panel at the right, over the page. Drag the
-panel's left edge to make it wider or narrower, and double-click the edge to go back to the usual
+handle on the panel's left edge to make it wider or narrower, and double-click the edge to go back to the usual
 width. The button beside **Close** opens it over almost the whole page, and back. From the keyboard,
 move to the edge with Tab and use the left and right arrow keys. Your browser remembers the width.
+
+## Use dark mode
+
+The console is light or dark as your device is set. To change it, select the moon or sun button in the
+top bar, or open **Settings** and select **Light**, **Dark** or **Same as device** under **Appearance**.
+Your browser remembers your choice.
+
+### What a job did
+
+The job panel lists the job's steps in the order they ran, from the fetch to the send. Each has its
+records in and out, a time bar and how long it took. Select a step to see why it skipped records,
+what it retried and where it sent.
+
+- **A failed job** shows its error at the top, and the step that failed is red and already open.
+- **A job that was retried** has a button for each attempt, with that attempt's own error. The steps
+  of an earlier attempt come from its trace, so without [telemetry](./observability.md) you see only
+  its error and time.
+- **View logs** opens the job's lines in Kibana, filtered by its execution and job. The arrow beside
+  it opens the whole execution's instead. It needs
+  [`KIBANA_URL`](./observability.md#links-from-the-web-console-to-kibana).
+
+With telemetry on, each bar starts where the step really began. Without it, or when the job's trace
+was not kept, the bars show the order only, and the fetch and the duplicate check have no time.
 
 ## Change the main color
 
@@ -84,16 +111,16 @@ quick colors. It changes at once, for you only: your browser remembers it, and o
 their own.
 
 It is the color of buttons, links and the current page. The colors of states stay the same: blue is
-running, green completed and red failed. If you pick a light color, text uses a darker shade of it, so
-that you can still read it.
+running, green completed and red failed. Text uses a darker shade of a light color, and in dark mode a
+lighter shade of a dark one, so that you can still read it.
 
 ## What needs more setup
 
 | To see | Set up |
 |---|---|
 | Runs older than PostgreSQL keeps, and trends over 7 or 30 days | [Run history in ClickHouse](./history.md) |
-| A job's trace, and the CPU and memory of each process | [Telemetry](./observability.md) |
-| **View logs in Kibana** on runs and jobs | [`KIBANA_URL`](./observability.md#links-from-the-web-console-to-kibana) |
+| When each step of a job began, and the CPU and memory of each process | [Telemetry](./observability.md) |
+| **View logs in Kibana** on runs and **View logs** on jobs | [`KIBANA_URL`](./observability.md#links-from-the-web-console-to-kibana) |
 
 ## Turn it off
 
