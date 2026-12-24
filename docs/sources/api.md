@@ -65,7 +65,7 @@ class UserDetailsPipeline(AbstractPipeline[RuntimeParams]):
 
 An id is percent-encoded into the URL, so `A1/b` asks for `/users/A1%2Fb`. **Pass ids as they are; don't encode them yourself**, or they are encoded twice.
 
-Each response becomes one record, `{"data": response_json}`. An id that answers **404** is skipped (the API says it does not exist). Any other failure (5xx, 429, 401/403, a timeout, a dropped connection) raises `SourceError` and fails the job, so it can be retried instead of completing with that id missing.
+Each response becomes one record, `{"data": response_json}`, an empty one (`{}`, `[]`, `0`, `null`) included. An id that answers **404** is skipped (the API says it does not exist). Any other failure (5xx, 429, 401/403, a timeout, a dropped connection) raises `SourceError` and fails the job, so it can be retried instead of completing with that id missing. An answer that is not JSON raises `SourceContractError`, naming the id, and is not retried.
 
 With a `POST`/`PUT`/`PATCH` and a dict `body`, `{id}` in its string values is replaced per request (as it is, not encoded):
 

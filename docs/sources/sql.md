@@ -122,6 +122,10 @@ The template is checked before anything runs, and these raise `SqlTemplateError`
 - a parameter the query uses but the run does not set;
 - an `| ident` value that is not an identifier.
 
+A colon in a string literal, a quoted name or a comment is text (`'{"a":1}'`, `"a:b"`): it needs no escaping (a `\:` written by hand is sent as `:`). Only a name you give in `params=` is still filled in inside a string literal (`interval ':n days'` with `params={"n": 5}`).
+
+Two columns with one name (`SELECT o.id, c.id ...`) leave one key in the record, the last one's value. The log says so once (`sql_duplicate_columns`): name them apart with `AS`.
+
 Error messages show the template as `{{ … }}`, never the value.
 
 :::caution Behaviour change

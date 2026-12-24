@@ -111,7 +111,7 @@ curl -X POST http://localhost:8001/run \
 | `record_rate_limit` | `float` | Records per minute, every worker together; `0` means unlimited. Must be `>= 0`. |
 | `reason` | `str` | Optional; why you started the run, at most 500 characters. See [below](#the-reason-for-a-run). |
 | `mode` | `"local"` \| `"distributed"` | Defaults to the manager's `EXECUTION_MODE`. |
-| `execution_id` | `str` | Optional; your own id. A duplicate answers `409`. |
+| `execution_id` | `str` | Optional; your own id, without a `/`. A duplicate answers `409`. With the pipeline's name it must fit in about 245 characters; a longer one answers `422`. |
 | `enable_duplicate_records` | `bool` | Overrides the pipeline's [deduplication](./deduplication.md) setting for this run. |
 
 The answer is `202 Accepted` with the `execution_id`; planning and dispatch continue in the background. An unknown pipeline answers `404` and invalid parameters `422` right away, rather than failing later. A parameter the pipeline does not declare is ignored and reported in the response's `warnings` (so a typo like `totl=5` does not run silently on defaults).
@@ -431,11 +431,17 @@ When a job is transformed per slice:
 
 - A record that fails in a later slice fails the job after the earlier slices were sent. A retry
   sends on from the position.
-- `SkipJob` in a later slice drops the records that are left. What was sent stays sent.
+- `SkipJob` from a transformation in a later slice drops the records that are left. What was sent
+  stays sent.
 - Each slice starts from the job's own `runtime_params`. What a transformation writes there is not
   seen by the next slice.
 - `define_destination` gets one slice's records. Its `start_pipeline` requests add up over the
   slices.
+- `SkipJob` from `define_destination` for one slice ("nothing urgent in here") does not drop the
+  job. The hook is asked again with all of the job's records, and only `SkipJob` for those drops
+  what is left. The records are transformed again for that call, and if it asks for
+  `start_pipeline`, the job fails, since the run would start once per slice: set
+  `transform_per_slice = False` there.
 - Large records that become much smaller are saved transformed, since that takes less space.
 - A slice that becomes more records than one delivery may send makes the job fall back to being
   transformed whole.

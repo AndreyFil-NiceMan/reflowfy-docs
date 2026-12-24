@@ -44,7 +44,10 @@ shorter limit. Asking for more is a `422` that says the limit.
 
 A time series returns at most 2000 points; a finer `interval` over a long range is a `422`.
 An interval of an hour or more is read from the hourly totals, a finer one from the jobs
-themselves.
+themselves. Either way only the jobs of the asked range count, to the millisecond.
+
+Jobs cancelled before they ran are in `jobs_by_outcome` alone: they are left out of totals,
+success rates and durations. Records a job wrote before it was cancelled count in `records_out`.
 
 ## Pages
 
