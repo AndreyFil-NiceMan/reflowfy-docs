@@ -19,12 +19,13 @@ curl -H "Authorization: Bearer $REFLOWFY_API_TOKEN" \
 |---|---|
 | `GET /analytics/status` | how far the copy is: each table's position, lag and rows in flight, who copies, the last failure |
 | `GET /analytics/overview` | jobs by outcome and records out, per hour and in total; the pipelines that failed most |
-| `GET /analytics/pipelines` | per pipeline: runs by state, success rate, records, job p50/p95 time, last run, jobs per day |
+| `GET /analytics/errors` | failures of every pipeline by error type: the numbers of the per-pipeline route below, the pipelines, and `over_time`, the failures in each of `parts` (24) equal parts of the range |
+| `GET /analytics/pipelines` | per pipeline: runs by state, success rate, failed job attempts (`failures`), records, job p50/p95 time, last run, jobs per day |
 | `GET /analytics/pipelines/{name}/timeseries` | one number over time. `metric`: `jobs`, `records_out`, `failures`, `p95_duration`. `interval`: `5m`, `15m`, `1h`, `6h`, `1d` |
 | `GET /analytics/pipelines/{name}/errors` | failures by error type: how many, in how many jobs and runs, first and last seen, a sample message |
 | `GET /analytics/pipelines/{name}/steps` | each step: p50/p95/p99 time, records in/out, how many it skipped; slowest first |
 | `GET /analytics/pipelines/{name}/skip-reasons` | why records were skipped (per step) and why jobs were dropped |
-| `GET /analytics/executions` | the runs, newest first, each with its job counts (`total_jobs`, `jobs_completed`, `jobs_failed`, `deduplicated_jobs`) and record counts (`records_in`, `records_out`, `records_skipped`, `records_deduplicated`), counted as `GET /executions` counts them (`jobs_completed` includes deduplicated jobs and jobs dropped with `SkipJob`), so a run's numbers stay the same once it is read from the history. Filters: `pipeline`, `state` (comma-separated), `triggered_by` |
+| `GET /analytics/executions` | the runs, newest first, each with its job counts (`total_jobs`, `jobs_completed`, `jobs_failed`, `deduplicated_jobs`) and record counts (`records_in`, `records_out`, `records_skipped`, `records_deduplicated`), counted as `GET /executions` counts them (`jobs_completed` includes deduplicated jobs and jobs dropped with `SkipJob`), so a run's numbers stay the same once it is read from the history. Filters: `pipeline`, `state` (comma-separated), `triggered_by`, `active_since` (only runs still open, or ended from then on) |
 | `GET /analytics/executions/{id}` | one run: its row (with the same counts), jobs by outcome, the spread of job times, the slowest jobs |
 | `GET /analytics/executions/{id}/jobs` | its jobs. Filters: `outcome`, `error_type` |
 | `GET /analytics/executions/{id}/lineage` | the runs it started with `start_pipeline`, and the runs those started |
