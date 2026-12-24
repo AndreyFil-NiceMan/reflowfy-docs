@@ -34,8 +34,8 @@ a token before you expose the API.
 | Page | What it is for |
 |---|---|
 | **Overview** | A [timeline](#move-through-time) of every run, past and scheduled, with the jobs they finished, what failed, and each pipeline's success |
-| **Executions** | Every run, newest first, by state and pipeline. A run's page has its progress, jobs, errors and settings, and the buttons to pause, resume, cancel and retry |
-| **Pipelines** | Each pipeline with its parameters, steps, source, destination and recent runs. **Run** opens a [form made from its parameters](#run-a-pipeline) |
+| **Executions** | Every run, newest first, by state and pipeline. Select a run to see its progress, errors and parameters at the side. **Open full page** has every job and error, and the buttons to pause, resume, cancel and retry |
+| **Pipelines** | Every pipeline by folder, with its last run and next run. [Select one](#look-at-a-pipeline) to see its runs, steps, schedules and parameters at the side. **Run** opens a [form made from its parameters](#run-a-pipeline) |
 | **Errors** | Failed jobs of all pipelines, grouped by the kind of error |
 | **Schedules** | Cron schedules, their next runs, pause and resume |
 | **DLQ** | [Runs queued for a later time](#queue-a-run-for-later), and the archive of those that could not start |
@@ -47,6 +47,25 @@ file that does not load is listed on **Pipelines** with its error. **Ctrl K** or
 
 **New to it?** Select **Guide** in the sidebar. It walks you through the real pages: finding your way
 around, finding out why a run failed, running a pipeline, and pausing or cancelling one.
+
+## Look at a pipeline
+
+**Pipelines** lists every pipeline in its folder. Select a folder to close or open it; the browser
+remembers which ones you closed. A closed folder still shows how many of its pipelines are failing or
+running. Show only those that are failing, running, never run or have a paused schedule with the
+buttons above the list. **Failing** means that the last run failed, or that jobs of it have failed so far.
+
+Select a pipeline to open it at the side. The list stays as you left it.
+
+| Tab | What it shows |
+|---|---|
+| **Overview** | The source, steps and destination, why the last run failed, and the newest runs |
+| **Runs** | The newest 50 runs |
+| **Performance** | The slowest steps, jobs per day and top errors. It needs the [run history](./history.md) |
+| **Schedules** | Each schedule and its next run, with **Pause** and **Resume** |
+| **Configuration** | The parameters and settings, and the command that tests the pipeline |
+
+The address in the browser names the open pipeline or run, so you can send it to someone.
 
 ## Move through time
 
