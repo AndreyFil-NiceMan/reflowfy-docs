@@ -27,7 +27,7 @@ from reflowfy import ibm_mq_destination
 | Parameter | Type | Default | Description |
 |---|---|---|---|
 | `queue_manager` | `str` | required | Queue manager name, e.g. `"QM1"` |
-| `conn_name` | `str \| list` | required | `"host(port)"`. Several (a list, or separated by commas): the first that answers is used |
+| `conn_name` | `str \| list` | required | `"host(port)"`. Several (a list, or separated by commas; 264 characters in all at most): the first that answers is used |
 | `channel` | `str` | required | Server-connection channel (SVRCONN) |
 | `queue` | `str` | required | Target queue |
 | `username`, `password` | `str` | `None` | User ID and password, ASCII characters only; give both or neither |
@@ -126,7 +126,9 @@ ibm_mq_destination(
 )
 ```
 
-Names use letters, digits and `_`, and do not start with a digit. Every record's message is built
+Names use letters, digits, `_` and dots, and no part starts with a digit. MQ keeps some names for
+itself (`AND`, `NULL`, `TRUE`, most names starting with `JMS`): the job then fails with
+`MQRC_PROPERTY_NAME_ERROR`. Values may hold any Unicode text. Every record's message is built
 **before the first one is sent**: a missing field, a function that raises or returns the wrong
 type, a value with a NUL character (MQ would cut it off there), or a record that JSON cannot hold
 fails the job with nothing written. That is not retried, and the error names the record's
