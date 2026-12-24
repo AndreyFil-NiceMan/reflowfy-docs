@@ -23,7 +23,7 @@ from reflowfy import id_based_api_source
 |---|---|---|---|
 | `base_url` | `str` | required | Base URL, e.g. `"https://api.example.com"` |
 | `endpoint_template` | `str` | required | Path. Include `{id}` for per-id mode |
-| `ids` | `list` | `None` | The ids. `[]` means no ids (up to 1.1.18 it was treated as `None`). When `None`, taken from the job's `pushed_records` (in a [PushPipeline](../core-concepts/pipelines/push-pipeline.md)), else from a runtime parameter `ids` |
+| `ids` | `list` | `None` | The ids. `[]` means no ids (up to 1.1.18 it was treated as `None`). A whole record is refused. When `None`, taken from the job's `pushed_records` (in a [PushPipeline](../core-concepts/pipelines/push-pipeline.md)), else from a runtime parameter `ids` |
 | `batch_size` | `int` | `50` | Per-id mode: ids per job |
 | `method` | `str` | `"GET"` | HTTP method |
 | `headers` | `dict` | `None` | Extra request headers |
@@ -105,7 +105,7 @@ id_based_api_source(
 
 ## Ids pushed in the run: with a PushPipeline
 
-The usual way to feed ids is a [PushPipeline](../core-concepts/pipelines/push-pipeline.md): the caller sends `{"records": [...]}` to `/run`, the pipeline cuts them into jobs of `records_per_job`, and `define_source` is called once per job with that job's share in `runtime_params["pushed_records"]`. Per-id mode reads `pushed_records` by itself when `ids` is not given; in batch mode, put them in the body:
+The usual way to feed ids is a [PushPipeline](../core-concepts/pipelines/push-pipeline.md): the caller sends `{"records": [...]}` to `/run`, the pipeline cuts them into jobs of `records_per_job`, and `define_source` is called once per job. [It gets the job's records](../core-concepts/pipelines/push-pipeline.md#the-pushed-records-are-keys): take the ids out of them, for `ids=` or, in batch mode, for the body:
 
 ```python
 from reflowfy import PushPipeline, RuntimeParams, console_destination, id_based_api_source, secret
@@ -115,12 +115,12 @@ class EnrichUsers(PushPipeline[RuntimeParams]):
     name = "enrich_users"
     records_per_job = 200
 
-    def define_source(self, runtime_params: RuntimeParams):
+    def define_source(self, records, runtime_params: RuntimeParams):
         return id_based_api_source(
             base_url="https://api.example.com",
             endpoint_template="/users/batch",
             method="POST",
-            body={"ids": runtime_params.get("pushed_records", [])},
+            body={"ids": [r["id"] for r in records]},
             response_key="users",
             auth_type="apikey",
             auth_token=secret("USERS_API_KEY"),
@@ -136,7 +136,7 @@ class EnrichUsers(PushPipeline[RuntimeParams]):
 ```bash
 curl -X POST http://localhost:8000/pipelines/enrich_users/run \
   -H "Content-Type: application/json" \
-  -d '{"records": [1, 2, 3, 42]}'
+  -d '{"records": [{"id": 1}, {"id": 2}, {"id": 42}]}'
 ```
 
 ## Errors

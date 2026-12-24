@@ -59,8 +59,8 @@ records.
 ## The pushed records are keys
 
 Implement `define_source` and the pushed records become keys (IDs, lookups) that each job fetches
-with. `define_source` is called **once per job**, with that job's share in
-`runtime_params["pushed_records"]`, and returns a source (or a list of records, used as they are):
+with. It gets the job's records, like the other hooks, and returns a source (or a list of records,
+used as they are). Take from each record what the source needs:
 
 ```python
 # src/pipelines/user_sync.py
@@ -71,11 +71,11 @@ class UserSync(PushPipeline[RuntimeParams]):
     name = "user_sync"
     records_per_job = 10           # 10 IDs per job
 
-    def define_source(self, runtime_params: RuntimeParams):
+    def define_source(self, records, runtime_params: RuntimeParams):
         return id_based_api_source(
             base_url="https://api.example.com",
             endpoint_template="/users/{id}",          # one request per ID
-            ids=runtime_params.get("pushed_records", []),
+            ids=[r["id"] for r in records],
         )
 
     def define_transformations(self, records, runtime_params: RuntimeParams):
@@ -88,15 +88,64 @@ class UserSync(PushPipeline[RuntimeParams]):
 ```bash
 curl -X POST "http://localhost:8000/pipelines/user_sync/run" \
   -H "Content-Type: application/json" \
-  -d '{"records": [101, 102, 103]}'
+  -d '{"records": [{"id": 101}, {"id": 102}, {"id": 103}]}'
 ```
 
-Read the share with `runtime_params.get("pushed_records", [])`: the key is optional on the params
-type, so subscripting it fails the type check. A key that `define_source` writes into
-`runtime_params` stays with that job.
+:::note Version
+`define_source(self, records, runtime_params)` needs a Reflowfy newer than 1.2.0. Up to 1.2.0 it was
+`define_source(self, runtime_params)`, with the records in `runtime_params["pushed_records"]`. That
+form still runs, but a type checker reports it. Only a `PushPipeline` gets `records` here: an
+`AbstractPipeline` has none yet when its `define_source` is called.
+:::
 
-The same pattern works with any source: an Elasticsearch `terms` query over the job's IDs, a SQL
-`WHERE id IN {{ ids }}`, and so on.
+- `define_source` is called **once per job**, with that job's share of the pushed records.
+- `records` holds what was pushed, unchanged: `{"records": [101, 102]}` gives plain numbers, so
+  pass them on as they are.
+- A record without the field you read (a `KeyError`) fails the run while it is planned. To refuse it
+  before the run starts, check `runtime_params["records"]` in `validate_parameters`.
+- A key that `define_source` writes into `runtime_params` stays with that job.
+
+The same pattern works with any source, such as an Elasticsearch `terms` query over the job's IDs.
+
+### One source per record
+
+Set `records_per_job = 1`: `define_source` is then called once for each pushed record, with a list
+of one, and each record is a job of its own. That is also one query per record, so prefer a query
+that takes many IDs when there are many records.
+
+### Records from another pipeline
+
+A pipeline that sends to this one with
+[`pipeline_destination`](../../operations/chaining.md#pipeline_destination-the-jobs-records-become-a-childs-input)
+pushes its records **whole**. Those of a built-in source are `{"data": {...}}`, so the ID is one
+level down:
+
+```python
+from reflowfy import PushPipeline, RuntimeParams, console_destination, elastic_source
+
+
+class CustomerSync(PushPipeline[RuntimeParams]):
+    name = "customer_sync"
+
+    def define_source(self, records, runtime_params: RuntimeParams):
+        ids = [r["data"]["customer_id"] for r in records]
+        return elastic_source(
+            url="http://elasticsearch:9200",
+            index="customers",
+            base_query={"query": {"terms": {"id": ids}}},
+        )
+
+    def define_transformations(self, records, runtime_params: RuntimeParams):
+        return []
+
+    def define_destination(self, records, runtime_params: RuntimeParams):
+        return console_destination()
+```
+
+Don't pass the records themselves where a source takes ids. `elastic_source` (in a `terms` query)
+and `id_based_api_source` refuse a whole record there and name the fix. Up to 1.2.0 they accepted
+it: Elasticsearch read every key and value of the record as an id and could return other documents,
+and the API answered 404 for each, which is skipped.
 
 To keep the pushed record and add what you looked up, such as one Elasticsearch document per pushed
 ID, leave `define_source` out and look it up in a transformation:
@@ -134,8 +183,8 @@ class ChildSync(PushPipeline[ChildParams]):
         return console_destination()
 ```
 
-With `define_jobs` overridden, `define_source` is optional, and `pushed_records` is set only if you
-attach it yourself with `job(...)`.
+With `define_jobs` overridden, `define_source` is optional, and `pushed_records`
+is set only if you attach it yourself with `job(...)`.
 
 ## The `records` parameter
 
@@ -152,7 +201,7 @@ attach it yourself with `job(...)`.
 | | Required | Notes |
 |---|---|---|
 | `records_per_job` | no | Pushed records per job. Default `100`. |
-| `define_source(params)` | no | Implement it to treat the pushed records as keys. Called once per job. |
+| `define_source(records, params)` | no | Implement it to fetch with the pushed records. Called once per job, with its share. |
 | `define_jobs(params)` | no | Override to plan the jobs from `params["records"]` yourself. |
 | `define_transformations(records, params)` | yes | Return `[]` for none. |
 | `define_destination(records, params)` | yes | As for `AbstractPipeline`. |
@@ -185,8 +234,8 @@ reflowfy test enrich_orders -p 'records=[{"id": 1, "amount": 10}]'
 
 The defaults differ: an `IdBasedPipeline` made one job per ID, a `PushPipeline` makes one job per
 100 records. Set `records_per_job = 1` to keep one job per ID. A pipeline that used
-`define_source` with `current_ids` becomes a `PushPipeline` with `define_source` reading
-`pushed_records`.
+`define_source` with `current_ids` becomes a `PushPipeline` whose `define_source` reads
+`records`.
 
 ## See also
 

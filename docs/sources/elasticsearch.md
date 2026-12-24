@@ -122,7 +122,7 @@ In snapshot mode every job searches the PIT opened at planning, and each search 
 
 ## Parameters in the query
 
-String values anywhere in the configuration accept `{{ param }}` templates, filled from the run's parameters (as strings). Plain Python in `define_source` works just as well and keeps the types:
+String values anywhere in the configuration accept `{{ param }}` templates, filled from the run's parameters (as strings). A list becomes text, so build a `terms` query in Python. Plain Python in `define_source` works just as well and keeps the types:
 
 ```python
 from typing import Literal

@@ -35,7 +35,7 @@ async def attach_customer(record: Record, runtime_params: RuntimeParams) -> Reco
     found = await source.fetch_async({**runtime_params, "customer_id": record["customer_id"]}, limit=1)
     if not found:
         raise SkipRecord("no such customer")
-    return {**record, "customer": found[0]["data"]["_source"]}
+    return {**record, "customer": found[0]["data"]}
 ```
 
 with `src/queries/customer_by_id.json`:
