@@ -90,8 +90,8 @@ set there. The password is hidden when a destination is logged or shown in an er
   `POST /executions/{id}/retry-failed` when the pipeline has
   [`enable_duplicate_records = False`](../operations/deduplication.md); without it the job sends
   all of its records again.
-- One case can write a unit twice: the connection is lost, or the job is stopped, *during* the
-  commit. Nobody learns then whether the queue manager did it, so the unit is sent again. Make the
+- One case can write a unit twice: the connection is lost, or the job is stopped, *at the moment of*
+  the commit. Nobody learns then that the queue manager did it, so the unit is sent again. Make the
   reader tolerate a repeated message.
 - The job's metadata is **not** added to the messages, unlike the Kafka headers. See the note under
   [Message properties](#message-properties-properties).
@@ -234,5 +234,6 @@ queue manager with the same channel, credentials and TLS settings, whatever the 
 Before a job sends, the health check opens the queue for output. So a missing queue or permission
 is found before anything is written. A healthy result is reused for 30 seconds per queue.
 
-A queue manager that accepts the connection and never answers is given up after about 20 seconds
+A queue manager that accepts the connection and never answers is given up after about 20
+seconds, or the next one of `conn_name` is tried
 (the client's `MQRCVBLKTO`, 10 unless you set it).
