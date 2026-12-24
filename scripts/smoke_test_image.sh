@@ -24,6 +24,7 @@ for _ in $(seq 30); do get "$url/healthz" >/dev/null && break; sleep 1; done
 home=$(get "$url/")
 check "home page" Reflowfy "$home"
 check "home page links to SITE_URL" "$site/" "$home"
+check "search index" /operations/retries "$(get "$url/search-index.json")"
 check "llms.txt names the MCP server" "MCP server: $site/mcp" "$(get "$url/llms.txt")"
 page=$(get -X POST "$url/mcp" \
   -H 'Accept: application/json, text/event-stream' -H 'Content-Type: application/json' \

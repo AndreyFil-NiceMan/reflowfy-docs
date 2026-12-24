@@ -29,6 +29,11 @@ The only test suite is the docs server's (`agent/`, below). **`yarn build` is th
 
 **i18n.** The site is English-only (`docusaurus.config.ts` → `i18n.locales: ['en']`). A Hebrew (RTL) locale was experimented with and has been fully removed; no `i18n/` translation content or locale branching remains.
 
+**Search** is `@easyops-cn/docusaurus-search-local`: `yarn build` writes `search-index.json` and
+the reader's browser searches it, so it needs no hosted service (the image runs on air-gapped
+clusters; never swap it for Algolia). It does not work under `yarn start`: use `yarn build &&
+yarn serve`. New pages are indexed by themselves. The MCP server's `search_docs` is separate.
+
 **Customization** beyond Markdown lives in `src/`: `src/pages/index.tsx` is the landing page, and `src/css/custom.css` holds the theme: the type, colours and state hues of the Reflowfy web console (`ui/DESIGN.md` in reflowfy), with fonts bundled from `@fontsource` for networks without internet access. The site follows the reader's light/dark setting. The home page's code sample and terminal output come from a real `reflowfy test` run; re-run it when you change them. No emoji icons, feature cards or slogans there.
 
 ## Content structure
