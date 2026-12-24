@@ -43,6 +43,8 @@ class OrdersPipeline(AbstractPipeline[OrdersParams]):
 
 A required parameter with a description nests the two: `since: Required[Annotated[str, Param("First day, YYYY-MM-DD")]]`. There is no date type: take a `str` and check it where you use it, for example `date.fromisoformat(...)` in `define_source`. Raising there fails the run with your message.
 
+`int | float` takes either number, and `int | str` (any union with `str`) takes both, reading text as text. What someone types is text, so its default must be text too: `Param(default="5")`. Another union, such as `int | list[int]`, is refused when the pipeline is loaded: nothing says how to read a typed value for it.
+
 Every hook of `OrdersPipeline` receives an `OrdersParams`, so the type checker catches a misspelt
 key (`runtime_params["min_amout"]`) or a wrong type.
 
@@ -158,7 +160,7 @@ curl -X POST "http://localhost:8000/pipelines/orders/run?region=eu&min_amount=10
 ```
 
 `GET /pipelines` lists each pipeline's parameters with their type, default, choices and
-description.
+description. A default that is or holds a credential (a `secret()` too) is shown as `***` (never a flag, a number or one of `choices`).
 
 **CLI.** `reflowfy test` takes `-p key=value` (repeatable) and prompts for any missing required
 parameter; parameters with choices are picked from a menu in a terminal. Values typed on the

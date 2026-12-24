@@ -33,7 +33,8 @@ Inside a project made by `reflowfy init`, `reflowfy` is already a dependency in
 | Need | Install |
 |---|---|
 | Test your pipelines with pytest (`reflowfy.testing`, the `mock_http` fixture) | `uv add --dev "reflowfy[test]"` (already there in a project made by `reflowfy init`) |
-| The S3 source (`s3_source`) | `uv add boto3` |
+| The S3 source and destination (`s3_source`, `s3_destination`) | `uv add boto3` |
+| The RabbitMQ destination (`rabbitmq_destination`) | `uv add "reflowfy[rabbitmq]"` (already in the base image) |
 | The IBM MQ destination (`ibm_mq_destination`) | `uv add "reflowfy[ibmmq]"`, and [IBM's client library](../destinations/ibm-mq.md#install-the-client) |
 
 ## Verify

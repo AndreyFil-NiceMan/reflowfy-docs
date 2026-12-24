@@ -32,7 +32,7 @@ flowchart LR
     PG[("PostgreSQL<br/>executions, jobs,<br/>schedules, dedup")]
     Kafka{{"Kafka<br/>reflow.jobs"}}
     Src[("Sources<br/>Elastic / SQL / API / S3")]
-    Dest["Destinations<br/>Kafka / IBM MQ / HTTP / pipelines"]
+    Dest["Destinations<br/>Kafka / RabbitMQ / IBM MQ / HTTP / S3 / pipelines"]
 
     Client --> API --> Manager
     Manager <--> PG
@@ -89,8 +89,9 @@ partition count caps how many workers can consume at once.
   S3, your own `BaseSource` / `AsyncSource` subclasses, or records pushed to a `PushPipeline`.
 - **Transformations:** batch or per-record, sync or `async`, with options, concurrency, timeouts,
   `on_error="skip"`, and `should_apply_transformation` to skip a step.
-- **Destinations:** Kafka (batched, with keys and headers), IBM MQ, HTTP API (per job or per record),
-  console, a destination chosen per record (`@destination(per_record=True)`), several at once
+- **Destinations:** Kafka (batched, with keys and headers), RabbitMQ, IBM MQ, HTTP API (per job or per
+  record), S3 (an object per job or per record), console, a destination chosen per record
+  (`@destination(per_record=True)`), several at once
   (`fan_out`), or another pipeline (`pipeline_destination`).
 - **Typed parameters and records:** declare a pipeline's parameters once as a `TypedDict`;
   validation, defaults, CLI prompts and the OpenAPI routes follow. Optionally validate records

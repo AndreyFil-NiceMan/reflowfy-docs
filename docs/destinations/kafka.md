@@ -21,12 +21,12 @@ from reflowfy import kafka_destination
 |---|---|---|---|
 | `bootstrap_servers` | `str \| list` | required | Broker addresses; a comma-separated string is split |
 | `topic` | `str` | required | Target topic |
-| `compression_type` | `str` | `"gzip"` | Producer compression, e.g. `gzip`, `snappy`, `lz4` |
+| `compression_type` | `str` | `"gzip"` | Producer compression, `gzip`, `snappy`, `lz4`, `zstd` or `None` |
 | `retry_config` | `RetryConfig` | 3 attempts | Retry policy for the send. See [Retries](#retries) |
 | `security_protocol` | `str` | `None` | e.g. `"SASL_PLAINTEXT"`, `"SASL_SSL"` |
 | `sasl_mechanism` | `str` | `None` | e.g. `"SCRAM-SHA-256"` |
 | `sasl_username` | `str` | `None` | SASL username |
-| `sasl_password` | `str` | `None` | SASL password |
+| `sasl_password` | `str` | `None` | SASL password. A user name without a password, or the other way round, raises `ValueError`: check for an unset variable |
 | `value_field` | `str` | `None` | Send only `record[value_field]` as the message value |
 | `key` | `str \| callable` | `None` | Message key per record: a `{field}` template or a function |
 | `headers` | `dict \| callable` | `None` | Message headers per record: a mapping (templates allowed) or a function |

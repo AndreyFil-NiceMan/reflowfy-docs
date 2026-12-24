@@ -42,12 +42,12 @@ class DailyReport(AbstractPipeline[ReportParams]):
 How schedules behave:
 
 - **Times are UTC.** For 02:00 local time, convert it.
-- Schedules are validated when the class is defined: a duplicate name or an invalid cron expression raises immediately.
-- On startup the manager syncs the declared schedules to the database: new ones are added, a changed cron expression recomputes the next run, a schedule no longer in the code is disabled. One declared again later counts from now (`schedule_reenabled`): a time that passed while it was gone does not fire.
+- Schedules are validated when the class is defined: a duplicate name, an invalid cron expression, a name over 255 characters or with a control character, or params that are not JSON (a `date`, say: write it as text) raise immediately.
+- On startup the manager syncs the declared schedules to the database: new ones are added, a changed cron expression recomputes the next run, a schedule no longer in the code is disabled. One declared again later counts from now (`schedule_reenabled`): a time that passed while it was gone does not fire. Until the schedules were read, and while the database refuses one of them (`schedule_refused`; the others go on), the manager's `/health` says `degraded` and names the Pipeline Scheduler.
 - The scheduler polls every `PIPELINE_SCHEDULER_POLL_INTERVAL_SECONDS` (default `30`). A schedule that came due while the manager was down fires **once** on the next poll; missed ticks are not replayed.
 - Runs may **overlap**: a new tick fires even if the previous run of the same pipeline is still going.
 - A run that cannot start (the params are no longer valid, the pipeline is gone) is logged as `schedule_trigger_error`, and the schedule still moves on to its next time.
-- A manual `/run` of a scheduled pipeline pushes the next scheduled run out by one interval.
+- A manual `/run` of a scheduled pipeline is a run of its own: the schedule fires at its next time as if it had not happened.
 
 ### Pausing and resuming
 
