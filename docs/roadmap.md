@@ -3,18 +3,18 @@ id: roadmap
 title: Roadmap
 sidebar_label: Roadmap
 sidebar_position: 2
-description: What's shipped in Reflowfy today, what's being built next, and what's planned.
+description: What's shipped in Reflowfy today, and what's planned.
 ---
 
 # Roadmap
 
-What Reflowfy does today, what is being built now, and what comes after that. Priorities may
+What Reflowfy does today, and what comes after that. Priorities may
 change.
 
-## Shipped in v1.1 (current: 1.1.16)
+## Shipped (current: 1.2.1)
 
 - **Kafka-native scale**: every job is a Kafka message; workers scale from 0 → N on queue lag with KEDA. Workers fetch their own slice of the source, so no records travel through Kafka.
-- **Built-in connectors**: sources for Elasticsearch (snapshot or range windows), SQL (bound-parameter templates), REST APIs and S3; destinations for Kafka, HTTP APIs and Console — plus [custom sources](sources/custom-sources.md).
+- **Built-in connectors**: sources for Elasticsearch (snapshot or range windows), SQL (bound-parameter templates), REST APIs and S3; destinations for Kafka, RabbitMQ, IBM MQ, HTTP APIs, S3 and Console — plus [custom sources](sources/custom-sources.md).
 - **One-command deploy**: `reflowfy deploy` builds Docker images, pushes to your registry, and applies Helm charts with KEDA autoscaling.
 - **Push pipelines**: [`PushPipeline`](core-concepts/pipelines/push-pipeline.md) takes the records (or the keys to look up) in the `/run` request body and splits them into jobs. Replaces `IdBasedPipeline`.
 - **Typed pipelines**: parameters declared once as a `TypedDict` drive validation, defaults, CLI prompts and the OpenAPI routes; [typed records](core-concepts/pipelines/typed-records.md) can be validated at runtime.
@@ -26,11 +26,8 @@ change.
 - **Observability**: structured logs (optionally shipped to Elasticsearch), Prometheus metrics and per-job stats, see [Observability](operations/observability.md).
 - **Testing**: [`reflowfy.testing`](testing/testing-pipelines.md), recorded HTTP cassettes, fixtures and a pytest plugin; `reflowfy test` previews a pipeline locally.
 - **Secrets and auth**: [`secret("ENV")`](core-concepts/secrets-and-auth.md) keeps credentials out of the database; an optional bearer token protects the API.
+- **Web console**: a [browser interface](operations/web-console.md) at `/ui` to follow runs, investigate failures and start pipelines.
 - **Agent docs**: `reflowfy skill install` points coding agents at this site's MCP server (the docs image), so they always read the current reference.
-
-## In progress
-
-- **Web UI**: a browser interface to investigate failed pipelines, trigger runs on demand, and configure pipelines on the go.
 
 ## Planned
 

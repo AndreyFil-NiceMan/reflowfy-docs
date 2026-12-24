@@ -10,6 +10,10 @@ WebSphere MQ, WMQ) queue manager. A job's messages are committed in units of wor
 fails never leaves half a unit on the queue. It supports user and password, TLS with or without a
 client certificate, message properties per record, and retries.
 
+:::info Version
+`ibm_mq_destination` needs Reflowfy 1.2.1 or later.
+:::
+
 :::warning It needs IBM's client library
 The destination uses IBM's own C client, which Reflowfy does not ship: its licence is IBM's. Add
 it to your images once, as described in [Install the client](#install-the-client). Without it a

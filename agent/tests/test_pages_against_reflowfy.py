@@ -15,7 +15,7 @@ import posixpath
 import re
 import textwrap
 from pathlib import Path
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Set, Tuple
 
 import pytest
 
@@ -30,8 +30,8 @@ PAGES = bundle.collect(REPO, "https://reflowfy.dev")
 IDS = {p.id for p in PAGES}
 
 # Names the pages describe that are on reflowfy's main but not yet in the release on PyPI
-# (1.2.0 is the latest). Empty it when the next release is out.
-NEXT_RELEASE = {"ibm_mq_destination"}
+# (1.2.1 is the latest). Empty it when the next release is out.
+NEXT_RELEASE: Set[str] = set()
 
 
 def _python_blocks() -> List[Tuple[str, int, str]]:

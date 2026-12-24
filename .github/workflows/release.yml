@@ -5,7 +5,7 @@ name: Release
 #
 # Start it from the Actions tab with the version, which creates the tag and the release from the
 # chosen branch, or publish a GitHub Release by hand. The version is the Reflowfy release the
-# docs describe (1.1.18); docs changed again for the same release add a number (1.1.18-1).
+# docs describe (1.2.1); docs changed again for the same release add a number (1.2.1-1).
 # Running it for a tag that exists rebuilds that tag's commit and replaces the file.
 #
 # One image serves any host: set SITE_URL when running it (deploy/openshift/README.md).
@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Reflowfy release the docs describe, e.g. 1.1.18 (docs-only fix: 1.1.18-1)"
+        description: "Reflowfy release the docs describe, e.g. 1.2.1 (docs-only fix: 1.2.1-1)"
         required: true
         type: string
 
@@ -35,7 +35,7 @@ jobs:
       - name: Check the version
         run: |
           if ! [[ "$TAG" =~ ^v?([0-9]+\.[0-9]+\.[0-9]+)(-[0-9]+)?$ ]]; then
-            echo "::error::'$TAG' is not a version like 1.1.18 or 1.1.18-1"
+            echo "::error::'$TAG' is not a version like 1.2.1 or 1.2.1-1"
             exit 1
           fi
           DOCS_VERSION="${BASH_REMATCH[1]}"

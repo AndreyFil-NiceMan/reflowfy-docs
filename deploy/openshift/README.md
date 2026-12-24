@@ -39,14 +39,14 @@ has the image attached as `reflowfy-docs-<version>.tar.gz`. Load it and push it 
 registry:
 
 ```bash
-docker load -i reflowfy-docs-1.1.18.tar.gz
-docker tag reflowfy-docs:1.1.18 <registry>/reflowfy-docs:1.1.18
-docker push <registry>/reflowfy-docs:1.1.18
+docker load -i reflowfy-docs-1.2.1.tar.gz
+docker tag reflowfy-docs:1.2.1 <registry>/reflowfy-docs:1.2.1
+docker push <registry>/reflowfy-docs:1.2.1
 ```
 
 The image fits any host: the server writes `SITE_URL` into the pages when it starts (a changed
 host needs a restart, not a new build). To try it locally:
-`docker run -p 8080:8080 reflowfy-docs:1.1.18`.
+`docker run -p 8080:8080 reflowfy-docs:1.2.1`.
 
 Set the four values marked `CHANGE` in `../openshift-prebuilt/kustomization.yaml` (image, tag,
 `SITE_URL`, host), then:
@@ -67,14 +67,14 @@ oc secrets link default registry-pull --for=pull
 
 ## Release an image
 
-Actions → Release → Run workflow, with the Reflowfy release the docs describe (`1.1.18`). It
+Actions → Release → Run workflow, with the Reflowfy release the docs describe (`1.2.1`). It
 builds the image from the chosen branch, checks that it runs, creates the tag and the GitHub
 Release, and attaches the image. For docs changed again for the same Reflowfy release, add a
-number: `1.1.18-1`. Running it for an existing tag rebuilds that tag's commit.
+number: `1.2.1-1`. Running it for an existing tag rebuilds that tag's commit.
 
 ## Versions
 
-`DOCS_VERSION` (a build arg) names the Reflowfy release the docs describe, e.g. `1.1.14`; the
+`DOCS_VERSION` (a build arg) names the Reflowfy release the docs describe, e.g. `1.2.1`; the
 image serves it under that name and as `latest`. An agent asks for it with the tools'
 `version` argument; a version the image does not serve is answered from `latest`, with a note
 saying so (log `version_not_served`). Set `DOCS_VERSION` so the release your projects use is

@@ -9,8 +9,8 @@ sidebar_position: 2
 exchange with a routing key per record. It uses **publisher confirms**: a job completes only once
 the broker has taken every one of its messages.
 
-:::info Added after 1.2.0
-`rabbitmq_destination` comes with the Reflowfy release after 1.2.0.
+:::info Version
+`rabbitmq_destination` needs Reflowfy 1.2.1 or later.
 :::
 
 ## Install
@@ -27,9 +27,10 @@ are not affected.
 
 ## Example
 
-`rabbitmq_destination` is imported from `reflowfy`, like the other destinations:
-
 ```python
+from reflowfy import AbstractPipeline, RuntimeParams, elastic_source, rabbitmq_destination, secret
+
+
 class OrdersToRabbitMQ(AbstractPipeline[RuntimeParams]):
     name = "orders_to_rabbitmq"
 

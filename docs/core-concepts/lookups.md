@@ -15,7 +15,7 @@ A transformation can read any source: look a customer up in Elasticsearch, a pri
 Both return the source's list of records, and both work in a transformation and in `define_transformations`. `limit=` caps how many. Every source has them, your own [custom sources](../sources/custom-sources.md) too.
 
 :::note Version
-`fetch_async` on every source, `literal`, and what this page says about retries, shared connections and remembered fetches need a Reflowfy newer than 1.1.18.
+`fetch_async` on every source, `literal`, and what this page says about retries, shared connections and remembered fetches need Reflowfy 1.2.0 or later.
 :::
 
 ## One lookup per record

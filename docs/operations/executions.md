@@ -422,7 +422,7 @@ Measured with 200 such records at 5 a minute, the job's row held 2.7 KB and Post
 4 MB. With the whole job transformed first, 60 of them already took 315 MB on the row and 1.6 GB
 of PostgreSQL memory.
 
-`transform_per_slice` on the pipeline class changes when this happens (1.1.19 or later):
+`transform_per_slice` on the pipeline class changes when this happens (1.2.0 or later):
 
 | Value | Meaning |
 |---|---|
