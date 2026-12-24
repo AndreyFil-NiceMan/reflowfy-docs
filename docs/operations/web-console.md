@@ -100,8 +100,9 @@ what it retried and where it sent.
   it opens the whole execution's instead. It needs
   [`KIBANA_URL`](./observability.md#links-from-the-web-console-to-kibana).
 
-With telemetry on, each bar starts where the step really began. Without it, or when the job's trace
-was not kept, the bars show the order only, and the fetch and the duplicate check have no time.
+Each bar starts where the step really began, with or without telemetry. Jobs that ran on workers of an
+older version, and jobs read from the run history without their trace, show the order only, and
+the fetch and the duplicate check have no time.
 
 ## Change the main color
 
