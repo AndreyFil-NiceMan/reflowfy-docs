@@ -60,6 +60,7 @@ Several destinations, per-record routing and `fan_out` are covered in detail in
 | Factory | Use case | Reference |
 |---|---|---|
 | `kafka_destination` | High-throughput event streaming; one message per record, sent as one batch | [Kafka](../destinations/kafka.md) |
+| `rabbitmq_destination` | A RabbitMQ queue or exchange; one confirmed message per record (needs `aio-pika`) | [RabbitMQ](../destinations/rabbitmq.md) |
 | `api_destination` | Webhooks and REST endpoints; one request per job, or one per record | [HTTP API](../destinations/api.md) |
 | `s3_destination` | Files in S3 or an S3-compatible store (needs `boto3`); one object per job, or one per record | [S3](../destinations/s3.md) |
 | `console_destination` | Local development and debugging | [Console](../destinations/console.md) |
@@ -97,9 +98,9 @@ def define_destination(self, records, runtime_params):
 
 ## Per-record templates
 
-Kafka `key` and `headers`, and the API destination's `url`, `params` and `headers` (in
-per-record mode), and the S3 destination's `prefix` and `key`, accept `{field}` placeholders filled
-from each record:
+Kafka `key` and `headers`, RabbitMQ `queue`, `routing_key` and `headers`, the API destination's
+`url`, `params` and `headers` (in per-record mode), and the S3 destination's `prefix` and `key`
+accept `{field}` placeholders filled from each record:
 
 - `{field}` is `record["field"]`; `{data.region}` walks nested dicts. Records from the built-in
   sources have the shape `{"data": {...}}`, so most templates start with `data.`.
@@ -150,7 +151,7 @@ destination on its own, so one that fails does not re-send what the others alrea
 ## Health checks
 
 Before sending, the worker asks the destination whether it is healthy. If it is not, the job fails
-with a `DestinationError` (so a pipeline with `job_retry` retries it later).
+with `DestinationUnhealthy`, a `DestinationError` (so a pipeline with `job_retry` retries it later).
 
 - **API destination:** one `HEAD` request to the host (falling back to `OPTIONS`); a status below
   500 counts as healthy. A failed probe is tried once more after one second. Turn it off with
@@ -159,21 +160,24 @@ with a `DestinationError` (so a pipeline with `job_retry` retries it later).
   `lag_health_check_enabled=True` it also measures a downstream consumer group's lag and reports
   unhealthy above `lag_threshold`. See the
   [Kafka reference](../destinations/kafka.md#consumer-lag-health-check).
+- **RabbitMQ destination:** connects and logs in. It does not check that the queue exists.
 - **S3 destination:** asks S3 for the bucket (`HeadBucket`). "Not allowed" (403) counts as healthy,
   since credentials that may only write get that answer.
 - **Console destination:** always healthy.
 
 On a worker, a healthy result is reused for 30 seconds for destinations that check the same thing
-(the same host and client settings, or the same Kafka cluster), so jobs do not probe once each.
+(the same host and client settings, the same Kafka cluster, or the same
+RabbitMQ broker and login), so jobs do not probe once each.
 
 ## Connection pool per worker
 
-Kafka producers and HTTP clients are shared rather than opened per job:
+Kafka producers, RabbitMQ connections and HTTP clients are shared rather than opened per job:
 
 - A worker keeps one pool for its whole life. Every job, execution and pipeline that writes to the
   **same Kafka cluster with the same credentials and producer settings** reuses one producer (the
   topic does not matter), and every one that calls the **same host with the same client settings**
-  (headers, auth, timeout) reuses one HTTP client. Different credentials never share a connection.
+  (headers, auth, timeout) reuses one HTTP client. RabbitMQ destinations share a connection per
+  broker, virtual host and login. Different credentials never share a connection.
 - Connections unused for `DESTINATION_POOL_IDLE_SECONDS` (default `300`) are closed.
 - A connection that fails (a Kafka send error, an HTTP transport error) is evicted, so the retry
   builds a fresh one.

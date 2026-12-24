@@ -1,6 +1,6 @@
 ---
 description: "api_destination sends a job's records to an HTTP endpoint: one request per job, or one per record with URL, query and header templates."
-sidebar_position: 2
+sidebar_position: 3
 ---
 
 # HTTP API Destination (Webhooks)
@@ -24,7 +24,7 @@ from reflowfy import api_destination
 |---|---|---|---|
 | `url` | `str` | required | Target URL. In per-record mode it may hold `{field}` placeholders |
 | `method` | `str` | `"POST"` | HTTP method, e.g. `POST`, `PUT`, `PATCH` |
-| `headers` | `dict \| callable` | `None` | Request headers. Per-record mode: values may hold `{field}` placeholders, or pass a function of the record |
+| `headers` | `dict \| callable` | `None` | Request headers, text to text (`{"X-Retry": "5"}`; a number is refused when the destination is built). Per-record mode: values may hold `{field}` placeholders, or pass a function of the record |
 | `auth_type` | `str` | `None` | `"bearer"`, `"apikey"` or `"basic"` |
 | `auth_token` | `str` | `None` | The credential. For `"basic"` pass `"user:password"` |
 | `timeout` | `float` | `30.0` | Seconds each step of a request may take. See [Timeouts](#timeouts) |
@@ -165,6 +165,10 @@ placeholder field (`TemplateError`), a non-dict `params_field`, a record that is
 headers function that raises fails the job with nothing sent. These errors are not retried, and they name the record's position,
 never its values.
 
+In a query parameter, a header or a longer string, `True` and `False` are written `true` and
+`false` and `None` is empty. A dict or a list has no such text and fails the job, and so does a
+header value with a line break or another control character in it.
+
 The same goes for a value that would send the request to another URL: `None` or an empty value in
 the URL's path, or a path segment that becomes `.` or `..`. `/users/{id}` never turns into
 `/users/None` or `/users/`.
@@ -177,6 +181,7 @@ followed. Templates in `url`, `params` and `headers` do follow dotted paths.
 | Response | What happens |
 |---|---|
 | 2xx | Success, even if the rest of the response cannot be read: the record is not sent again |
+| 3xx | `PermanentDestinationError`: redirects are not followed. Use the address it redirects to |
 | 4xx other than 408, 425, 429 | `PermanentDestinationError`: **not retried**, the job fails at once (check the URL, payload and credentials) |
 | 408, 425, 429, 5xx, connection errors | `DestinationError`: retried according to `retry_config` |
 | 429 or 503 with `Retry-After` | The wait before the next attempt is the server's `Retry-After` (seconds or an HTTP date), kept between `min_wait_seconds` and `max_wait_seconds` of `retry_config` |

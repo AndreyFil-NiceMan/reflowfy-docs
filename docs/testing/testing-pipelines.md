@@ -218,7 +218,7 @@ def test_invoices(mock_source):
 - `mock_source(SourceClass, records=[...], where=lambda config: ...)` answers any `fetch()` a step makes on that kind of source.
 - Outside pytest: `with mock_network() as net:` gives the same two as `net.http` and `net.sources`.
 
-**Covered:** HTTP sent with `httpx` (sync and async), `aiohttp`, `requests`, `urllib3`, the Elasticsearch client and `boto3`, and `fetch()` on any Reflowfy source. **Not covered:** raw sockets and database drivers used directly; those still reach the network (freeze the step, see below).
+**Covered:** HTTP sent with `httpx` (sync and async), `aiohttp`, `requests`, `urllib3`, the Elasticsearch client and `boto3`, and `fetch()` on any Reflowfy source. Kafka and RabbitMQ connections are refused, not mocked, unless you pass `allow_network=True`. **Not covered:** raw sockets and database drivers used directly; those still reach the network (freeze the step, see below).
 
 Mock routes are static: they cannot fail twice then succeed, or simulate a timeout. To test retries, run a tiny local HTTP server inside the test and use `allow_network=True`; to test a timeout rule, test the step with `apply_transformation` and a call that raises `TimeoutError`.
 
@@ -298,7 +298,7 @@ Notes:
 - `--freeze-step` is for a step whose calls cannot be recorded (a database driver, gRPC, a raw socket) or that is random.
 - Requests are matched by method, URL and a hash of the body, not by order, so concurrent per-record steps replay correctly. Request headers are never stored; response headers are, without `Set-Cookie`.
 - A step that reads a source itself gets back the types it got when recording (a `Decimal`, a `date`, a `UUID`, `bytes`). A value of another type cannot be stored: recording fails and names it, so freeze that step.
-- `--redact` masks only the fields you name. Review the file before committing it.
+- `--redact` masks the fields you name, in JSON answers (whatever their content type, one JSON value a line included) and in headers. A text parameter named like a credential (`page_token`) is masked too. The command says which parameters it masked, and which answers name a field but are not JSON and so could not be masked. Review the file before committing it.
 - Keep `--limit` small for a pipeline that makes one lookup per record: the file stores one answer per record.
 
 Fixture directories other than `tests/fixtures`:

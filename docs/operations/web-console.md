@@ -33,19 +33,46 @@ a token before you expose the API.
 
 | Page | What it is for |
 |---|---|
-| **Overview** | Health of each service, a timeline of recent and coming runs, runs in progress, and what needs attention |
+| **Overview** | A [timeline](#move-through-time) of every run, past and scheduled, with the jobs they finished, what failed, and each pipeline's success |
 | **Executions** | Every run, newest first, by state and pipeline. A run's page has its progress, jobs, errors and settings, and the buttons to pause, resume, cancel and retry |
 | **Pipelines** | Each pipeline with its parameters, steps, source, destination and recent runs. **Run** opens a [form made from its parameters](#run-a-pipeline) |
 | **Errors** | Failed jobs of all pipelines, grouped by the kind of error |
 | **Schedules** | Cron schedules, their next runs, pause and resume |
 | **DLQ** | [Runs queued for a later time](#queue-a-run-for-later), and the archive of those that could not start |
-| **System** | Workers, PostgreSQL connections, Kafka lag |
+| **System** | Health of each service, workers, PostgreSQL connections, Kafka lag |
 | **Settings** | The connection to this deployment, and the console's [theme](#use-dark-mode) and [main color](#change-the-main-color) |
 
 The pages update by themselves. **Ctrl K** or `/` searches for a pipeline, a page or a run by its ID.
 
 **New to it?** Select **Guide** in the sidebar. It walks you through the real pages: finding your way
 around, finding out why a run failed, running a pipeline, and pausing or cancelling one.
+
+## Move through time
+
+Everything on the Overview is about the time range at its top: the timeline, the jobs finished, each
+pipeline's failures and success, and the errors under them.
+
+| To | Do this |
+|---|---|
+| Pick a range | Select the range at the top, then a quick range such as **Last 24 hours**, or exact times |
+| Zoom in | Drag across the timeline, or select **+** |
+| Zoom at the pointer | Hold **Ctrl** (**⌘** on a Mac) and scroll |
+| Move back or forward | Hold **Shift** and scroll, or select the arrows beside the range |
+| Zoom out | Double-click the timeline, or select **−** |
+| Follow the clock again | Select **Back to live** |
+
+With the timeline selected, the keys `+`, `-`, `←`, `→` and `0` (back to live) do the same.
+
+- Select a bar to see its run at the side, without leaving the page. A bar with a number is several
+  short runs: select it to zoom in on them.
+- The pale end of a running bar is where the run should finish if it goes on as it does now.
+- Point at an error to see which pipelines it hit.
+
+A run's jobs are drawn evenly over the time the run took, so in a range that cuts through a run the
+number of jobs is an estimate.
+
+The timeline goes back 24 hours. With the [run history](./history.md) turned on, it goes as far back
+as the history is kept, up to 30 days unless you changed it.
 
 ## Run a pipeline
 

@@ -61,6 +61,7 @@ const mainSidebar: SidebarsConfig[string] = [
     label: 'Destinations Reference',
     items: [
       'destinations/kafka',
+      'destinations/rabbitmq',
       'destinations/api',
       'destinations/s3',
       'destinations/console',
