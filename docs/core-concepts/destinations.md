@@ -60,6 +60,7 @@ Several destinations, per-record routing and `fan_out` are covered in detail in
 | Factory | Use case | Reference |
 |---|---|---|
 | `kafka_destination` | High-throughput event streaming; one message per record, sent as one batch | [Kafka](../destinations/kafka.md) |
+| `ibm_mq_destination` | IBM MQ (WebSphere MQ) queues; one message per record, committed in units of work | [IBM MQ](../destinations/ibm-mq.md) |
 | `api_destination` | Webhooks and REST endpoints; one request per job, or one per record | [HTTP API](../destinations/api.md) |
 | `console_destination` | Local development and debugging | [Console](../destinations/console.md) |
 | `pipeline_destination` | Hand the records to another `PushPipeline` | [Chaining pipelines](../operations/chaining.md) |
@@ -96,7 +97,7 @@ def define_destination(self, records, runtime_params):
 
 ## Per-record templates
 
-Kafka `key` and `headers`, and the API destination's `url`, `params` and `headers` (in
+Kafka `key` and `headers`, IBM MQ `properties`, and the API destination's `url`, `params` and `headers` (in
 per-record mode), accept `{field}` placeholders filled from each record:
 
 - `{field}` is `record["field"]`; `{data.region}` walks nested dicts. Records from the built-in
@@ -157,21 +158,23 @@ with a `DestinationError` (so a pipeline with `job_retry` retries it later).
   `lag_health_check_enabled=True` it also measures a downstream consumer group's lag and reports
   unhealthy above `lag_threshold`. See the
   [Kafka reference](../destinations/kafka.md#consumer-lag-health-check).
+- **IBM MQ destination:** connects and opens the queue for output.
 - **Console destination:** always healthy.
 
 On a worker, a healthy result is reused for 30 seconds for destinations that check the same thing
-(the same host and client settings, or the same Kafka cluster), so jobs do not probe once each.
+(the same host and client settings, the same Kafka cluster, or the same IBM MQ queue), so jobs do not probe once each.
 
 ## Connection pool per worker
 
-Kafka producers and HTTP clients are shared rather than opened per job:
+Kafka producers, IBM MQ connections and HTTP clients are shared rather than opened per job:
 
 - A worker keeps one pool for its whole life. Every job, execution and pipeline that writes to the
   **same Kafka cluster with the same credentials and producer settings** reuses one producer (the
   topic does not matter), and every one that calls the **same host with the same client settings**
-  (headers, auth, timeout) reuses one HTTP client. Different credentials never share a connection.
+  (headers, auth, timeout) reuses one HTTP client. IBM MQ shares one connection per queue
+  manager and channel, whatever the queue. Different credentials never share a connection.
 - Connections unused for `DESTINATION_POOL_IDLE_SECONDS` (default `300`) are closed.
-- A connection that fails (a Kafka send error, an HTTP transport error) is evicted, so the retry
+- A connection that fails (a Kafka or IBM MQ send error, an HTTP transport error) is evicted, so the retry
   builds a fresh one.
 - In local mode, the manager keeps one pool per execution; `reflowfy test` uses one per job.
 

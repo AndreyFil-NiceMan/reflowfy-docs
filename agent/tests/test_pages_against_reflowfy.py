@@ -29,6 +29,10 @@ RUNNABLE = "# example: runs as-is"
 PAGES = bundle.collect(REPO, "https://reflowfy.dev")
 IDS = {p.id for p in PAGES}
 
+# Names the pages describe that are on reflowfy's main but not yet in the release on PyPI
+# (1.2.0 is the latest). Empty it when the next release is out.
+NEXT_RELEASE = {"ibm_mq_destination"}
+
 
 def _python_blocks() -> List[Tuple[str, int, str]]:
     """Every ```python block: (page id, number, code), dedented (a block in a list item)."""
@@ -55,6 +59,8 @@ def test_every_name_imported_from_reflowfy_exists(page: str, number: int, code: 
     for node in ast.walk(ast.parse(code)):
         if isinstance(node, ast.ImportFrom) and node.module == "reflowfy":
             for alias in node.names:
+                if alias.name in NEXT_RELEASE and not hasattr(reflowfy, alias.name):
+                    continue
                 assert hasattr(reflowfy, alias.name), f"{page}: reflowfy.{alias.name}"
 
 
