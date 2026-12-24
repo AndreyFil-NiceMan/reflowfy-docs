@@ -49,6 +49,10 @@ around, finding out why a run failed, running a pipeline, and pausing or cancell
 
 ## Run a pipeline
 
+The form of a [push pipeline](../core-concepts/pipelines/push-pipeline.md) also has a box for its
+records: a JSON list of objects, or of strings such as `["29282", "34455"]`. Under the box it says
+what will be sent, for example "Pushes 2 strings."
+
 Besides the pipeline's parameters, the form takes three optional settings for this run:
 
 - **Rate limit**, in jobs per minute, and **record rate limit**, in records per minute. Left empty,
