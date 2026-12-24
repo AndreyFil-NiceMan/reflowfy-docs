@@ -298,7 +298,7 @@ Notes:
 - `--freeze-step` is for a step whose calls cannot be recorded (a database driver, gRPC, a raw socket) or that is random.
 - Requests are matched by method, URL and a hash of the body, not by order, so concurrent per-record steps replay correctly. Request headers are never stored; response headers are, without `Set-Cookie`.
 - A step that reads a source itself gets back the types it got when recording (a `Decimal`, a `date`, a `UUID`, `bytes`). A value of another type cannot be stored: recording fails and names it, so freeze that step.
-- `--redact` masks only the fields you name. Review the file before committing it.
+- `--redact` masks the fields you name, in JSON answers (whatever their content type, one JSON value a line included) and in headers. A text parameter named like a credential (`page_token`) is masked too. The command says which parameters it masked, and which answers name a field but are not JSON and so could not be masked. Review the file before committing it.
 - Keep `--limit` small for a pipeline that makes one lookup per record: the file stores one answer per record.
 
 Fixture directories other than `tests/fixtures`:
