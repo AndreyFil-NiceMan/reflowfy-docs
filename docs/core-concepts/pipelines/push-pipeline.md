@@ -5,8 +5,9 @@ sidebar_position: 3
 # PushPipeline
 
 An [`AbstractPipeline`](./abstract-pipeline.md) *pulls* its records from a source it defines. A
-`PushPipeline` has them *pushed* in: the caller sends a list of JSON objects, and Reflowfy splits
-it into jobs of `records_per_job` records (default **100**).
+`PushPipeline` has them *pushed* in: the caller sends a JSON list, of objects or of
+plain values such as strings, and Reflowfy splits it into jobs of `records_per_job` records (default
+**100**).
 
 The records can be pushed by:
 
@@ -51,10 +52,15 @@ curl -X POST "http://localhost:8000/pipelines/enrich_orders/run" \
   -d '{"records": [{"id": 1, "amount": 10}, {"id": 2, "amount": 25}]}'
 ```
 
-The pushed objects are passed as they are: they are **not** wrapped as `{"data": ...}` the way a
+The pushed records are passed as they are: they are **not** wrapped as `{"data": ...}` the way a
 built-in source wraps what it fetches. Every hook of the job also finds the job's share, as pushed,
 in `runtime_params["pushed_records"]`, a copy that stays unchanged while the steps change the
 records.
+
+A record can also be a plain value: `{"records": ["29282", "34455"]}` gives the hooks the strings
+themselves. What reads a field needs objects: a `{field}` placeholder in a destination and a
+`dedup_key` that names a field both fail on a string. A per-record transformation can be given a
+string, but it must return an object.
 
 ## The pushed records are keys
 
