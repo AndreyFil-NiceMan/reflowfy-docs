@@ -321,6 +321,8 @@ How a destination pays for its records:
 | Destination | Paced |
 |---|---|
 | `kafka_destination`, `console_destination` | In slices of about a second's worth, each sent when its tokens are there. A failed slice is retried alone. |
+| `s3_destination(per_record=True)` | In slices, as Kafka. |
+| `s3_destination` (one object per job) | Waits for all the job's records' worth, then writes the object once. A [parked job](#long-jobs-park-between-slices) writes one object per slice. |
 | `api_destination(per_record=True)` | Per request. A retried request does not pay again. |
 | `api_destination` (one request per job) | **Refused**: the job fails with `RecordRateNotSupported` (not retried). One request cannot be paced per record; use `per_record=True`, or `rate_limit` (jobs per minute). |
 | `pipeline_destination` | Not paced: the child run has its own limits. |
