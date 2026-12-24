@@ -33,7 +33,7 @@ Run it from the project root. It is `docker compose up` (and, with `--build`,
 - **The Reflowfy base image**, loaded with `docker load` (see
   [Installation](../getting-started/installation.md#the-base-image-for-docker-builds)).
 
-- **Docker Compose 2.24 or later**, for the optional `.env.pipelines`.
+- **Docker Compose 2.30 or later**, for `.env.pipelines`.
 
 It warns, by name, about variables in `.env` or `.env.pipelines` that the containers would not get.
 

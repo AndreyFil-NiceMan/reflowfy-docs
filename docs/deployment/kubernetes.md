@@ -137,9 +137,9 @@ Set any of these in your project's `deploy/values.yaml`, or with `--values` and 
 | `extraEnv` / `extraEnvFrom` | `[]` | Environment variables of all three services, [below](#your-pipelines-environment-variables). |
 | `kafka.external.bootstrapServers` | `kafka:9092` | Brokers (`--kafka`). |
 | `kafka.topic` / `kafka.groupId` | `reflow.jobs` / `reflowfy-workers` | Job topic and workers' group. |
-| `kafka.sasl.enabled` | `true` | SASL; `mechanism` `SCRAM-SHA-256`, `securityProtocol` `SASL_PLAINTEXT`. |
+| `kafka.sasl.enabled` | `true` | SASL; `mechanism` `SCRAM-SHA-256`, `securityProtocol` `SASL_PLAINTEXT`. For TLS without a login: `enabled: false` and `securityProtocol: SSL`. |
 | `kafka.sasl.username` / `password` / `existingSecret` | `reflowfy` / | Credentials, or a secret with `username` and `password` keys. |
-| `postgresql.enabled` | `true` | Deploy PostgreSQL; `false` uses `postgresql.external.*` (host, port, database, username, password or `existingSecret`). |
+| `postgresql.enabled` | `true` | Deploy PostgreSQL; `false` uses `postgresql.external.*` (host, port, database, username, password or `existingSecret`, and `options`: what follows the `?` in the connection URL). |
 | `postgresql.primary.persistence.size` / `storageClass` | `10Gi` / the cluster's default | The database's disk. Fixed once the database exists; [`reflowfy deploy` keeps it](../cli/deploy.md#database). |
 | `postgresql.primary.resources` | 500m/2Gi to 2 CPU/4Gi | The database's requests and limits. |
 | `postgresql.auth.*` | `reflowfy` | Chart PostgreSQL credentials (`--postgres-password` sets both passwords). |
@@ -385,6 +385,11 @@ DATABASE_URL=postgresql://reflowfy:...@pg.prod:5432/reflowfy
 `reflowfy deploy` splits the URL into `postgresql.external.*`. Behind PgBouncer, set
 `DB_SESSION_KEEPALIVES=false` on the services (PgBouncer rejects the startup options Reflowfy
 uses for TCP keepalives).
+
+Options after the `?` are kept, in the names of libpq, and apply to the manager and the workers:
+`?sslmode=verify-full&sslrootcert=/ca/pg.crt&connect_timeout=10`. The certificate has to be a file
+in the pods (see `extraVolumes`). A few that the workers' driver has no match for, such as
+`keepalives` and `channel_binding`, apply to the manager only; the worker logs which ones it leaves out.
 
 Finished executions, their jobs and finished DLQ entries are deleted after
 `EXECUTION_RETENTION_HOURS` (24) by default; set it to `0` on the manager to keep them. An execution

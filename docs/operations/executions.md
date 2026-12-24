@@ -137,6 +137,7 @@ curl -X POST "http://localhost:8000/pipelines/orders_sync/run?region=eu&run_reas
 
 | Route | Service | Returns |
 |-------|---------|---------|
+| `GET /executions?pipeline=&state=&limit=` | API, Manager | Runs, newest first. `latest=true`: only the newest run of each pipeline. |
 | `GET /executions/{id}/status` | API | State, total/completed/failed jobs, success rate, error message, `no_data`. |
 | `GET /executions/{id}/stats` | Manager | Full statistics (below). |
 | `GET /executions/{id}/jobs?state=&limit=&offset=` | Manager | Job rows, oldest first. Page with `limit`/`offset` on large runs. |

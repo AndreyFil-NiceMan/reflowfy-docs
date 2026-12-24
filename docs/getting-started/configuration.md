@@ -60,7 +60,7 @@ reach the broker the chart points them at.
 | `KAFKA_TOPIC` | `reflow.jobs` | Topic jobs are dispatched on. Create it on the broker yourself. |
 | `KAFKA_GROUP_ID` | `reflowfy-workers` | Workers' consumer group (KEDA watches its lag). |
 | `KAFKA_SASL_ENABLED` | `true` | SASL authentication. `false` (or `--no-kafka-sasl`) disables it. |
-| `KAFKA_SECURITY_PROTOCOL` | `SASL_PLAINTEXT` | Security protocol with SASL. |
+| `KAFKA_SECURITY_PROTOCOL` | `SASL_PLAINTEXT` | `SASL_PLAINTEXT` or `SASL_SSL` with SASL. For TLS without a login, `SSL` with `KAFKA_SASL_ENABLED=false`. |
 | `KAFKA_SASL_MECHANISM` | `SCRAM-SHA-256` | SASL mechanism. |
 | `KAFKA_SASL_USERNAME` | `reflowfy` | SASL username. |
 | `KAFKA_SASL_PASSWORD` | `reflowfy` | SASL password; stored by the chart in a `kafka-sasl` secret. Required with SASL unless `KAFKA_SASL_EXISTING_SECRET` is set. |
@@ -76,7 +76,7 @@ gets its credentials as arguments (`security_protocol`, `sasl_mechanism`, `sasl_
 
 | Variable | Default | Description |
 |---|---|---|
-| `DATABASE_URL` | `postgresql://reflowfy:reflowfy@localhost:5432/reflowfy` | Connection string. In Kubernetes it is used only with `DEPLOY_POSTGRES=false` (an external database). |
+| `DATABASE_URL` | `postgresql://reflowfy:reflowfy@localhost:5432/reflowfy` | Connection string. In Kubernetes it is used only with `DEPLOY_POSTGRES=false` (an external database), with its options, such as `?sslmode=verify-full`. The password belongs before the `@`: `deploy` refuses one among the options, which are not kept in a Secret. |
 | `DEPLOY_POSTGRES` | `true` | Deploy PostgreSQL with the chart. `false` uses `DATABASE_URL`. |
 | `POSTGRES_IMAGE` | `postgres:15-alpine` | PostgreSQL image (Compose, and the chart when it deploys Postgres). |
 | `PGADMIN_IMAGE` | `dpage/pgadmin4:latest` | pgAdmin image (local Compose only). |
@@ -210,7 +210,7 @@ In `local` mode the manager also runs the jobs, so the worker settings below app
 | `LOG_JSON`, `LOG_LEVEL`, `LOG_DESTINATION` | Logging of `reflowfy test` (it logs as `service.name: cli`). |
 
 The CLI loads `.env`, then `.env.pipelines`, from the current directory before every command. A
-variable in both keeps its value from `.env`.
+variable in both keeps its value from `.env`. Values in `.env.pipelines` are taken as written.
 
 ## See also
 

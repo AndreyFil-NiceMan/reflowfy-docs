@@ -42,7 +42,8 @@ a token before you expose the API.
 | **System** | Health of each service, workers, PostgreSQL connections, Kafka lag |
 | **Settings** | The connection to this deployment, and the console's [theme](#use-dark-mode) and [main color](#change-the-main-color) |
 
-The pages update by themselves. **Ctrl K** or `/` searches for a pipeline, a page or a run by its ID.
+The pages update by themselves. When a page cannot be read, it says so and shows no totals. A pipeline
+file that does not load is listed on **Pipelines** with its error. **Ctrl K** or `/` searches for a pipeline, a page or a run by its ID.
 
 **New to it?** Select **Guide** in the sidebar. It walks you through the real pages: finding your way
 around, finding out why a run failed, running a pipeline, and pausing or cancelling one.
@@ -87,6 +88,15 @@ Besides the pipeline's parameters, the form takes three optional settings for th
   the pipeline's own [limits](./executions.md#rate-limits) apply; `0` means no limit.
 - **Reason**: [why you start the run](./executions.md#the-reason-for-a-run). It shows on the run's
   page, but not for a run read from the [run history](./history.md), which does not keep it.
+
+Two things about the parameters:
+
+- A list is a JSON list, or its items with commas between them. Numbers are sent as numbers: write
+  `"1", "2"` to send them as text.
+- An optional yes/no parameter with no default stays **Not set** until you choose.
+
+If the API does not answer after you start a run, the console cannot know whether it started, and says
+so: look at **Executions** before you try again.
 
 ## Find records in Elasticsearch
 
