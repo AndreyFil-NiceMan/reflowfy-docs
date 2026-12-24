@@ -143,7 +143,7 @@ curl -X POST "http://localhost:8000/pipelines/orders_sync/run?region=eu&run_reas
 | `GET /executions/{id}/errors?limit=&offset=` | API, Manager | Failed jobs with error messages and tracebacks, oldest first: at most 1000 per request. |
 | `GET /executions/{id}/errors/page?limit=&cursor=` | API, Manager | The same rows as `{"items": [...], "next_cursor": ...}`, 100 by default. Pass `next_cursor` as `cursor` for the next page; it is `null` on the last one. |
 | `GET /stats/overview`, `/stats/pipelines`, `/stats/pipelines/{name}`, `/stats/failures` | API, Manager | Aggregates across runs. |
-| `GET /stats/timeline?since=&until=&step=` | API, Manager | The jobs that finished in a time range, by outcome, with the records they sent: in total, per `step` seconds (at most 500 steps), per pipeline, and `before`, the range just as long before it. |
+| `GET /stats/timeline?since=&until=&step=` | API, Manager | The jobs that finished in a time range, by outcome, with the records they sent: in total, per `step` seconds (at most a day, and at most 500 steps), per pipeline, and `before`, the range just as long before it. The range ends now at the latest. |
 | `GET /stats/errors?since=&until=&parts=` | API, Manager | The failed jobs of a time range by error type. With `parts`, `over_time` says how many failed in each equal part of the range. Filters: `pipeline`, `error_type`. |
 
 `/executions/{id}/stats` includes:
