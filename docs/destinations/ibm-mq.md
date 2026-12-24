@@ -30,7 +30,7 @@ from reflowfy import ibm_mq_destination
 | `conn_name` | `str \| list` | required | `"host(port)"`. Several (a list, or separated by commas; 264 characters in all at most): the first that answers is used |
 | `channel` | `str` | required | Server-connection channel (SVRCONN) |
 | `queue` | `str` | required | Target queue |
-| `username`, `password` | `str` | `None` | User ID and password, ASCII characters only; give both or neither |
+| `username`, `password` | `str` | `None` | User ID and password; give both or neither |
 | `cipher_spec` | `str` | `None` | The channel's CipherSpec, e.g. `"ANY_TLS12_OR_HIGHER"`. Turns TLS on; needs `key_repository` |
 | `key_repository` | `str` | `None` | Path of the key repository (`.p12` or `.kdb`). See [TLS](#tls) |
 | `key_repository_password` | `str` | `None` | Its password |
@@ -39,6 +39,10 @@ from reflowfy import ibm_mq_destination
 | `properties` | `dict \| callable` | `None` | Message properties per record: a mapping (templates allowed) or a function |
 | `persistent` | `bool` | `True` | Messages survive a restart of the queue manager |
 | `retry_config` | `RetryConfig` | 3 attempts | Retry policy for the send. See [Retries and errors](#retries-and-errors) |
+
+The connection settings take ASCII characters only. MQ also limits their length: `queue_manager` 48,
+`key_repository` 256, `certificate_label` 64 and `cipher_spec` 32 characters. A setting it would cut
+fails with an error that says so.
 
 ## Example
 
