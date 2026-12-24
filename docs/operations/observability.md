@@ -85,8 +85,9 @@ The shipper batches on a background thread and never blocks job processing. If E
 ### Links from the web console to Kibana
 
 Set `KIBANA_URL` on the API (`KIBANA_URL` in `.env`, or `observability.kibanaUrl` in the Helm chart)
-and the web console shows **View logs in Kibana** on each run and job. The link opens Discover on
-that run's or job's lines, over the time it ran. Leave it blank and there are no links.
+and the web console opens the logs in Kibana: **View logs in Kibana** on each run, and **View logs**
+on each job, filtered by its execution and job. Discover shows those lines over the time it ran.
+Leave it blank and the run has no link, and the job's button says how to set it.
 
 The link needs a data view over `reflowfy-logs-*` whose **ID** is `reflowfy-logs`. When you create it
 in Kibana, open the advanced settings and set *Custom data view ID* to `reflowfy-logs`. Include the
@@ -352,7 +353,7 @@ retried is there too, asked for with `?trace_id=`. A job whose trace was not kep
 `GET /analytics/system?from=&to=` answers CPU (cores), memory and dropped log lines per process,
 and the depth of the DLQ.
 
-The web console draws both: a job's trace in the job's drawer, step by step, and the CPU and memory
+The web console draws both: a job's trace in the steps of the job's panel, and the CPU and memory
 of every process over the last hour on the System page.
 
 If ClickHouse is down for longer than the collector can retry, spans and metrics of that time are
