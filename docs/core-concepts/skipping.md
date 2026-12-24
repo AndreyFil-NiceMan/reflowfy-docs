@@ -99,6 +99,8 @@ def define_destination(self, records: Records, runtime_params: RuntimeParams):
 
 The job is recorded as `completed` with 0 records (there is no separate "skipped" job state), the same as a job whose fetch returned nothing, but the reason is kept and the drop is counted as `skipped`. `SkipJob` is never retried by step or job retries.
 
+Under a `record_rate_limit` a long job is sent in slices, and `define_destination` is asked again for each. Raise `SkipJob` there for a reason that holds for the whole job: what earlier slices sent stays sent. If the hook must see every record before any is sent, set `transform_per_slice = False` on the pipeline.
+
 `define_source` and `define_jobs` run while the execution is being planned, before any job exists, so `SkipJob` does not apply there.
 
 `SkipJob` takes `extra=` too, for values that belong on the log line rather than in the reason:
