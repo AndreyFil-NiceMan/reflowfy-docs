@@ -224,6 +224,7 @@ Each job row has a `stats` JSON, returned by `GET /executions/{id}/jobs`:
 | `throughput_records_per_second` | Output rate. |
 | `transformation_times` | Seconds per step. |
 | `destination_write_time` | Seconds spent sending. |
+| `timeline` | When each step of the job's last run began, how long it took, and which one failed. See [below](#timeline). |
 | `records_skipped`, `record_skip_reasons` | Records dropped and why (`{"reason": count}`). |
 | `skip_reason` | Why the job was dropped with `SkipJob`. |
 | `records_deduplicated` | Records dropped by content deduplication. |
@@ -236,6 +237,25 @@ Each job row has a `stats` JSON, returned by `GET /executions/{id}/jobs`:
 | `source_fetches` | `{source: {calls, records, seconds}}`, only when the job's own code [read a source](../core-concepts/lookups.md). |
 | `started_pipelines` | `{target: {runs, records}}`, only when the job started child runs. |
 | `record_rate_limit`, `record_rate_tokens`, `record_rate_sends`, `record_rate_carried`, `record_rate_wait_seconds` | Only under a [record rate limit](./executions.md#records-per-minute): the rate, records paid for, paced sends, tokens from an earlier job's leftovers, seconds waited. `record_rate_stopped` when the run ended mid-send. `record_rate_parks` for a [parked](./executions.md#long-jobs-park-between-slices) job (and, while parked, `parked`, `records_left`, `resume_in_seconds`). |
+
+### Timeline
+
+`stats.timeline` lists the steps of a job in the order they ran, from the fetch to the send. Every job has it, with or without [tracing](#traces):
+
+```json
+[
+  {"step": "source.fetch", "start_ms": 0.4, "duration_ms": 182.0, "records_out": 500},
+  {"step": "transform clean", "start_ms": 182.9, "duration_ms": 41.3, "mode": "sync", "records_in": 500, "records_out": 498},
+  {"step": "destination.health_check", "start_ms": 224.8, "duration_ms": 12.1},
+  {"step": "destination.send", "start_ms": 237.0, "duration_ms": 30012.5, "failed": true}
+]
+```
+
+The names are those of the job's [trace](#traces). `failed` marks the step that an error or `JOB_TIMEOUT_SECONDS` ended; the worker's `job_failed` log line has it as `failed_step`. An error raised outside a step, for example in `define_destination`, marks none, and the error message names the hook. A transformation with `"mode": "skipped"` did not run: `should_apply_transformation` declined it.
+
+- A retried job shows its last run, and a [parked](./executions.md#long-jobs-park-between-slices) job its last delivery.
+- At most 50 steps are kept, the last one always.
+- It is not copied to the [run history](./history.md).
 
 The rule throughout: a job that was dropped, deduplicated, skipped or retried never looks like an ordinary success, in logs, job stats **or** metrics.
 
@@ -258,6 +278,7 @@ process_job
 ├── transform <name>
 ├── route <destination>
 ├── dedup
+├── destination.health_check
 └── destination.send
     └── send KafkaDestination      (one per destination, with a fan-out or a per-record destination)
 ```
@@ -273,7 +294,7 @@ with.
 
 The run's planning is a `plan` span on the manager, in a trace of its own. Every job's
 `process_job` **links** to it (the `traceparent` travels in the job's message), and the plan of
-a run started with `start_pipeline` links to the job that asked for it. Health checks and
+a run started with `start_pipeline` links to the job that asked for it. Requests to `/health` and
 `/metrics` make no spans, and a request's span shows a credential in its query string, or a run's
 reason, as `***`.
 
