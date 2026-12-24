@@ -117,6 +117,7 @@ and the Elasticsearch address and login, so check the values in your `.env` befo
 | `ELASTIC_LOG_REQUEST_TIMEOUT` | `10` | Seconds per bulk request. |
 | `KIBANA_URL` | _(blank)_ | On the API: the web console links each run's and job's logs there. |
 | `REFLOWFY_UI_DIR` | _(blank)_ | On the API: `none` turns the [web console](../operations/web-console.md) at `/ui` off; a folder serves that build instead of the one in the package. |
+| `ARCHAEOLOGIST_ENABLED` | `true` | On the manager: `false` turns off [Archaeologist](../operations/web-console.md#find-records-in-elasticsearch), the console's search for a push pipeline's records in Elasticsearch. |
 | `METRICS_PORT` | `9100` | The worker's Prometheus port (`/metrics`). The API and manager serve `/metrics` on their own port. |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | _(blank)_ | OTLP/HTTP endpoint for traces (e.g. Elastic APM `http://apm-server:8200`). Blank disables tracing. |
 | `OTEL_EXPORTER_OTLP_HEADERS` | _(blank)_ | Headers sent with the spans, e.g. `authorization=Bearer%20<token>`. |

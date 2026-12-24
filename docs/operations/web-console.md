@@ -51,7 +51,8 @@ around, finding out why a run failed, running a pipeline, and pausing or cancell
 
 The form of a [push pipeline](../core-concepts/pipelines/push-pipeline.md) also has a box for its
 records: a JSON list of objects, or of strings such as `["29282", "34455"]`. Under the box it says
-what will be sent, for example "Pushes 2 strings."
+what will be sent, for example "Pushes 2 strings." If the records are in Elasticsearch, you can
+[search for them](#find-records-in-elasticsearch) instead.
 
 Besides the pipeline's parameters, the form takes three optional settings for this run:
 
@@ -59,6 +60,73 @@ Besides the pipeline's parameters, the form takes three optional settings for th
   the pipeline's own [limits](./executions.md#rate-limits) apply; `0` means no limit.
 - **Reason**: [why you start the run](./executions.md#the-reason-for-a-run). It shows on the run's
   page, but not for a run read from the [run history](./history.md), which does not keep it.
+
+## Find records in Elasticsearch
+
+**Archaeologist** fills the records of a push pipeline from an Elasticsearch search. On the
+pipeline's run page, select **Open Archaeologist**. A panel opens at the right, with three steps:
+
+1. **Where to look**: one of your project's Elasticsearch sources, the index (a name, or a pattern
+   such as `orders-*`), and the field that holds the ID, such as `order_id` or `customer.id`. `_id`
+   is the document's own ID.
+2. **Which documents**: the query, in Elasticsearch JSON, such as `{"term": {"status": "failed"}}`.
+3. **Check and load**: how many records there are, and a list of the first IDs. **Approve and load**
+   puts them in the run form.
+
+Loading does not start anything. Fill in the rest of the form, then select **Start**.
+
+Only the ID is pushed, as one record per ID:
+
+```json
+{"order_id": "ORD-2026-48211"}
+```
+
+The field's name is the key as you typed it, so `customer.id` gives `{"customer.id": 90311}`. To read
+the rest of each document, fetch it by its ID in the pipeline's
+[`define_source`](../core-concepts/pipelines/push-pipeline.md).
+
+- An ID that several documents share is loaded once. Documents without the field are left out. The
+  panel shows how many of each.
+- The run gets exactly the records you approved, even if the index changed since. Start it within 30
+  minutes; after that, search again.
+- A search can match at most 200,000 documents and take at most 20 seconds. Narrow the query if it
+  is more.
+- Use `now` in a `range` query only. Anywhere else it means the time of the run, so the run can find
+  other records than you approved, and is then refused.
+- Loaded records cannot be [queued for later](#queue-a-run-for-later).
+- The run's [reason](./executions.md#the-reason-for-a-run) says which search its records came from.
+
+### Which sources you can choose
+
+The list holds what your project reads Elasticsearch with. A search uses its address, login and
+connection settings, but not its index or query:
+
+- A function in `sources/` that returns an `elastic_source(...)`, is annotated `-> BaseSource` and needs
+  no arguments. Without the annotation it is not called, so not listed (the manager logs
+  `archaeologist_source_left_out`):
+
+  ```python
+  from reflowfy import BaseSource, elastic_source, secret
+
+  def orders_archive() -> BaseSource:
+      return elastic_source(
+          url="https://es-archive:9200",
+          auth=("reader", secret("ES_PASSWORD")),
+          index="orders-*",
+          base_query={"query": {"match_all": {}}},
+      )
+  ```
+
+- A pipeline whose `define_source` returns an `elastic_source(...)` with only its default parameters.
+
+The ReflowManager connects to Elasticsearch, so set the credentials there too. Each source is read once:
+restart the ReflowManager after you change one.
+
+:::warning Who can search
+Anyone who can use the console can search every index these logins can read, and sees the values of
+the field they name. Use a login that reads only what they may see, or set
+`ARCHAEOLOGIST_ENABLED=false` on the ReflowManager to turn Archaeologist off.
+:::
 
 ## Queue a run for later
 
