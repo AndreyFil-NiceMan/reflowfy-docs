@@ -258,7 +258,7 @@ the fetch and the duplicate check have no time.
 The console is green. To change it, open **Settings** and use the color picker under **Appearance**:
 drag in the color area and on the hue slider, type a color code such as `#7a35b0`, or select one of the
 quick colors. It changes at once, for you only: your browser remembers it, and other people keep
-their own.
+their own. **Reset to default** brings the green back.
 
 It is the color of buttons, links and the current page. The colors of states stay the same: blue is
 running, green completed and red failed. Text uses a darker shade of a light color, and in dark mode a
