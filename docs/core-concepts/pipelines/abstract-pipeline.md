@@ -294,7 +294,9 @@ A pipeline's run route follows its folder under `pipelines/`:
 | `pipelines/team_a/orders.py` | `POST /pipelines/team_a/orders/run` | `team_a` |
 
 The folder is only for URLs and grouping: pipeline names must still be unique across the whole
-project. `GET /pipelines` lists each pipeline with its `folder` and `run_path`.
+project. `GET /pipelines` lists each pipeline with its `folder` and `run_path`. `run_path` is `null` for
+a pipeline that has no run route because a parameter has a
+[reserved name](./pipeline-parameters.md).
 
 ## Rate limiting
 
