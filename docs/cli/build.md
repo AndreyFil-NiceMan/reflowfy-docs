@@ -40,7 +40,8 @@ Values come from flags first, then the environment, then `.env` in the current d
 ## Requirements
 
 - **Docker** with BuildKit (the default in current Docker). A missing `docker` gives a one-line
-  error.
+  error. When Docker is running but does not answer within 20 seconds, the command stops with
+  `Docker is not responding`: restart Docker and run it again.
 - **`pyproject.toml` and `uv.lock`.** The images run `uv sync --locked`, so the build refuses to
   start without them, and fails if `uv.lock` is stale: run `uv lock` (or `uv add <package>`)
   after changing dependencies.

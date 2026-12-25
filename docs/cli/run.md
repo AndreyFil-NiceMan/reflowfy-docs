@@ -26,7 +26,9 @@ Run it from the project root. It is `docker compose up` (and, with `--build`,
 ## Requirements
 
 - **Docker** on `PATH`. Without it the command stops with a one-line error
-  (`'docker' was not found on PATH; …`) instead of a traceback.
+  (`'docker' was not found on PATH; …`) instead of a traceback. With
+  `--build`, a Docker that does not answer within 20 seconds stops it with
+  `Docker is not responding`: restart Docker and run it again.
 - **`pyproject.toml` and `uv.lock`** for `--build`: the images install your dependencies with
   `uv sync --locked`. If either is missing the command exits with
   `Missing uv.lock. The images install dependencies from uv.lock: run reflowfy init for a pyproject.toml, then uv lock.`
