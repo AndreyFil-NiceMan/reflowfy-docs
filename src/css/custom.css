@@ -152,3 +152,45 @@ code {
 .menu__link--active:not(.menu__link--sublist) {
   font-weight: 600;
 }
+
+/* Search (@easyops-cn/docusaurus-search-local) */
+:root {
+  --ifm-navbar-search-input-background-color: var(--rf-sunken);
+  --ifm-navbar-search-input-color: var(--rf-ink);
+  --ifm-navbar-search-input-placeholder-color: var(--rf-ink-3);
+  --search-local-modal-background: var(--rf-surface);
+  --search-local-modal-shadow: 0 0 0 1px var(--rf-line-strong), 0 8px 24px rgb(0 0 0 / 0.16);
+  --search-local-hit-background: transparent;
+  --search-local-hit-shadow: none;
+  --search-local-hit-color: var(--rf-ink);
+  --search-local-hit-active-color: var(--rf-surface);
+  --search-local-muted-color: var(--rf-ink-3);
+}
+
+.navbar__search-input {
+  border: 1px solid var(--rf-line-strong);
+  border-radius: 6px;
+  font-family: inherit;
+}
+
+.navbar__search kbd {
+  background: var(--rf-surface);
+  border-color: var(--rf-line-strong);
+  box-shadow: none;
+}
+
+mark {
+  background: #fdeaa8;
+  color: #161b24;
+}
+
+/* The page with all results */
+#__docusaurus [class*='searchQueryInput'] {
+  border: 1px solid var(--rf-line-strong);
+  border-radius: 6px;
+  font-family: inherit;
+}
+
+#__docusaurus [class*='searchResultItem'] {
+  border-bottom-color: var(--rf-line);
+}
