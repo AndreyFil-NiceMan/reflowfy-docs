@@ -2,7 +2,7 @@
 
 Run after ``npm run build`` (it writes into the built site, so the same server serves both):
 
-    python3 -m reflowfy_docs.bundle --docs-root .. --out ../build --version 1.2.1 \\
+    python3 -m reflowfy_docs.bundle --docs-root .. --out ../build --version 1.3.0 \\
         --site https://docs.example.com
 
 Writes, under ``<out>``:
@@ -338,7 +338,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--docs-root", type=Path, required=True, help="reflowfy-docs checkout")
     parser.add_argument("--out", type=Path, required=True, help="the built site (build/)")
     parser.add_argument("--site", required=True, help="the address the site is served at")
-    parser.add_argument("--version", default=LATEST, help="the Reflowfy release, e.g. 1.2.1")
+    parser.add_argument("--version", default=LATEST, help="the Reflowfy release, e.g. 1.3.0")
     parser.add_argument("--commit", default="", help="the docs commit (default: git rev-parse)")
     parser.add_argument(
         "--mcp-url",

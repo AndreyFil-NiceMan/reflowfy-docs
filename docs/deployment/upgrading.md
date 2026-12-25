@@ -82,6 +82,31 @@ uv run reflowfy init ../compare --no-lock --agent none
 diff docker-compose.yml ../compare/docker-compose.yml
 ```
 
+## Upgrading to 1.3.0
+
+The [release notes](https://github.com/AndreyFil-NiceMan/reflowfy/releases/tag/1.3.0) have the full list.
+
+**Can break a pipeline**
+
+- **[Archaeologist](../operations/web-console.md) pushes plain values**, `[2838, 2839]`, where 1.2.1 pushed an
+  object per ID, `[{"order_id": 2838}, …]`. A pipeline that reads `record["order_id"]` must use `record`
+  itself, and one with `dedup_key = "order_id"` needs a function there. Only runs started from
+  Archaeologist are affected.
+
+**Can change what you see or parse**
+
+- **Archaeologist lists only the sources of your `sources/` folder**, no longer the pipelines. If the list is
+  empty, move the source into a function there and annotate it `-> BaseSource`.
+- **The number in a record's error message counts from 1**: "record 2 of 3", which was "index 1 of 3".
+- **`run_path` of `GET /pipelines` can be null**, for a pipeline whose parameter has a name the run route uses.
+- **`reflowfy build` and `run --build` stop after 20 seconds** when Docker does not respond. They used to wait
+  forever.
+
+**Good to know**
+
+- **The [web console](../operations/web-console.md) has a new look.** Pipelines, runs and schedules open in
+  a panel at the side instead of a page of their own. Old links still work.
+
 ## Upgrading to 1.2.1
 
 The number is small, but several things change. The

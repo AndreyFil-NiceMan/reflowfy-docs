@@ -13,7 +13,7 @@ dependencies = [
 dev = ["pytest>=8", "httpx>=0.27"]
 reflowfy = [
     "boto3>=1.45.0",
-    "reflowfy[rabbitmq]>=1.2.1",
+    "reflowfy[rabbitmq]>=1.3.0",
 ]
 
 [build-system]
