@@ -34,7 +34,7 @@ a token before you expose the API.
 | Page | What it is for |
 |---|---|
 | **Overview** | A [timeline](#move-through-time) of every run, past and scheduled, with the jobs they finished, what failed, and each pipeline's success |
-| **Executions** | Every run, newest first, by state and pipeline. Select a run to see its progress, errors and parameters at the side. **Open full page** has every job and error, and the buttons to pause, resume, cancel and retry |
+| **Executions** | Every run, newest first, by state and pipeline. [Select one](#look-at-a-run) to see everything about it at the side, and to pause, resume, cancel or retry it |
 | **Pipelines** | Every pipeline by folder, with its last run and next run. [Select one](#look-at-a-pipeline) to see its runs, steps, schedules and parameters at the side. **Run** opens a [form made from its parameters](#run-a-pipeline) |
 | **Errors** | Failed jobs of all pipelines, grouped by the kind of error |
 | **Schedules** | Cron schedules, the next to run first. Select one for its next times, parameters and recent runs, and to [pause or resume](./scheduling.md#pausing-and-resuming) it |
@@ -68,6 +68,24 @@ Select a pipeline to open it at the side. The list stays as you left it.
 | **Configuration** | The parameters and settings, and the command that tests the pipeline |
 
 The address in the browser names the open pipeline or run, so you can send it to someone.
+
+## Look at a run
+
+A run opens at the side of the page you are on, wherever you select it: in the list, on a pipeline, on
+an error or on a schedule. Close it to go on where you were.
+
+| Tab | What it shows |
+|---|---|
+| **Overview** | Why it failed, its jobs by state, the records it read and sent, and what started it. Select a state to list its jobs |
+| **Jobs** | Every job. Select one for [its steps and logs](#what-a-job-did) |
+| **Errors** | The failed jobs by kind of error, each with its own retry button |
+| **Child runs** | The run that started this one, and the runs it started |
+| **Timeline** | When it was created, planned and ended, and the result of its [end hook](./chaining.md#lifecycle-hooks) |
+| **Configuration** | Its parameters, mode and rate limits |
+
+The buttons are at the top: **Pause**, **Resume** and **Cancel** while it runs, **Retry failed jobs** or
+**Run again** after it. **More** has the others. A run read from the [run history](./history.md) has
+only its overview and jobs, and cannot be changed.
 
 ## Move through time
 
@@ -123,7 +141,7 @@ Besides the pipeline's parameters, a run takes three optional settings:
 - **Rate limit**, in jobs per minute, and **record rate limit**, in records per minute. Left empty,
   the pipeline's own [limits](./executions.md#rate-limits) apply; `0` means no limit.
 - **Reason**: [why you start the run](./executions.md#the-reason-for-a-run). It shows on the run's
-  page, but not for a run read from the [run history](./history.md), which does not keep it.
+  overview, but not for a run read from the [run history](./history.md), which does not keep it.
 
 Two things about the parameters:
 
@@ -215,7 +233,7 @@ The [DLQ](./scheduling.md#the-dlq-run-this-later) holds runs to start at a later
 its own parameters, limits and reason. Besides filling in a new one, you can start from a run or an
 entry that exists, and change it before you queue it:
 
-- **More**, then **Send to DLQ…**, on a run's page queues the same pipeline again.
+- **More**, then **Send to DLQ…**, at the top of a run queues the same pipeline again.
 - **Copy from an execution** on the DLQ page fills the form from a run you choose.
 - **Queue again…** on an entry of the DLQ page queues it once more.
 
@@ -224,7 +242,8 @@ button.
 
 ## Details at the side
 
-Selecting a job, for example, opens its details in a panel at the right, over the page. Drag the
+Selecting a pipeline, a run or a job opens its details in a panel at the right, over the page. One opened
+from another lies on top of it, and closing it takes you back. Drag the
 handle on the panel's left edge to make it wider or narrower, and double-click the edge to go back to the usual
 width. The button beside **Close** opens it over almost the whole page, and back. From the keyboard,
 move to the edge with Tab and use the left and right arrow keys. Your browser remembers the width.
