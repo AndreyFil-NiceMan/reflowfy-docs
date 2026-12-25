@@ -100,8 +100,7 @@ as the history is kept, up to 30 days unless you changed it.
 
 Select **Run** beside a pipeline. A panel opens at the side, with up to three steps:
 
-1. **Parameters**: what the pipeline runs with. **Start now** starts it at once, on the default
-   settings.
+1. **Parameters**: what the pipeline runs with.
 2. **When and how**: now or later, the mode and the limits. A run for later waits in the
    [DLQ](./scheduling.md#the-dlq-run-this-later).
 3. **Check and start**: what will run, and your reason. **Show request** gives the same run as a
