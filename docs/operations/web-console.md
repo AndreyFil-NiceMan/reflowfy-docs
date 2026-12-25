@@ -34,8 +34,8 @@ a token before you expose the API.
 | Page | What it is for |
 |---|---|
 | **Overview** | A [timeline](#move-through-time) of every run, past and scheduled, with the jobs they finished, what failed, and each pipeline's success |
-| **Executions** | Every run, newest first, by state and pipeline. A run's page has its progress, jobs, errors and settings, and the buttons to pause, resume, cancel and retry |
-| **Pipelines** | Each pipeline with its parameters, steps, source, destination and recent runs. **Run** opens a [form made from its parameters](#run-a-pipeline) |
+| **Executions** | Every run, newest first, by state and pipeline. Select a run to see its progress, errors and parameters at the side. **Open full page** has every job and error, and the buttons to pause, resume, cancel and retry |
+| **Pipelines** | Every pipeline by folder, with its last run and next run. [Select one](#look-at-a-pipeline) to see its runs, steps, schedules and parameters at the side. **Run** opens a [form made from its parameters](#run-a-pipeline) |
 | **Errors** | Failed jobs of all pipelines, grouped by the kind of error |
 | **Schedules** | Cron schedules, the next to run first. Select one for its next times, parameters and recent runs, and to [pause or resume](./scheduling.md#pausing-and-resuming) it |
 | **DLQ** | [Runs queued for a later time](#queue-a-run-for-later), and the archive of those that could not start |
@@ -47,6 +47,27 @@ file that does not load is listed on **Pipelines** with its error. **Ctrl K** or
 
 **New to it?** Select **Guide** in the sidebar. It walks you through the real pages: finding your way
 around, finding out why a run failed, running a pipeline, and pausing or cancelling one.
+
+## Look at a pipeline
+
+**Pipelines** lists every pipeline in its folder. Select a folder to close or open it; the browser
+remembers which ones you closed. A closed folder still shows how many of its pipelines are failing or
+running. Show only those that are failing, running, never run or have a paused schedule with the
+buttons above the list. **Failing** means that the last run failed, or that jobs of it have failed so far.
+
+**From and to** shows the icons of the source and the destination. Point at one to see its name.
+
+Select a pipeline to open it at the side. The list stays as you left it.
+
+| Tab | What it shows |
+|---|---|
+| **Overview** | The source, steps and destination, why the last run failed, and the newest runs |
+| **Runs** | The newest 50 runs |
+| **Performance** | The slowest steps, jobs per day and top errors. It needs the [run history](./history.md) |
+| **Schedules** | Each schedule and its next run, with **Pause** and **Resume** |
+| **Configuration** | The parameters and settings, and the command that tests the pipeline |
+
+The address in the browser names the open pipeline or run, so you can send it to someone.
 
 ## Move through time
 
@@ -81,12 +102,23 @@ as the history is kept, up to 30 days unless you changed it.
 
 ## Run a pipeline
 
-The form of a [push pipeline](../core-concepts/pipelines/push-pipeline.md) also has a box for its
+Select **Run** beside a pipeline. A panel opens at the side, with up to three steps:
+
+1. **Parameters**: what the pipeline runs with.
+2. **When and how**: now or later, the mode and the limits. A run for later waits in the
+   [DLQ](./scheduling.md#the-dlq-run-this-later).
+3. **Check and start**: what will run, and your reason. **Show request** gives the same run as a
+   `curl` command.
+
+A pipeline without parameters opens at the last step. After you start a run you stay where you were,
+and a message links to the run.
+
+The first step of a [push pipeline](../core-concepts/pipelines/push-pipeline.md) also has a box for its
 records: a JSON list of objects, or of strings such as `["29282", "34455"]`. Under the box it says
 what will be sent, for example "Pushes 2 strings." If the records are in Elasticsearch, you can
 [search for them](#find-records-in-elasticsearch) instead.
 
-Besides the pipeline's parameters, the form takes three optional settings for this run:
+Besides the pipeline's parameters, a run takes three optional settings:
 
 - **Rate limit**, in jobs per minute, and **record rate limit**, in records per minute. Left empty,
   the pipeline's own [limits](./executions.md#rate-limits) apply; `0` means no limit.
@@ -104,17 +136,18 @@ so: look at **Executions** before you try again.
 
 ## Find records in Elasticsearch
 
-**Archaeologist** fills the records of a push pipeline from an Elasticsearch search. On the
-pipeline's run page, select **Open Archaeologist**. A panel opens at the right, with three steps:
+**Archaeologist** fills the records of a push pipeline from an Elasticsearch search. In
+the first step of the run, select **Open Archaeologist**. It opens on top, with three steps:
 
 1. **Where to look**: one of your project's Elasticsearch sources, the index (a name, or a pattern
    such as `orders-*`), and the field that holds the ID, such as `order_id` or `customer.id`. `_id`
    is the document's own ID.
 2. **Which documents**: the query, in Elasticsearch JSON, such as `{"term": {"status": "failed"}}`.
 3. **Check and load**: how many records there are, and a list of the first IDs. **Approve and load**
-   puts them in the run form.
+   puts them in the run.
 
-Loading does not start anything. Fill in the rest of the form, then select **Start**.
+Loading does not start anything. Go on with the run, then start it within 30 minutes: the search is
+not kept longer, so such a run cannot be set for later.
 
 Only the IDs are pushed, as a plain list. Each ID is one record, and a number stays a number:
 
