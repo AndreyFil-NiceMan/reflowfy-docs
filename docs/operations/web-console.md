@@ -69,6 +69,9 @@ Select a pipeline to open it at the side. The list stays as you left it.
 
 The address in the browser names the open pipeline or run, so you can send it to someone.
 
+A pipeline that says **No run route** cannot be started from the console: one of its parameters has a
+[reserved name](../core-concepts/pipelines/pipeline-parameters.md). Rename the parameter.
+
 ## Look at a run
 
 A run opens at the side of the page you are on, wherever you select it: in the list, on a pipeline, on
@@ -86,6 +89,10 @@ an error or on a schedule. Close it to go on where you were.
 The buttons are at the top: **Pause**, **Resume** and **Cancel** while it runs, **Retry failed jobs** or
 **Run again** after it. **More** has the others. A run read from the [run history](./history.md) has
 only its overview and jobs, and cannot be changed.
+
+If the failures of a run are not in the run history yet, **Retry failed jobs** says so. Try again in a
+moment, or select **Requeue without history**: the jobs run again, and their failures are left out of
+the history for good.
 
 ## Move through time
 
@@ -111,6 +118,9 @@ With the timeline selected, the keys `+`, `-`, `←`, `→` and `0` (back to liv
   short runs: select it to zoom in on them.
 - The pale end of a running bar is where the run should finish if it goes on as it does now.
 - Point at an error to see which pipelines it hit.
+
+If ClickHouse does not answer, **Executions** lists only the runs that PostgreSQL still holds, and says
+so. The older runs come back by themselves once it answers.
 
 A run's jobs are drawn evenly over the time the run took, so in a range that cuts through a run the
 number of jobs is an estimate.
@@ -139,7 +149,8 @@ what will be sent, for example "Pushes 2 strings." If the records are in Elastic
 Besides the pipeline's parameters, a run takes three optional settings:
 
 - **Rate limit**, in jobs per minute, and **record rate limit**, in records per minute. Left empty,
-  the pipeline's own [limits](./executions.md#rate-limits) apply; `0` means no limit.
+  the pipeline's own [limits](./executions.md#rate-limits) apply; `0` means no limit. **The pipeline
+  decides** means that its code works out the limit for each run.
 - **Reason**: [why you start the run](./executions.md#the-reason-for-a-run). It shows on the run's
   overview, but not for a run read from the [run history](./history.md), which does not keep it.
 
@@ -148,6 +159,8 @@ Two things about the parameters:
 - A list is a JSON list, or its items with commas between them. Numbers are sent as numbers: write
   `"1", "2"` to send them as text.
 - An optional yes/no parameter with no default stays **Not set** until you choose.
+
+If you close the panel after you typed in it, the console asks before it discards what you typed.
 
 If the API does not answer after you start a run, the console cannot know whether it started, and says
 so: look at **Executions** before you try again.
