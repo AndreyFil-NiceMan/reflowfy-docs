@@ -98,12 +98,24 @@ as the history is kept, up to 30 days unless you changed it.
 
 ## Run a pipeline
 
-The form of a [push pipeline](../core-concepts/pipelines/push-pipeline.md) also has a box for its
+Select **Run** beside a pipeline. A panel opens at the side, with up to three steps:
+
+1. **Parameters**: what the pipeline runs with. **Start now** starts it at once, on the default
+   settings.
+2. **When and how**: now or later, the mode and the limits. A run for later waits in the
+   [DLQ](./scheduling.md#the-dlq-run-this-later).
+3. **Check and start**: what will run, and your reason. **Show request** gives the same run as a
+   `curl` command.
+
+A pipeline without parameters opens at the last step. After you start a run you stay where you were,
+and a message links to the run.
+
+The first step of a [push pipeline](../core-concepts/pipelines/push-pipeline.md) also has a box for its
 records: a JSON list of objects, or of strings such as `["29282", "34455"]`. Under the box it says
 what will be sent, for example "Pushes 2 strings." If the records are in Elasticsearch, you can
 [search for them](#find-records-in-elasticsearch) instead.
 
-Besides the pipeline's parameters, the form takes three optional settings for this run:
+Besides the pipeline's parameters, a run takes three optional settings:
 
 - **Rate limit**, in jobs per minute, and **record rate limit**, in records per minute. Left empty,
   the pipeline's own [limits](./executions.md#rate-limits) apply; `0` means no limit.
@@ -121,17 +133,18 @@ so: look at **Executions** before you try again.
 
 ## Find records in Elasticsearch
 
-**Archaeologist** fills the records of a push pipeline from an Elasticsearch search. On the
-pipeline's run page, select **Open Archaeologist**. A panel opens at the right, with three steps:
+**Archaeologist** fills the records of a push pipeline from an Elasticsearch search. In
+the first step of the run, select **Open Archaeologist**. It opens on top, with three steps:
 
 1. **Where to look**: one of your project's Elasticsearch sources, the index (a name, or a pattern
    such as `orders-*`), and the field that holds the ID, such as `order_id` or `customer.id`. `_id`
    is the document's own ID.
 2. **Which documents**: the query, in Elasticsearch JSON, such as `{"term": {"status": "failed"}}`.
 3. **Check and load**: how many records there are, and a list of the first IDs. **Approve and load**
-   puts them in the run form.
+   puts them in the run.
 
-Loading does not start anything. Fill in the rest of the form, then select **Start**.
+Loading does not start anything. Go on with the run, then start it within 30 minutes: the search is
+not kept longer, so such a run cannot be set for later.
 
 Only the ID is pushed, as one record per ID:
 
