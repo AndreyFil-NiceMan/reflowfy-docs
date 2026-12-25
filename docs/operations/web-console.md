@@ -50,12 +50,12 @@ around, finding out why a run failed, running a pipeline, and pausing or cancell
 
 ## Move through time
 
-Everything on the Overview is about the time range at its top: the timeline, the jobs finished, each
-pipeline's failures and success, and the errors under them.
+Everything on the Overview is about the time range at its top right: the jobs finished,
+the timeline with each pipeline's failures and success, and the errors.
 
 | To | Do this |
 |---|---|
-| Pick a range | Select the range at the top, then a quick range such as **Last 24 hours**, or exact times |
+| Pick a range | Select the range at the top, then a quick range such as **Last 24 hours**, or days on the calendar. Type the times under it for part of a day |
 | Zoom in | Drag across the timeline, or select **+** |
 | Zoom at the pointer | Hold **Ctrl** (**⌘** on a Mac) and scroll |
 | Move back or forward | Hold **Shift** and scroll, or select the arrows beside the range |
@@ -64,6 +64,10 @@ pipeline's failures and success, and the errors under them.
 
 With the timeline selected, the keys `+`, `-`, `←`, `→` and `0` (back to live) do the same.
 
+- Pipelines are listed under the folder their file is in. Select a folder to close it: one line then
+  shows when its pipelines ran, with their failed jobs and success. The button beside the filter
+  closes or opens every folder. Your browser remembers the closed ones.
+- **Jobs finished** always counts every pipeline, whatever the timeline is filtered to.
 - Select a bar to see its run at the side, without leaving the page. A bar with a number is several
   short runs: select it to zoom in on them.
 - The pale end of a running bar is where the run should finish if it goes on as it does now.
