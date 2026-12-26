@@ -37,14 +37,16 @@ Transformation 'look_up_customer' failed: record 23 (order_id 123): TimeoutError
 ## Name the record: `record_key`
 
 `record_key` is the field that identifies a record. Its value then stands beside the record's position
-in the error, the log line and the web console. It works with every `on_error`, and nothing else changes.
+in a transformation's error, the log line and the web console. It works with every `on_error`, and
+nothing else changes.
 
 - `record_key = "order_id"` is looked up at the top of the record, then under `data`, where a source
   puts what it fetched. For a deeper field use dots: `"customer.id"`.
 - The value must be text or a number. A record without one is named by its position only.
 - A **batch** step works on all records at once, so its error names one only when it is clear which
   record caused it: one that lacks a key.
-- The value is written to the logs and the database. Choose an ID, not an email address or a name.
+- The value is written to the logs and the database (the password in a URL is masked). Choose an ID,
+  not an email address or a name.
 
 It also shows in the `record_key` field of the `job_failed` and `record_failed` log lines, so you can
 search for one order.
@@ -64,6 +66,9 @@ What is kept is the record **as the source gave it**, so running it again runs e
 earlier step turned it into several records, all of them are held back, and so are the
 [pipelines](./chaining.md) it asked to start.
 
+If a later step drops the job with [`SkipJob`](../core-concepts/skipping.md), its failed records are
+still set aside.
+
 Use `"keep"` for errors that belong to single records. When a service is down, every record fails, and
 then the job fails too, as with `"fail"`.
 
@@ -74,9 +79,14 @@ The job fails with the record's error, and the reason, when:
 - **all** its records failed, or more than 100 of them;
 - its failed records take more than 1 MiB, or the run already keeps 10,000 failed records or 100 MiB;
 - the failed record is not valid JSON;
-- a **batch** step before this one returned new records. Reflowfy then cannot know which fetched record
-  the failed one came from. A batch step that returns the records it was given (a filter, a sort) is
-  fine. Put the step that can fail first, or make the batch step a per-record one.
+- a **batch** step before this one returned new records, or changed some and left out others (it may
+  have added them up). Reflowfy then cannot know which fetched records the failed one came from. A
+  batch step that only filters, sorts or changes the records it was given is fine. Put the step that
+  can fail first, or make the batch step a per-record one;
+- `define_transformations` adds the step only after another one ran. List it from the start.
+
+A job sent in slices under a [record rate limit](./executions.md#rate-limits) counts all its slices. It
+may have sent some of its records by the time it fails.
 
 These limits keep the database small: only failed records are stored in it, and their contents are
 deleted once they run again.
@@ -106,7 +116,21 @@ curl -X POST http://localhost:8001/executions/$ID/retry-failed-records
 A record that fails again is set aside again. If it was the only one in its job, that job fails, and
 **Retry failed jobs** runs it.
 
-The records that were sent the first time are not touched, so nothing is sent twice.
+The records that were sent the first time do not run again.
+
+:::note Steps that compare records
+When failed records run again, a batch step sees only them: a total or a ranking is of those records. In
+the first run it does not see them. In a [push pipeline](../core-concepts/pipelines/push-pipeline.md)
+with `define_source`, `pushed_records` then holds the pushed records that `record_key` matches to the
+failed ones, or the job's whole share when it matches none. So don't use `"keep"` in a pipeline where a
+step acts on a record that is missing, for example by marking it deleted.
+:::
+
+## Before you use it
+
+Upgrade the ReflowManager and the workers first. An older worker does not know `on_error="keep"` and
+cannot load the pipeline. If your pipeline already has an attribute called `record_key`, it must now
+be the name of a field, or be renamed.
 
 ## Where they show
 
@@ -117,7 +141,7 @@ The records that were sent the first time are not touched, so nothing is sent tw
 | Job `stats` | `records_failed`, for the job and for each step |
 | Metrics | `reflowfy_records_failed_total{pipeline, transformation}` |
 | [`on_execution_complete`](./chaining.md#lifecycle-hooks) | `summary.records_failed` |
-| `reflowfy test` | the failed records under their step, and their number in the last line; `--json` has `records_failed` and `failed_records` |
+| `reflowfy test` (it does not check the size limits) | the failed records under their step, and their number in the last line; `--json` has `records_failed` and `failed_records` |
 | [Tests](../testing/testing-pipelines.md) | `result.failed_records` |
 
 A run with failed records waiting is kept for `FAILED_EXECUTION_RETENTION_HOURS` (168), like one with
