@@ -173,6 +173,7 @@ that is not found) exits non-zero with stdout empty and the reason on stderr, so
       "records_fetched": 5,
       "records_out": 3,
       "records_skipped": 2,
+      "failed_records": [],
       "sent": false,
       "sent_count": 0,
       "jobs_dropped": [],
@@ -186,6 +187,7 @@ that is not found) exits non-zero with stdout empty and the reason on stderr, so
   ],
   "records_out": 3,
   "records_skipped": 2,
+  "records_failed": 0,
   "no_data": false,
   "ok": true
 }
