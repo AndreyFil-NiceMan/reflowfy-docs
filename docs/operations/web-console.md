@@ -34,7 +34,7 @@ a token before you expose the API.
 | Page | What it is for |
 |---|---|
 | **Overview** | A [timeline](#move-through-time) of every run, past and scheduled, with the jobs they finished, what failed, and each pipeline's success |
-| **Executions** | Every run, newest first, by state and pipeline. [Select one](#look-at-a-run) to see everything about it at the side, and to pause, resume, cancel or retry it |
+| **Executions** | Every run, newest first. [Filter and sort](#find-a-run) by the columns. [Select one](#look-at-a-run) to see everything about it at the side, and to pause, resume, cancel or retry it |
 | **Pipelines** | Every pipeline by folder, with its last run and next run. [Select one](#look-at-a-pipeline) to see its runs, steps, schedules and parameters at the side. **Run** opens a [form made from its parameters](#run-a-pipeline) |
 | **Errors** | Failed jobs of all pipelines, grouped by the kind of error |
 | **Schedules** | Cron schedules, the next to run first. Select one for its next times, parameters and recent runs, and to [pause or resume](./scheduling.md#pausing-and-resuming) it |
@@ -71,6 +71,31 @@ The address in the browser names the open pipeline or run, so you can send it to
 
 A pipeline that says **No run route** cannot be started from the console: one of its parameters has a
 [reserved name](../core-concepts/pipelines/pipeline-parameters.md). Rename the parameter.
+
+## Find a run
+
+On **Executions**, select the name of a column to filter by it, and the arrow beside the name to sort by
+it. Select the arrow again to turn the order around.
+
+| Column | Filter | Sort |
+|---|---|---|
+| **Started** | A time range | Newest or oldest first |
+| **Pipeline** | One pipeline or several. Search by name or folder; **Select all** picks what the search found, up to 100 at once | By name |
+| **Started by** | By hand or through the API, a schedule, the DLQ, a job, a hook | |
+| **Execution** | An ID, or how it begins | |
+| **Jobs** | **With failed jobs**, **No jobs** | Most or fewest first |
+| **Records out** | | Most or fewest first |
+| **Took** | | Longest or shortest first |
+| **State** | One state or several | |
+
+- Filters and order apply to every run, not only to the page you see. The number beside a choice says how
+  many runs it has with the other filters as they are.
+- The filters in use are listed above the table, with the number of runs that pass them all. Select **×**
+  to remove one, or **Clear all**.
+- The address in the browser holds the filters and the order, so you can bookmark a list or send it to
+  someone.
+- How far back the list goes depends on what is kept: about a day, or as long as the
+  [run history](./history.md) if it is turned on.
 
 ## Look at a run
 
