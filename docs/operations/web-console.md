@@ -106,7 +106,7 @@ an error or on a schedule. Close it to go on where you were.
 |---|---|
 | **Overview** | Why it failed, its jobs by state, the records it read and sent, and what started it. Select a state to list its jobs |
 | **Jobs** | Every job. Select one for [its steps and logs](#what-a-job-did) |
-| **Errors** | The failed jobs by kind of error, each with its own retry button |
+| **Errors** | The failed jobs by kind of error, each with its own retry button, and the [failed records](./failed-records.md) that were set aside |
 | **Child runs** | The run that started this one, and the runs it started |
 | **Timeline** | When it was created, planned and ended, and the result of its [end hook](./chaining.md#lifecycle-hooks) |
 | **Configuration** | Its parameters, mode and rate limits |
@@ -114,6 +114,9 @@ an error or on a schedule. Close it to go on where you were.
 The buttons are at the top: **Pause**, **Resume** and **Cancel** while it runs, **Retry failed jobs** or
 **Run again** after it. **More** has the others. A run read from the [run history](./history.md) has
 only its overview and jobs, and cannot be changed.
+
+If a run completed but some of its records failed, it is marked **N records failed** in the list, and
+**Retry failed records** runs only those again. The list then says, for each record, whether the job that runs it again has ended, and how.
 
 If the failures of a run are not in the run history yet, **Retry failed jobs** says so. Try again in a
 moment, or select **Requeue without history**: the jobs run again, and their failures are left out of

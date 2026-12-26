@@ -127,6 +127,7 @@ class Nightly(AbstractPipeline[DayParams]):
 | `records_in` | Records fetched. |
 | `records_out` | Records sent to the destination, after steps and dedup. |
 | `records_skipped`, `records_deduplicated` | Records dropped by `SkipRecord` / dedup. |
+| `records_failed` | [Records set aside](./failed-records.md) and not run again. |
 | `retries` | Job retries scheduled. |
 | `duration_seconds`, `created_at`, `finished_at` | Timing. |
 | `error_message` | The execution's error, if any. |

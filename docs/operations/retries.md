@@ -176,5 +176,6 @@ A job that succeeds after retries keeps `retry_count` and `error_history` in its
 
 - **A flaky remote call** (timeouts, 503s): a step retry on that source, step or destination. Cheapest: nothing is re-fetched or re-sent.
 - **An outage that lasts minutes**: `job_retry` with a backoff long enough to ride it out.
+- **A few bad records in good jobs**: `on_error="keep"` on the step, then [retry only those records](./failed-records.md).
 - **A whole batch of failures after an incident**: `POST /executions/{id}/retry-failed`, optionally with `?error_contains=`.
 - **Crashed workers**: nothing to do; lease recovery handles it.

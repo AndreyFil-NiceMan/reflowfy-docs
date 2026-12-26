@@ -132,6 +132,7 @@ run_pipeline("orders", records=rows, destination="real", allow_network=True)  # 
 | `records` | Every transformed record, sent or not. |
 | `fetched` | How many records the jobs fetched. |
 | `skip_reasons`, `records_skipped` | `SkipRecord` reasons with counts. |
+| `failed_records` | Records set aside by [`on_error="keep"`](../operations/failed-records.md): `position`, `record` (as fetched), `error`. |
 | `jobs_dropped` | The reason of each job dropped with `SkipJob`. |
 | `steps` | One `AppliedStep` per step: `name`, `mode`, `records_in`, `records_out`, `skip_reasons`, `duration`. |
 | `destinations` | What `define_destination` returned, per job. |
@@ -186,6 +187,17 @@ def test_add_tax():
 ```
 
 Pass an instance, or the class a `@transformation` decorator returns. It runs through the real runner (per-record steps with their real concurrency). A failure raises `TransformationError`, with the cause on `.original_error`.
+
+A step with [`on_error="keep"`](../operations/failed-records.md) does not raise for a record that fails, as in a job: the record is not in `out`, nor in `skipped`. It is in `failed_records` of the result:
+
+```python
+result = apply_transformation(price, make_records([{"id": 1}, {"id": 2}]))
+(failed,) = result.failed_records
+assert failed.record == {"data": {"id": 2}}
+assert "no price" in str(failed.error)
+```
+
+More than 100 of them raise. A job also fails when all its records do: test that with `run_pipeline`.
 
 Input helpers:
 
@@ -295,7 +307,8 @@ Notes:
 
 - The expected output is computed by **replaying the fixture as saved** (after redaction), and a second replay must match. If it does not, recording fails and names the fields to `--ignore`.
 - The run's `execution_id`, `batch_id` and `created_at` are saved and reused on replay, so stamping those needs no `--ignore`.
-- `--freeze-step` is for a step whose calls cannot be recorded (a database driver, gRPC, a raw socket) or that is random.
+- `--freeze-step` is for a step whose calls cannot be recorded (a database driver, gRPC, a raw socket) or that is random. A later `on_error="keep"` step still sets the right records aside. What the frozen step itself set aside is not in the replay, which does not run it.
+- A fixture also pins which records were set aside with `on_error="keep"`, and why (the type of the error).
 - Requests are matched by method, URL and a hash of the body, not by order, so concurrent per-record steps replay correctly. Request headers are never stored; response headers are, without `Set-Cookie`.
 - A step that reads a source itself gets back the types it got when recording (a `Decimal`, a `date`, a `UUID`, `bytes`). A value of another type cannot be stored: recording fails and names it, so freeze that step.
 - `--redact` masks the fields you name, in JSON answers (whatever their content type, one JSON value a line included) and in headers. A text parameter named like a credential (`page_token`) is masked too. The command says which parameters it masked, and which answers name a field but are not JSON and so could not be masked. Review the file before committing it.

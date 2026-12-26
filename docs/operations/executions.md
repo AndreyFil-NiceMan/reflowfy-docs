@@ -145,6 +145,7 @@ curl -X POST "http://localhost:8000/pipelines/orders_sync/run?region=eu&run_reas
 | `GET /executions/{id}/jobs?state=&limit=&offset=` | Manager | Job rows, oldest first. Page with `limit`/`offset` on large runs. |
 | `GET /executions/{id}/errors?limit=&offset=` | API, Manager | Failed jobs with error messages and tracebacks, oldest first: at most 1000 per request. |
 | `GET /executions/{id}/errors/page?limit=&cursor=` | API, Manager | The same rows as `{"items": [...], "next_cursor": ...}`, 100 by default. Pass `next_cursor` as `cursor` for the next page; it is `null` on the last one. |
+| `GET /executions/{id}/failed-records?limit=&offset=` | API, Manager | The records that `on_error="keep"` set aside, with their errors. See [Failed records](./failed-records.md). |
 | `GET /stats/overview`, `/stats/pipelines`, `/stats/pipelines/{name}`, `/stats/failures` | API, Manager | Aggregates across runs. |
 | `GET /stats/timeline?since=&until=&step=` | API, Manager | The jobs that finished in a time range, by outcome, with the records they sent: in total, per `step` seconds (at most a day, and at most 500 steps), per pipeline, and `before`, the range just as long before it. The range ends now at the latest. |
 | `GET /stats/errors?since=&until=&parts=` | API, Manager | The failed jobs of a time range by error type. With `parts`, `over_time` says how many failed in each equal part of the range. Filters: `pipeline`, `error_type`. |
@@ -152,6 +153,7 @@ curl -X POST "http://localhost:8000/pipelines/orders_sync/run?region=eu&run_reas
 `/executions/{id}/stats` includes:
 
 - `state`, `total_jobs`, and job counts: `jobs_pending`, `jobs_dispatched`, `jobs_running`, `jobs_completed`, `jobs_failed`, `jobs_cancelled`, `jobs_retry_scheduled`, `deduplicated_jobs`;
+- `records_failed`: [records set aside](./failed-records.md) and not run again yet;
 - `checkpoints` (jobs are saved in groups of `CHECKPOINT_BATCH_SIZE`) and `current_checkpoint`;
 - `runtime_params` (credentials masked; a push run shows `records` as `{"count": n}`), `rate_limit`, `record_rate_limit`, `rate_limit_changed_at` (set by a [change mid-run](#changing-a-rate-mid-run)), `error_message`;
 - `reason`: [why the run was started](#the-reason-for-a-run), `null` when none was given;
@@ -205,7 +207,7 @@ Each of these routes declares its answer in the OpenAPI document (`/openapi.json
 
 The API service publishes the same declarations for the manager routes it forwards. You can generate a typed client from its document, as the web console does.
 
-Finished executions and their jobs are deleted after `EXECUTION_RETENTION_HOURS` (default `24`; `0` keeps them forever). A run with a failed job is kept longer, `FAILED_EXECUTION_RETENTION_HOURS` (default `168`, never less than `EXECUTION_RETENTION_HOURS`; `0` keeps them forever), so `POST /executions/{id}/retry-failed` still finds its jobs. The child-run requests a purged run made go with it. With [run history](./history.md) on, a run is purged only once it is copied to ClickHouse (or `ANALYTICS_MAX_HOLD_HOURS` later).
+Finished executions and their jobs are deleted after `EXECUTION_RETENTION_HOURS` (default `24`; `0` keeps them forever). A run with a failed job or a [failed record](./failed-records.md) waiting is kept longer, `FAILED_EXECUTION_RETENTION_HOURS` (default `168`, never less than `EXECUTION_RETENTION_HOURS`; `0` keeps them forever), so `POST /executions/{id}/retry-failed` still finds its jobs. The child-run requests a purged run made go with it. With [run history](./history.md) on, a run is purged only once it is copied to ClickHouse (or `ANALYTICS_MAX_HOLD_HOURS` later).
 
 ## Live updates
 
@@ -242,6 +244,7 @@ curl -N -H "Authorization: Bearer $REFLOWFY_API_TOKEN" \
 | Resume | `POST /executions/{id}/resume` | Marks it `running` and starts a new dispatch loop, with the mode and rates the run was planned with. |
 | Cancel | `POST /executions/{id}/cancel` | Moves the run to `cancelled` and marks every job no worker has started `cancelled`. `409` if already finished. |
 | Retry failed | `POST /executions/{id}/retry-failed[?error_contains=text][&error_type=T]` | Requeues the failed jobs (optionally only those whose error contains the text, or whose error type is exactly `T`, as `GET /executions/{id}/errors?group=error_type` groups them), reopens the run and restarts dispatch. `409` while paused, and, with [run history](./history.md) on, when the run's failures cannot be copied to ClickHouse first (`?force=true` retries anyway). |
+| Retry failed records | `POST /executions/{id}/retry-failed-records` | Runs only the records that [`on_error="keep"`](./failed-records.md) set aside again. `409` while paused or still planning. |
 | Change rates | `PATCH /executions/{id}/rate-limit` | Changes the job and/or record rate while the run goes on. See [Changing a rate mid-run](#changing-a-rate-mid-run). `409` if already finished. |
 | Force state | `PATCH /executions/{id}/state` | Administrative override: only `failed` (with `error_message`) or `cancelled`, from a non-terminal state. |
 

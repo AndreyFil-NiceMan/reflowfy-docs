@@ -179,7 +179,7 @@ deployments in Kubernetes). Defaults are what the code uses when a variable is u
 | `CONTENT_DEDUP_SWEEP_INTERVAL_SECONDS` | `3600` | How often expired hashes and executions are purged. |
 | `CONTENT_DEDUP_PURGE_CHUNK_SIZE` | `10000` | Rows deleted per transaction. |
 | `EXECUTION_RETENTION_HOURS` | `24` | **Finished executions and their jobs are deleted this many hours after they end**, and so are finished DLQ entries. `0` keeps them forever. |
-| `FAILED_EXECUTION_RETENTION_HOURS` | `168` | An execution with a failed job is kept this long instead, so `/retry-failed` still has its jobs. Never shorter than `EXECUTION_RETENTION_HOURS`; `0` keeps them forever. |
+| `FAILED_EXECUTION_RETENTION_HOURS` | `168` | An execution with a failed job, or a [failed record](../operations/failed-records.md) not run again, is kept this long instead, so it can still be retried. Never shorter than `EXECUTION_RETENTION_HOURS`; `0` keeps them forever. |
 | `DLQ_ARCHIVE_RETENTION_HOURS` | `720` | How long archived DLQ entries (runs that could not be started) are kept. `0` keeps them forever, as does `EXECUTION_RETENTION_HOURS=0`. |
 
 In `local` mode the manager also runs the jobs, so the worker settings below apply to it too.
