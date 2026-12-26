@@ -137,7 +137,8 @@ curl -X POST "http://localhost:8000/pipelines/orders_sync/run?region=eu&run_reas
 
 | Route | Service | Returns |
 |-------|---------|---------|
-| `GET /executions?pipeline=&state=&limit=` | API, Manager | Runs, newest first. `latest=true`: only the newest run of each pipeline. |
+| `GET /executions` | API, Manager | Runs, newest first. See [Listing runs](#listing-runs). |
+| `GET /executions/counts` | API, Manager | How many runs the list has with the same filters: `total`, and for each choice of a filter (`pipelines`, `states`, `triggers`, `jobs`) how many it has with the other filters as they are. |
 | `GET /executions/{id}/status` | API | State, total/completed/failed jobs, success rate, error message, `no_data`. |
 | `GET /executions/{id}/stats` | Manager | Full statistics (below). |
 | `GET /executions/{id}/jobs?state=&limit=&offset=` | Manager | Job rows, oldest first. Page with `limit`/`offset` on large runs. |
@@ -159,6 +160,25 @@ curl -X POST "http://localhost:8000/pipelines/orders_sync/run?region=eu&run_reas
 - `hooks`: when the [lifecycle hook](./chaining.md#lifecycle-hooks) fired, finished, and its error if any.
 
 Every row the API returns hides credentials: declared secret fields, credential-named keys (`password`, `token`, `Authorization`, ...) and passwords inside URLs.
+
+### Listing runs
+
+`GET /executions` takes these query parameters. A run is listed when it passes all of them.
+
+| Parameter | What it does |
+|---|---|
+| `pipeline` | Runs of this pipeline. Repeat it for several: `pipeline=orders&pipeline=refunds` |
+| `state`, `triggered_by` | One value, or several separated by commas: `state=failed,cancelled` |
+| `jobs` | `failed`: runs with one or more failed jobs. `none`: runs that completed without any job. Both, separated by a comma, list either |
+| `id` | How the execution ID begins. For a run of a schedule or of the DLQ, the eight characters the web console shows work too |
+| `since`, `until` | Created at or after, and before, a time (UTC) |
+| `active_since` | Still open, or ended at or after a time |
+| `latest=true` | Only the newest run of each pipeline |
+| `sort` | `created_at` (default), `pipeline`, `jobs`, `records_out` or `duration`. A run that is still open lasts until now |
+| `order` | `desc` (default) or `asc` |
+| `limit`, `before` | Rows per page, 50 by default and at most 500. For the next page, pass the ID of the last run as `before`, with the same `sort` and `order` |
+
+`GET /executions/counts` takes the filters alone.
 
 ### What each route answers
 
