@@ -119,6 +119,7 @@ With the timeline selected, the keys `+`, `-`, `←`, `→` and `0` (back to liv
 - A run is **Partly failed** when all its jobs ended and only some of them failed. Its bar is green with a
   red end as long as the share that failed. A bar that is all red is a run where no job succeeded, or that
   stopped before all its jobs ran.
+  In the lists and in the API the state of such a run is **Failed**.
 - An empty outline is a run with **No jobs**: it completed, but the source had nothing to process.
 - The pale end of a running bar is where the run should finish if it goes on as it does now.
 - Point at an error to see which pipelines it hit.
