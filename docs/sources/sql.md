@@ -22,7 +22,7 @@ from reflowfy import sql_source
 | `batch_size` | `int` | `1000` | Width of each id range (ids, not rows) |
 | `params` | `dict` | `None` | Values for hand-written `:name` binds in the query |
 | `retry` | `RetryConfig` | `None` | Retry a failed fetch inside the job. See [Retries](../operations/retries.md) |
-| `**engine_kwargs` | | | Passed to `sqlalchemy.create_engine` (`pool_pre_ping=True` is set unless you override it) |
+| `**engine_kwargs` | | | Passed to `sqlalchemy.create_engine` (`pool_pre_ping=True` and `hide_parameters=True` are set unless you override them; the second keeps SQLAlchemy from listing the bound values in an error's text) |
 
 Each row becomes one record, `{"data": {column: value, ...}}`.
 
@@ -126,7 +126,7 @@ A colon in a string literal, a quoted name or a comment is text (`'{"a":1}'`, `"
 
 Two columns with one name (`SELECT o.id, c.id ...`) leave one key in the record, the last one's value. The log says so once (`sql_duplicate_columns`): name them apart with `AS`.
 
-Error messages show the template as `{{ … }}`, never the value.
+Reflowfy's own error messages show the template as `{{ … }}`, never the value. A database can quote a value in its error; Reflowfy leaves out the usual forms of it, see [Redaction](../core-concepts/secrets-and-auth.md#redaction-in-api-responses).
 
 :::caution Behaviour change
 Older versions substituted template values as text, so `'{{ status }}'` was the documented style. Such queries now raise `SqlTemplateError`: remove the quotes, and add `| ident` to any template that names a table or column.

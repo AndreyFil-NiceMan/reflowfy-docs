@@ -152,9 +152,11 @@ Every manager route that returns a job, execution, schedule or DLQ row (such as 
 - the source's declared credential fields, and any credential-named key at any depth, become `"***"`;
 - a URL's password becomes `***` (`postgresql://app:***@db:5432/orders`);
 - a `secret()` reference is shown as `{"$secret": "ENV_NAME"}`, since the name is not a secret;
-- passwords inside URLs are also masked in the `error_message`, `hook_error` and `error` texts, since a driver error can quote its connection URL.
+- passwords inside URLs are also masked in the `error_message`, `hook_error` and `error` texts, since a driver error can quote its connection URL, and in the reasons a step gives for skipping a record or a job.
 
-Only the responses are redacted; the stored rows are unchanged. That is why `secret()` matters: redaction keeps a literal password out of API responses, but not out of the database or Kafka.
+The text of a refused request (a 400, 404 or 422, your own `validate_parameters` message among them) and every log line are masked in the same way: passwords and credentials in URLs become `***`. Where the text is an error's, the bound values and the statement a database quotes (`[parameters: ...]`, `LINE 1: ...`) are left out too, in the forms PostgreSQL and SQLAlchemy usually write them. A database can still quote a value in another form.
+
+Only the responses are redacted; the stored rows are unchanged, except that the reason of a skipped record is masked before it is counted and stored. That is why `secret()` matters: redaction keeps a literal password out of API responses, but not out of the database or Kafka.
 
 The same applies to run parameters: a credential passed as a parameter (`{"api_token": "..."}` in `/run`) is hidden in responses by its key name but stored with the execution. Prefer environment variables for credentials.
 
