@@ -79,13 +79,14 @@ The job fails with the record's error, and the reason, when:
 - **all** its records failed, or more than 100 of them;
 - its failed records take more than 1 MiB, or the run already keeps 10,000 failed records or 100 MiB;
 - the failed record is not valid JSON;
-- a **batch** step before this one returned new records or changed them. It may have added records up
-  into others, so Reflowfy cannot know which fetched records the failed one is made of;
+- a **batch** step before this one returned new records, changed them, or wrote to `runtime_params`. It
+  may have added records up, so Reflowfy cannot know which fetched records the failed one is made of;
 - `define_transformations` adds the step only after another one ran. List it from the start.
 
 A batch step before this one that only filters or sorts is fine, and so is any batch step after it. When
 a batch step is in the way, put the step that can fail before it, or make the batch step a
-[per-record](../core-concepts/per-record-and-async.md) one.
+[per-record](../core-concepts/per-record-and-async.md) one. A step that adds records up then does so
+without the failed ones: see [the note below](#run-them-again).
 
 A job sent in slices under a [record rate limit](./executions.md#rate-limits) counts all its slices. It
 may have sent some of its records by the time it fails.
