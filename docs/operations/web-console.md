@@ -168,7 +168,8 @@ so: look at **Executions** before you try again.
 ## Find records in Elasticsearch
 
 **Archaeologist** fills the records of a push pipeline from an Elasticsearch search. In
-the first step of the run, select **Open Archaeologist**. It opens on top, with three steps:
+the first step of the run, select **Open Archaeologist**. It opens in place of the run's panel, which
+keeps what you filled in, with three steps:
 
 1. **Where to look**: one of your project's Elasticsearch sources, the index (a name, or a pattern
    such as `orders-*`), and the field that holds the ID, such as `order_id` or `customer.id`. `_id`
@@ -256,7 +257,8 @@ button.
 ## Details at the side
 
 Selecting a pipeline, a run or a job opens its details in a panel at the right, over the page. One opened
-from another lies on top of it, and closing it takes you back. Drag the
+from another takes its place: **Back** above its title, or Esc, returns to the first as you left it.
+**Close**, or a click beside the panel, closes them all. Drag the
 handle on the panel's left edge to make it wider or narrower, and double-click the edge to go back to the usual
 width. The button beside **Close** opens it over almost the whole page, and back. From the keyboard,
 move to the edge with Tab and use the left and right arrow keys. Your browser remembers the width.
