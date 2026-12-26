@@ -89,7 +89,7 @@ All knobs are keyword-only.
 | `per_record` | all steps | `False` | Call the function once per record instead of once per job |
 | `concurrency` | per-record `async def` | `TRANSFORM_CONCURRENCY` (16) | Records in flight at once. Must be at least 1 |
 | `timeout` | per-record `async def` | none | Seconds allowed per record call. A timeout raises `TimeoutError("timed out after Ns")`, which then follows `on_error` |
-| `on_error` | per-record steps | `"fail"` | `"fail"`: a record whose call raised fails the job, naming its index. `"skip"`: that record is dropped, with the exception's type name as the skip reason |
+| `on_error` | per-record steps | `"fail"` | `"fail"`: a record whose call raised fails the job, naming its index. `"skip"`: that record is dropped, with the exception's type name as the skip reason. `"keep"`: the job sends its other records, and that one can be [run again on its own](../operations/failed-records.md) |
 | `retry` | all steps | none | A `RetryConfig` to retry a failing call inside the job; see [Retries](../operations/retries.md) |
 
 A knob that cannot apply raises `TypeError` when the function is decorated:
@@ -108,6 +108,8 @@ async def geocode(record, runtime_params):
 ```
 
 A record whose call raised, or timed out, is dropped and counted with its exception type as the reason (`TimeoutError`, `HTTPStatusError`, ...), never the message, since a message can carry record values. Be aware this also hides your own bugs: a `KeyError` from an unexpected record shape becomes a skip with reason `KeyError`. Check the skip reasons in your tests (see [Testing pipelines](../testing/testing-pipelines.md)).
+
+To run the failed records again later instead of dropping them, use `on_error="keep"`: see [Failed records](../operations/failed-records.md).
 
 `SkipRecord` and `SkipJob` keep their meaning whatever `on_error` says.
 

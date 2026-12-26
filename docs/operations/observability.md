@@ -106,6 +106,8 @@ space in the address if you use one: `https://kibana.internal/s/ops`.
 | `job_processing`, `job_completed`, `job_failed`, `job_empty` | worker | A job's lifecycle. |
 | `job_dropped` | worker | Dropped by `SkipJob` (with `skip_reason`). |
 | `records_skipped`, `record_skipped` | worker | Records dropped by `SkipRecord` (the second, per record, only when `extra=` was given). |
+| `record_failed` | worker | A record a step failed on and set aside ([`on_error="keep"`](./failed-records.md)), with its `record_key`. |
+| `failed_records_requeued` | manager | A run's failed records were put in new jobs. |
 | `records_deduplicated`, `job_deduplicated` | worker | Content deduplication dropped records. |
 | `dedup_waiting` | worker | A job waits for a running job that holds some of its records ([overlapping runs](./deduplication.md#overlapping-runs)). |
 | `job_timed_out`, `worker_stuck_exit` | worker | A job ran past [`JOB_TIMEOUT_SECONDS`](./executions.md#job-time-limit); its code could not be stopped, so the worker exits. |
@@ -147,6 +149,7 @@ space in the address if you use one: `https://kibana.internal/s/ops`.
 | `reflowfy_job_processing_duration_seconds` | histogram | `pipeline` | Time per job. |
 | `reflowfy_records_processed_total` | counter | `pipeline` | Records sent. |
 | `reflowfy_records_skipped_total` | counter | `pipeline`, `transformation` | Records dropped with `SkipRecord`, an invalid `record_type`, or `on_error="skip"`. |
+| `reflowfy_records_failed_total` | counter | `pipeline`, `transformation` | Records set aside with `on_error="keep"`. |
 | `reflowfy_source_fetches_total` | counter | `pipeline`, `source` | Sources read by a pipeline's own code, inside a transformation or hook. |
 | `reflowfy_records_deduplicated_total` | counter | `pipeline` | Records not sent because another job already sent them. |
 | `reflowfy_step_retries_total` | counter | `pipeline`, `step` | Step retries inside jobs. |
@@ -227,6 +230,7 @@ Each job row has a `stats` JSON, returned by `GET /executions/{id}/jobs`:
 | `destination_write_time` | Seconds spent sending. |
 | `timeline` | When each step of the job's last run began, how long it took, and which one failed. See [below](#timeline). |
 | `records_skipped`, `record_skip_reasons` | Records dropped and why (`{"reason": count}`). |
+| `records_failed` | Records [set aside](./failed-records.md) by `on_error="keep"`. |
 | `skip_reason` | Why the job was dropped with `SkipJob`. |
 | `records_deduplicated` | Records dropped by content deduplication. |
 | `dedup_waits` | Times the job waited for another job's records, only when it did. |

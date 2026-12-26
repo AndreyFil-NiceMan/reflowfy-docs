@@ -1,0 +1,122 @@
+---
+sidebar_position: 3
+description: "Name the record in an error, send a job's good records when some fail, and run only the failed ones again."
+---
+
+# Failed records
+
+When a per-record step fails on one record, the whole job fails by default: its other records are not
+sent, and a retry runs all of them again. Two settings change that. `record_key` puts the record's own
+ID in the error, and `on_error="keep"` sends the good records and keeps only the failed ones, to be run
+again on their own.
+
+```python
+from reflowfy import AbstractPipeline, Record, RuntimeParams, transformation
+
+
+@transformation(per_record=True, timeout=10, on_error="keep")
+async def look_up_customer(record: Record, runtime_params: RuntimeParams) -> Record:
+    customer = await fetch_customer(record["data"]["customer_id"])   # your own lookup
+    return {**record, "customer": customer}
+
+
+class Orders(AbstractPipeline[RuntimeParams]):
+    name = "orders"
+    record_key = "order_id"
+
+    def define_transformations(self, records, runtime_params):
+        return [look_up_customer]
+```
+
+If the lookup of order 123 times out, the job sends its other records and logs:
+
+```text
+Transformation 'look_up_customer' failed: record 23 (order_id 123): TimeoutError: timed out after 10s; the job goes on without it
+```
+
+## Name the record: `record_key`
+
+`record_key` is the field that identifies a record. Its value then stands beside the record's position
+in the error, the log line and the web console. It works with every `on_error`, and nothing else changes.
+
+- `record_key = "order_id"` is looked up at the top of the record, then under `data`, where a source
+  puts what it fetched. For a deeper field use dots: `"customer.id"`.
+- The value must be text or a number. A record without one is named by its position only.
+- The value is written to the logs and the database. Choose an ID, not an email address or a name.
+
+It also shows in the `record_key` field of the `job_failed` and `record_failed` log lines, so you can
+search for one order.
+
+## Keep the failed records: `on_error="keep"`
+
+| `on_error` | A record whose call raised or timed out |
+|---|---|
+| `"fail"` (default) | fails the job |
+| `"skip"` | is dropped and counted: it is gone |
+| `"keep"` | is set aside, to be run again: the job sends the others |
+
+The step's own [`retry`](./retries.md#step-retries-retryconfig) comes first: a record is set aside after its last
+attempt. The run ends `completed`, and says how many records failed.
+
+What is kept is the record **as the source gave it**, so running it again runs every step on it. If an
+earlier step turned it into several records, all of them are held back, and so are the
+[pipelines](./chaining.md) it asked to start.
+
+Use `"keep"` for errors that belong to single records. When a service is down, every record fails, and
+then the job fails too, as with `"fail"`.
+
+### When the job fails anyway
+
+The job fails with the record's error, and the reason, when:
+
+- **all** its records failed, or more than 100 of them;
+- its failed records take more than 1 MiB, or the run already keeps 10,000 failed records or 100 MiB;
+- the failed record is not valid JSON;
+- a **batch** step before this one returned new records. Reflowfy then cannot know which fetched record
+  the failed one came from. A batch step that returns the records it was given (a filter, a sort) is
+  fine. Put the step that can fail first, or make the batch step a per-record one.
+
+These limits keep the database small: only failed records are stored in it, and their contents are
+deleted once they run again.
+
+`on_error="keep"` is for transformations. A [per-record destination](../destinations/per-record-destinations.md)
+takes `"fail"` or `"skip"`. [`job_retry`](./retries.md#job-retries-job_retry) retries failed jobs, not
+records that were set aside.
+
+## Run them again
+
+In the [web console](./web-console.md), open the run and select **Retry failed records**. The **Errors**
+tab lists each record with its error.
+
+Or use the API:
+
+```bash
+curl http://localhost:8001/executions/$ID/failed-records
+curl -X POST http://localhost:8001/executions/$ID/retry-failed-records
+# {"execution_id": "...", "requeued": 4, "left": 0}
+```
+
+| Route | Service | What it does |
+|---|---|---|
+| `GET /executions/{id}/failed-records?limit=&offset=` | API, Manager | The failed records, those still waiting first: `record_key`, `position`, `transformation`, `error_type`, `error_message`, `job_id`, and `retry_job_id` once one ran again. Never the contents. 100 by default, at most 1000. |
+| `POST /executions/{id}/retry-failed-records` | API, Manager | Runs them again, through every step, in new jobs of the same run, which opens again. At most 1000 a call; `left` says how many still wait. `409` while the run is paused or still planning. |
+
+A record that fails again is set aside again. If it was the only one in its job, that job fails, and
+**Retry failed jobs** runs it.
+
+The records that were sent the first time are not touched, so nothing is sent twice.
+
+## Where they show
+
+| Where | What |
+|---|---|
+| Logs | a `record_failed` warning for each record (`record_key`, `record_index`, `transformation`, `error_type`); `failed_records_requeued` when they run again |
+| `/executions/{id}/stats` | `records_failed`: how many wait to be run again. `records_in` leaves them out until they are |
+| Job `stats` | `records_failed`, for the job and for each step |
+| Metrics | `reflowfy_records_failed_total{pipeline, transformation}` |
+| [`on_execution_complete`](./chaining.md#lifecycle-hooks) | `summary.records_failed` |
+| `reflowfy test` | the failed records under their step, and their number in the last line; `--json` has `records_failed` and `failed_records` |
+| [Tests](../testing/testing-pipelines.md) | `result.failed_records` |
+
+A run with failed records waiting is kept for `FAILED_EXECUTION_RETENTION_HOURS` (168), like one with
+failed jobs. The [run history](./history.md) in ClickHouse does not hold them.

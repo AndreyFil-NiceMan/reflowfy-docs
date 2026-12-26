@@ -76,6 +76,7 @@ const mainSidebar: SidebarsConfig[string] = [
       'operations/web-console',
       'operations/executions',
       'operations/retries',
+      'operations/failed-records',
       'operations/deduplication',
       'operations/scheduling',
       'operations/chaining',

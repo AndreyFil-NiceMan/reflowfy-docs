@@ -132,6 +132,7 @@ run_pipeline("orders", records=rows, destination="real", allow_network=True)  # 
 | `records` | Every transformed record, sent or not. |
 | `fetched` | How many records the jobs fetched. |
 | `skip_reasons`, `records_skipped` | `SkipRecord` reasons with counts. |
+| `failed_records` | Records set aside by [`on_error="keep"`](../operations/failed-records.md): `position`, `record` (as fetched), `error`. |
 | `jobs_dropped` | The reason of each job dropped with `SkipJob`. |
 | `steps` | One `AppliedStep` per step: `name`, `mode`, `records_in`, `records_out`, `skip_reasons`, `duration`. |
 | `destinations` | What `define_destination` returned, per job. |

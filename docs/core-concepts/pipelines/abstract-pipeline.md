@@ -234,6 +234,7 @@ the worker instead. Declare the keys you attach with `job(...)` in the params ty
 | `schedules` | `[]` | `[ScheduledRun(name, cron, params)]`. See [Scheduling](../../operations/scheduling.md). |
 | `enable_duplicate_records` | `True` | `False` sends each record at most once per destination. See [Deduplication](../../operations/deduplication.md). |
 | `dedup_key` | `None` | What identifies a record for deduplication. |
+| `record_key` | `None` | The field that names a record in errors and logs. See [Failed records](../../operations/failed-records.md). |
 | `job_retry` | `None` | A `JobRetryConfig` to retry failed jobs. See [Retries](../../operations/retries.md). |
 | `record_type` | `None` | A `TypedRecord[...]` checked right after fetch. See [Typed Records](./typed-records.md). |
 | `on_invalid_record` | `"fail"` | `"skip"` drops records that do not match `record_type`. |

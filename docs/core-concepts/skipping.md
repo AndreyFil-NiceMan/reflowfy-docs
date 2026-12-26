@@ -4,13 +4,14 @@ sidebar_position: 6
 
 # Skipping Records and Jobs
 
-Not every record should be sent, and sometimes a whole job has nothing to do. Reflowfy gives you three ways to drop work without failing:
+Not every record should be sent, and sometimes a whole job has nothing to do. Reflowfy gives you these ways to drop work without failing:
 
 | How | Drops | Reason kept? | Where |
 |---|---|---|---|
 | Return `None` (or `[]`) | one record | no (a silent filter) | per-record transformation |
 | `raise SkipRecord("why")` | one record | yes: logged, stored on the job, counted | per-record transformation (or per-record destination) |
 | `on_error="skip"` | one record whose call raised | yes: the exception's type name | per-record transformation (or per-record destination) |
+| `on_error="keep"` | one record whose call raised, until you [run it again](../operations/failed-records.md) | yes: the error, with the record | per-record transformation |
 | `raise SkipJob("why")` | the whole job | yes: logged, stored on the job, counted | source `fetch`, any transformation, `define_transformations`, `define_destination` |
 
 A skip is never a failure: the job still completes. What makes it different from an ordinary success is that it shows up in logs, job stats and metrics (see [Where skips show](#where-skips-show)).
@@ -75,7 +76,7 @@ async def geocode(record, runtime_params):
     ...
 ```
 
-A record whose call raised, or timed out, is dropped through the same path as `SkipRecord`, with the exception's **type name** as the reason (`TimeoutError`, `HTTPStatusError`, ...). The message is not used, since it can carry record values. This also turns your own bugs into skips (a `KeyError` becomes reason `KeyError`), so check skip reasons in tests. It also hides outages from [job retries](../operations/retries.md): when a dependency is down every record is skipped, the job completes, and `job_retry` never sees a failure. Use `on_error="skip"` for errors that belong to one record (a 404 for that id); for a dependency that can be down, let the job fail (`"fail"`, the default) and retry it. A step returning the wrong type still fails the job. See [Per-record and async transformations](./per-record-and-async.md#on_errorskip).
+A record whose call raised, or timed out, is dropped through the same path as `SkipRecord`, with the exception's **type name** as the reason (`TimeoutError`, `HTTPStatusError`, ...). The message is not used, since it can carry record values. This also turns your own bugs into skips (a `KeyError` becomes reason `KeyError`), so check skip reasons in tests. It also hides outages from [job retries](../operations/retries.md): when a dependency is down every record is skipped, the job completes, and `job_retry` never sees a failure. Use `on_error="skip"` for errors that belong to one record (a 404 for that id). To run those records again later instead of losing them, use [`on_error="keep"`](../operations/failed-records.md); for a dependency that can be down, let the job fail (`"fail"`, the default) and retry it. A step returning the wrong type still fails the job. See [Per-record and async transformations](./per-record-and-async.md#on_errorskip).
 
 ## Dropping a whole job: `SkipJob`
 
