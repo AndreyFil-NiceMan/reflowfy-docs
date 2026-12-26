@@ -66,7 +66,7 @@ What is kept is the record **as the source gave it**, so running it again runs e
 earlier step turned it into several records, all of them are held back, and so are the
 [pipelines](./chaining.md) it asked to start.
 
-If a later step drops the job with [`SkipJob`](../core-concepts/skipping.md), its failed records are
+If this step or a later one drops the job with [`SkipJob`](../core-concepts/skipping.md), its failed records are
 still set aside.
 
 Use `"keep"` for errors that belong to single records. When a service is down, every record fails, and
@@ -79,11 +79,15 @@ The job fails with the record's error, and the reason, when:
 - **all** its records failed, or more than 100 of them;
 - its failed records take more than 1 MiB, or the run already keeps 10,000 failed records or 100 MiB;
 - the failed record is not valid JSON;
-- a **batch** step before this one returned new records, or changed some and left out others (it may
-  have added them up). Reflowfy then cannot know which fetched records the failed one came from. A
-  batch step that only filters, sorts or changes the records it was given is fine. Put the step that
-  can fail first, or make the batch step a per-record one;
+- a **batch** step before this one returned new records. Reflowfy then cannot know which fetched
+  records the failed one came from;
+- a **batch** step before this one changed records, and it or a later step left some out. It may have
+  added those up into the others, and they would be lost;
 - `define_transformations` adds the step only after another one ran. List it from the start.
+
+A batch step that only filters or sorts is fine, and so is one that changes the records when none is left
+out after it. When a batch step is in the way, put the step that can fail before it, or make the batch
+step a per-record one.
 
 A job sent in slices under a [record rate limit](./executions.md#rate-limits) counts all its slices. It
 may have sent some of its records by the time it fails.
@@ -120,10 +124,13 @@ The records that were sent the first time do not run again.
 
 :::note Steps that compare records
 When failed records run again, a batch step sees only them: a total or a ranking is of those records. In
-the first run it does not see them. In a [push pipeline](../core-concepts/pipelines/push-pipeline.md)
-with `define_source`, `pushed_records` then holds the pushed records that `record_key` matches to the
-failed ones, or the job's whole share when it matches none. So don't use `"keep"` in a pipeline where a
-step acts on a record that is missing, for example by marking it deleted.
+the first run, the steps after the one that failed do not see them. A batch step or `define_destination`
+that calls `start_pipeline` calls it again, for the failed records.
+
+In a [push pipeline](../core-concepts/pipelines/push-pipeline.md) with `define_source`,
+`runtime_params["pushed_records"]` is still the job's whole share, also for the records that were sent
+the first time. So don't use `"keep"` in a pipeline where a step acts on a pushed value without a
+record, for example by marking it deleted: it would do so for the records that were sent.
 :::
 
 ## Before you use it
