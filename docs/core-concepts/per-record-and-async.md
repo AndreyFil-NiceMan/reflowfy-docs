@@ -104,10 +104,10 @@ Values out of range (`concurrency=0`, `timeout=0`, `on_error="ignore"`) raise `V
 
 A timeout stops the step at an `await`. It cannot stop code that blocks inside an `async def`: `time.sleep`, `requests`, a synchronous database driver, or a long calculation. Such a call runs to its end, and nothing else of the job runs meanwhile. The records waiting beside it can then time out **in its place**, and with `on_error="skip"` they are dropped.
 
-When a step blocks for a second or more in total (or for its own `timeout`, if that is shorter), Reflowfy names it:
+When a step blocks for a second or more in total (or for half of its own `timeout`, if that is shorter), Reflowfy names it:
 
 - the warning `step_blocks_event_loop`, with the transformation and `blocked_seconds`;
-- `blocked_ms` on that step in the job's `stats.steps`.
+- `blocked_ms` on that step in the job's `stats.steps`, unless the step failed the job: then only the warning has it.
 
 So if records are skipped with the reason `TimeoutError`, look for that warning before blaming the service you call. To fix it, await an async client (`httpx.AsyncClient`, `asyncio.sleep`), or write the step as a plain `def`, which runs in a thread. `asyncio.to_thread` also keeps the step from blocking and lets `timeout` end the wait, but the call itself goes on in its thread until it returns.
 
