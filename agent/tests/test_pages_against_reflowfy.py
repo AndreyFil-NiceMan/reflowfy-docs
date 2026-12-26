@@ -30,7 +30,7 @@ PAGES = bundle.collect(REPO, "https://reflowfy.dev")
 IDS = {p.id for p in PAGES}
 
 # Names the pages describe that are on reflowfy's main but not yet in the release on PyPI
-# (1.2.1 is the latest). Empty it when the next release is out.
+# (1.3.0 is the latest). Empty it when the next release is out.
 NEXT_RELEASE: Set[str] = set()
 
 

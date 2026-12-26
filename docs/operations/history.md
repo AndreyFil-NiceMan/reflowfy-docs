@@ -51,7 +51,7 @@ Credentials are masked as the API shows them. History is kept `ANALYTICS_RETENTI
    | `CLICKHOUSE_URL` | | ClickHouse's HTTP interface (`http://` or `https://`) |
    | `CLICKHOUSE_USER` / `CLICKHOUSE_PASSWORD` | `default` / empty | the writer |
    | `CLICKHOUSE_DATABASE` | `reflowfy` | |
-   | `CLICKHOUSE_CLUSTER` | | a replicated cluster: tables made `ON CLUSTER` |
+   | `CLICKHOUSE_CLUSTER` | | the cluster's name, when ClickHouse has several servers ([below](#clickhouse-with-several-servers)) |
    | `CLICKHOUSE_CA_CERTS` | | a CA file for `https` |
    | `ANALYTICS_RETENTION_DAYS` | `30` | the tables' TTL; run `init` again after changing it |
    | `ANALYTICS_SYNC_INTERVAL_SECONDS` | `10` | how often the manager copies (and at once when a run ends) |
@@ -75,6 +75,20 @@ The manager does not create or change tables. If they are missing it copies noth
 **After an upgrade, run `reflowfy analytics init` again** when `reflowfy analytics status` says a
 version is not applied. Until then the manager copies nothing (and keeps the runs in PostgreSQL, up
 to `ANALYTICS_MAX_HOLD_HOURS`); it catches up afterwards.
+
+## ClickHouse with several servers
+
+Set `CLICKHOUSE_CLUSTER` to the cluster's name (`default` in Bitnami's chart), for
+`reflowfy analytics init` and for the manager. The tables are then made `ON CLUSTER` and
+replicated, which needs ClickHouse Keeper.
+
+Reflowfy keeps the whole history in **one shard**: it does not spread it over the others. So
+`CLICKHOUSE_URL` must reach the replicas of one shard only, never an address that picks any
+server.
+
+If `init` fails with `Database reflowfy does not exist`, `CLICKHOUSE_CLUSTER` is not set and
+the address goes to several servers: one of them got the database and another the next statement.
+Set both as above and run `init` again.
 
 ## How the copy behaves
 

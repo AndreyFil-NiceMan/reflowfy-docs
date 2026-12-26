@@ -256,10 +256,12 @@ button.
 ## Details at the side
 
 Selecting a pipeline, a run or a job opens its details in a panel at the right, over the page. One opened
-from another lies on top of it, and closing it takes you back. Drag the
+from another lies on top of it, a little narrower, and closing it takes you back. Each panel has its
+own width, so resizing the one on top leaves the one under it in place. Drag the
 handle on the panel's left edge to make it wider or narrower, and double-click the edge to go back to the usual
 width. The button beside **Close** opens it over almost the whole page, and back. From the keyboard,
-move to the edge with Tab and use the left and right arrow keys. Your browser remembers the width.
+move to the edge with Tab and use the left and right arrow keys. Your browser remembers the width
+of the first panel.
 
 ## Use dark mode
 

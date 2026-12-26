@@ -11,7 +11,7 @@ description: What's shipped in Reflowfy today, and what's planned.
 What Reflowfy does today, and what comes after that. Priorities may
 change.
 
-## Shipped (current: 1.2.1)
+## Shipped (current: 1.3.0)
 
 - **Kafka-native scale**: every job is a Kafka message; workers scale from 0 → N on queue lag with KEDA. Workers fetch their own slice of the source, so no records travel through Kafka.
 - **Built-in connectors**: sources for Elasticsearch (snapshot or range windows), SQL (bound-parameter templates), REST APIs and S3; destinations for Kafka, RabbitMQ, IBM MQ, HTTP APIs, S3 and Console — plus [custom sources](sources/custom-sources.md).
