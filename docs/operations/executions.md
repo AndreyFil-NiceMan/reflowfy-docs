@@ -138,6 +138,7 @@ curl -X POST "http://localhost:8000/pipelines/orders_sync/run?region=eu&run_reas
 | Route | Service | Returns |
 |-------|---------|---------|
 | `GET /executions` | API, Manager | Runs, newest first. See [Listing runs](#listing-runs). |
+| `GET /executions/page` | API, Manager | The same runs in any order, as `{"items": [...], "next_cursor": ...}`. |
 | `GET /executions/counts` | API, Manager | How many runs the list has with the same filters: `total`, and for each choice of a filter (`pipelines`, `states`, `triggers`, `jobs`) how many it has with the other filters as they are. |
 | `GET /executions/{id}/status` | API | State, total/completed/failed jobs, success rate, error message, `no_data`. |
 | `GET /executions/{id}/stats` | Manager | Full statistics (below). |
@@ -163,7 +164,8 @@ Every row the API returns hides credentials: declared secret fields, credential-
 
 ### Listing runs
 
-`GET /executions` takes these query parameters. A run is listed when it passes all of them.
+`GET /executions/page` returns `{"items": [...], "next_cursor": ...}`, and `GET /executions` the rows
+alone, newest first. Both take these filters. A run is listed when it passes all of them.
 
 | Parameter | What it does |
 |---|---|
@@ -173,10 +175,27 @@ Every row the API returns hides credentials: declared secret fields, credential-
 | `id` | How the execution ID begins. For a run of a schedule or of the DLQ, the eight characters the web console shows work too |
 | `since`, `until` | Created at or after, and before, a time (UTC) |
 | `active_since` | Still open, or ended at or after a time |
-| `latest=true` | Only the newest run of each pipeline |
+
+`limit` is the number of rows: 50 by default, at most 500.
+
+`GET /executions/page` also takes:
+
+| Parameter | What it does |
+|---|---|
 | `sort` | `created_at` (default), `pipeline`, `jobs`, `records_out` or `duration`. A run that is still open lasts until now |
 | `order` | `desc` (default) or `asc` |
-| `limit`, `before` | Rows per page, 50 by default and at most 500. For the next page, pass the ID of the last run as `before`, with the same `sort` and `order` |
+| `cursor` | The `next_cursor` of the page before, with the same `sort` and `order`. It is `null` on the last page |
+
+While you page, an open run lasts until the time you read the first page. A run whose jobs or records
+change meanwhile moves in an order by them: it can be listed again, or not at all in the pages after.
+
+`GET /executions` also takes:
+
+| Parameter | What it does |
+|---|---|
+| `before` | The ID of the last run of the page before |
+| `offset` | How many rows to pass over |
+| `latest=true` | Only the newest run of each pipeline |
 
 `GET /executions/counts` takes the filters alone.
 

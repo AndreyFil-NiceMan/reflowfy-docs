@@ -80,7 +80,7 @@ it. Select the arrow again to turn the order around.
 | Column | Filter | Sort |
 |---|---|---|
 | **Started** | A time range | Newest or oldest first |
-| **Pipeline** | One pipeline or several. Search by name or folder; **Select all** picks what the search found | By name |
+| **Pipeline** | One pipeline or several. Search by name or folder; **Select all** picks what the search found, up to 100 at once | By name |
 | **Started by** | By hand or through the API, a schedule, the DLQ, a job, a hook | |
 | **Execution** | An ID, or how it begins | |
 | **Jobs** | **With failed jobs**, **No jobs** | Most or fewest first |
