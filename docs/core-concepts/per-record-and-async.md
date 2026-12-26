@@ -109,6 +109,8 @@ When a step blocks for a second or more in total (or for half of its own `timeou
 - the warning `step_blocks_event_loop`, with the transformation and `blocked_seconds`;
 - `blocked_ms` on that step in the job's `stats.steps`, unless the step failed the job: then only the warning has it.
 
+Blocks shorter than about 0.1 seconds are not counted.
+
 So if records are skipped with the reason `TimeoutError`, look for that warning before blaming the service you call. To fix it, await an async client (`httpx.AsyncClient`, `asyncio.sleep`), or write the step as a plain `def`, which runs in a thread. `asyncio.to_thread` also keeps the step from blocking and lets `timeout` end the wait, but the call itself goes on in its thread until it returns.
 
 A plain `def` has no timeout of its own. To limit a whole job, set [`JOB_TIMEOUT_SECONDS`](../operations/executions.md#job-time-limit) on the workers.
