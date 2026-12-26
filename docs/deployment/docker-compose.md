@@ -143,7 +143,8 @@ docker compose exec reflow-manager reflowfy analytics init
 
 The manager reaches it as `http://clickhouse:8123` (user `default`, password
 `CLICKHOUSE_PASSWORD`, default `reflowfy`). To use another ClickHouse, set `CLICKHOUSE_URL`,
-`CLICKHOUSE_USER` and `CLICKHOUSE_PASSWORD` in `.env` and leave the profile off. See
+`CLICKHOUSE_USER` and `CLICKHOUSE_PASSWORD` (and `CLICKHOUSE_CLUSTER`, when it has several servers)
+in `.env` and leave the profile off. See
 [Run history](../operations/history.md).
 
 ## Trying distributed mode locally
