@@ -122,7 +122,9 @@ A record that fails again is set aside again. If it was the only one in its job,
 The records that were sent the first time do not run again.
 
 :::note Steps that compare records
-When failed records run again, a batch step sees only them: a total or a ranking is of those records. In
+When failed records run again, `define_transformations` and the batch steps see only them: a total or a
+ranking, wherever it is made or kept, is of those records. So don't combine `"keep"` with a total that
+takes the place of the records it is made of: when that one fails, the others are not run again. In
 the first run, the steps after the one that failed do not see them. A batch step or `define_destination`
 that calls `start_pipeline` calls it again, for the failed records.
 
