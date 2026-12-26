@@ -42,6 +42,8 @@ in the error, the log line and the web console. It works with every `on_error`, 
 - `record_key = "order_id"` is looked up at the top of the record, then under `data`, where a source
   puts what it fetched. For a deeper field use dots: `"customer.id"`.
 - The value must be text or a number. A record without one is named by its position only.
+- A **batch** step works on all records at once, so its error names one only when it is clear which
+  record caused it: one that lacks a key.
 - The value is written to the logs and the database. Choose an ID, not an email address or a name.
 
 It also shows in the `record_key` field of the `job_failed` and `record_failed` log lines, so you can
