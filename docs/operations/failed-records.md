@@ -91,8 +91,8 @@ without the failed ones: see [the note below](#run-them-again).
 A job sent in slices under a [record rate limit](./executions.md#rate-limits) counts all its slices. It
 may have sent some of its records by the time it fails.
 
-These limits keep the database small: only failed records are stored in it, and their contents are
-deleted once they run again.
+These limits keep the database small: only failed records are stored in it, and they are deleted with
+their run.
 
 `on_error="keep"` is for transformations. A [per-record destination](../destinations/per-record-destinations.md)
 takes `"fail"` or `"skip"`. [`job_retry`](./retries.md#job-retries-job_retry) retries failed jobs, not
@@ -113,13 +113,17 @@ curl -X POST http://localhost:8001/executions/$ID/retry-failed-records
 
 | Route | Service | What it does |
 |---|---|---|
-| `GET /executions/{id}/failed-records?limit=&offset=` | API, Manager | The failed records, those still waiting first: `record_key`, `position`, `transformation`, `error_type`, `error_message`, `job_id`, and `retry_job_id` once one ran again. Never the contents. 100 by default, at most 1000. |
+| `GET /executions/{id}/failed-records?limit=&offset=` | API, Manager | The failed records, those still waiting first: `record_key`, `position`, `transformation`, `error_type`, `error_message`, `job_id`, and, once one is retried, `retry_job_id` and `retry_state`: the job that runs it again and that job's state. Never the contents. 100 by default, at most 1000. |
 | `POST /executions/{id}/retry-failed-records` | API, Manager | Runs them again, through every step, in new jobs of the same run, which opens again. At most 1000 a call; `left` says how many still wait. `409` while the run is paused or still planning. |
 
 A record that fails again is set aside again. If it was the only one in its job, that job fails, and
 **Retry failed jobs** runs it.
 
 The records that were sent the first time do not run again.
+
+If you cancel the run (or it fails) before a retry sent any of its records, they wait again, and you can
+retry them later. If the retry had sent some of its records when the run ended, the rest are not sent,
+as with any cancelled job.
 
 :::note Steps that compare records
 When failed records run again, `define_transformations` and the batch steps see only them: a total or a
@@ -144,13 +148,13 @@ be the name of a field, or be renamed.
 
 | Where | What |
 |---|---|
-| Logs | a `record_failed` warning for each record (`record_key`, `record_index`, `transformation`, `error_type`); `failed_records_requeued` when they run again |
+| Logs | a `record_failed` warning for each record (`record_key`, `record_index`, `transformation`, `error_type`); `failed_records_requeued` when they are retried; `failed_records_returned` when that retry was cancelled and they wait again |
 | `/executions/{id}/stats` | `records_failed`: how many wait to be run again. `records_in` leaves them out until they are |
 | Job `stats` | `records_failed`, for the job and for each step |
 | Metrics | `reflowfy_records_failed_total{pipeline, transformation}` |
 | [`on_execution_complete`](./chaining.md#lifecycle-hooks) | `summary.records_failed` |
 | `reflowfy test` (it does not check the size limits) | the failed records under their step, and their number in the last line; `--json` has `records_failed` and `failed_records` |
-| [Tests](../testing/testing-pipelines.md) | `result.failed_records` |
+| [Tests](../testing/testing-pipelines.md) | `failed_records`, of `run_pipeline` and of `apply_transformation` |
 
 A run with failed records waiting is kept for `FAILED_EXECUTION_RETENTION_HOURS` (168), like one with
 failed jobs. The [run history](./history.md) in ClickHouse does not hold them.

@@ -108,6 +108,7 @@ space in the address if you use one: `https://kibana.internal/s/ops`.
 | `records_skipped`, `record_skipped` | worker | Records dropped by `SkipRecord` (the second, per record, only when `extra=` was given). |
 | `record_failed` | worker | A record a step failed on and set aside ([`on_error="keep"`](./failed-records.md)), with its `record_key`. |
 | `failed_records_requeued` | manager | A run's failed records were put in new jobs. |
+| `failed_records_returned` | manager, worker | Such a job was cancelled before it sent anything: its records wait again. |
 | `records_deduplicated`, `job_deduplicated` | worker | Content deduplication dropped records. |
 | `dedup_waiting` | worker | A job waits for a running job that holds some of its records ([overlapping runs](./deduplication.md#overlapping-runs)). |
 | `step_blocks_event_loop` | worker, `reflowfy test` | The event loop stood still for a second or more in all (or half the step's own `timeout`) while an `async def` transformation ran, usually because it ran code that does not `await`, so the other records had to wait and may have timed out in its place (`transformation`, `blocked_seconds`). See [What `timeout` can stop](../core-concepts/per-record-and-async.md#what-timeout-can-stop). |

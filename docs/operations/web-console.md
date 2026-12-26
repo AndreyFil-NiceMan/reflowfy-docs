@@ -91,7 +91,7 @@ The buttons are at the top: **Pause**, **Resume** and **Cancel** while it runs, 
 only its overview and jobs, and cannot be changed.
 
 If a run completed but some of its records failed, it is marked **N records failed** in the list, and
-**Retry failed records** runs only those again.
+**Retry failed records** runs only those again. The list then says, for each record, whether the job that runs it again has ended, and how.
 
 If the failures of a run are not in the run history yet, **Retry failed jobs** says so. Try again in a
 moment, or select **Requeue without history**: the jobs run again, and their failures are left out of
