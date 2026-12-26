@@ -88,16 +88,34 @@ All knobs are keyword-only.
 | `name` | all steps | the function's name | Name in logs, metrics and `reflowfy test`. Must be unique. Also accepted as the first positional argument: `@transformation("enrich_v2")` |
 | `per_record` | all steps | `False` | Call the function once per record instead of once per job |
 | `concurrency` | per-record `async def` | `TRANSFORM_CONCURRENCY` (16) | Records in flight at once. Must be at least 1 |
-| `timeout` | per-record `async def` | none | Seconds allowed per record call. A timeout raises `TimeoutError("timed out after Ns")`, which then follows `on_error` |
+| `timeout` | `async def` | none | Seconds allowed per record call, or for the whole batch without `per_record=True`. Raises `TimeoutError("timed out after Ns")`, which then follows `on_error` and `retry`. See [What `timeout` can stop](#what-timeout-can-stop) |
 | `on_error` | per-record steps | `"fail"` | `"fail"`: a record whose call raised fails the job, naming its index. `"skip"`: that record is dropped, with the exception's type name as the skip reason |
 | `retry` | all steps | none | A `RetryConfig` to retry a failing call inside the job; see [Retries](../operations/retries.md) |
 
 A knob that cannot apply raises `TypeError` when the function is decorated:
 
-- `concurrency`, `timeout` or `on_error` on a batch step (without `per_record=True`);
-- `concurrency` or `timeout` on a per-record **`def`**: its records run one at a time in a thread, where a running call cannot be interrupted.
+- `concurrency` or `on_error` on a batch step (without `per_record=True`);
+- `timeout` on a plain **`def`**, batch or per-record: it runs in a thread, where a running call cannot be interrupted;
+- `concurrency` on a per-record **`def`**: its records run one at a time.
 
 Values out of range (`concurrency=0`, `timeout=0`, `on_error="ignore"`) raise `ValueError`.
+
+### What `timeout` can stop
+
+A timeout stops the step at an `await`. It cannot stop code that blocks inside an `async def`: `time.sleep`, `requests`, a synchronous database driver, or a long calculation. Such a call runs to its end, and nothing else of the job runs meanwhile. The records waiting beside it can then time out **in its place**, and with `on_error="skip"` they are dropped.
+
+When a step blocks for a second or more in total (or for half of its own `timeout`, if that is shorter), Reflowfy names it:
+
+- the warning `step_blocks_event_loop`, with the transformation and `blocked_seconds`;
+- `blocked_ms` on that step in the job's `stats.steps`, unless the step failed the job: then only the warning has it.
+
+Stops shorter than about 0.1 seconds are not counted, but short blocks that follow each other, as those of many records at once do, can count as one stop.
+
+So if records are skipped with the reason `TimeoutError`, look for that warning before blaming the service you call. To fix it, await an async client (`httpx.AsyncClient`, `asyncio.sleep`), or write the step as a plain `def`, which runs in a thread. `asyncio.to_thread` around a call that waits (a database, `requests`) also keeps the step from blocking and lets `timeout` end the wait, but the call itself goes on in its thread until it returns.
+
+A long calculation in Python is different: threads of one process take turns, so many of them at once, from this step or from other runs of a manager in local mode, can hold up the event loop as well. The warning then names the step that was running, which may not be the cause. Keep such calculations in plain `def` steps, and use distributed mode, where a worker runs one job at a time.
+
+A plain `def` has no timeout of its own. To limit a whole job, set [`JOB_TIMEOUT_SECONDS`](../operations/executions.md#job-time-limit) on the workers.
 
 ### `on_error="skip"`
 
@@ -166,13 +184,13 @@ Build the step **inside** `define_transformations` (`return [RiskScore()]`), as 
 
 `apply_record` follows the same [return contract](#what-a-per-record-step-may-return) as the decorator. For a synchronous per-record class, subclass `SyncRecordTransformation` and implement `apply_record_sync(record, runtime_params)` (it may not set `concurrency` or `timeout`).
 
-For an async **batch** step with state, subclass `AsyncTransformation` and implement `async def apply_async(self, records, runtime_params)`.
+For an async **batch** step with state, subclass `AsyncTransformation` and implement `async def apply_async(self, records, runtime_params)`. It has no `timeout` setting: use `asyncio.wait_for` inside `apply_async`.
 
 ## Shared `runtime_params`: read, don't write
 
 The concurrent records of one step share the same `runtime_params` dict. Read from it; do not write to it from a per-record step. Steps themselves still run one after another, so a batch step can pass a value to later steps (see [Transformations](./transformations.md#runtime-context-in-transformations)).
 
-Retries and rate limits for the remote calls a step makes are yours to write (or use `retry=`); the framework only caps the concurrency and the per-record timeout.
+Retries and rate limits for the remote calls a step makes are yours to write (or use `retry=`); the framework only caps the concurrency and the time (`timeout`).
 
 ## Async pipeline hooks
 

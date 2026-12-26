@@ -55,7 +55,8 @@ A [per-record destination](../destinations/per-record-destinations.md) can raise
 Reasons are **counted** (in job stats and metrics), so they must group: write `"user inactive"`, not `f"user {user_id} inactive"`. Never put a record value in a reason. Limits per step:
 
 - at most **20 distinct reasons**; further ones are counted under `(other reasons)`;
-- at most **200 characters** per reason (longer ones are cut).
+- at most **200 characters** per reason (longer ones are cut);
+- a password or credential in a URL is replaced by `***` before the reason is counted, in `reflowfy test` and in your own tests too. Assert the masked text there.
 
 ### Per-record values: `extra=`
 
