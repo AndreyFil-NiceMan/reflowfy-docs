@@ -109,7 +109,7 @@ When a step blocks for a second or more in total (or for half of its own `timeou
 - the warning `step_blocks_event_loop`, with the transformation and `blocked_seconds`;
 - `blocked_ms` on that step in the job's `stats.steps`, unless the step failed the job: then only the warning has it.
 
-Blocks shorter than about 0.1 seconds are not counted.
+Stops shorter than about 0.1 seconds are not counted, but short blocks that follow each other, as those of many records at once do, count as one stop.
 
 So if records are skipped with the reason `TimeoutError`, look for that warning before blaming the service you call. To fix it, await an async client (`httpx.AsyncClient`, `asyncio.sleep`), or write the step as a plain `def`, which runs in a thread. `asyncio.to_thread` around a call that waits (a database, `requests`) also keeps the step from blocking and lets `timeout` end the wait, but the call itself goes on in its thread until it returns.
 
