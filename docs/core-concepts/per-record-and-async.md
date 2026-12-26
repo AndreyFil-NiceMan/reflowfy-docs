@@ -111,7 +111,9 @@ When a step blocks for a second or more in total (or for half of its own `timeou
 
 Blocks shorter than about 0.1 seconds are not counted.
 
-So if records are skipped with the reason `TimeoutError`, look for that warning before blaming the service you call. To fix it, await an async client (`httpx.AsyncClient`, `asyncio.sleep`), or write the step as a plain `def`, which runs in a thread. `asyncio.to_thread` also keeps the step from blocking and lets `timeout` end the wait, but the call itself goes on in its thread until it returns.
+So if records are skipped with the reason `TimeoutError`, look for that warning before blaming the service you call. To fix it, await an async client (`httpx.AsyncClient`, `asyncio.sleep`), or write the step as a plain `def`, which runs in a thread. `asyncio.to_thread` around a call that waits (a database, `requests`) also keeps the step from blocking and lets `timeout` end the wait, but the call itself goes on in its thread until it returns.
+
+A long calculation in Python is different: threads of one process take turns, so many of them at once, from this step or from other runs of a manager in local mode, can hold up the event loop as well. The warning then names the step that was running, which may not be the cause. Keep such calculations in plain `def` steps, and use distributed mode, where a worker runs one job at a time.
 
 A plain `def` has no timeout of its own. To limit a whole job, set [`JOB_TIMEOUT_SECONDS`](../operations/executions.md#job-time-limit) on the workers.
 

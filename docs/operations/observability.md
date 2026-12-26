@@ -108,7 +108,7 @@ space in the address if you use one: `https://kibana.internal/s/ops`.
 | `records_skipped`, `record_skipped` | worker | Records dropped by `SkipRecord` (the second, per record, only when `extra=` was given). |
 | `records_deduplicated`, `job_deduplicated` | worker | Content deduplication dropped records. |
 | `dedup_waiting` | worker | A job waits for a running job that holds some of its records ([overlapping runs](./deduplication.md#overlapping-runs)). |
-| `step_blocks_event_loop` | worker, `reflowfy test` | An `async def` transformation ran code that does not `await` for a second or more in all, so the other records had to wait and may have timed out in its place (`transformation`, `blocked_seconds`). See [What `timeout` can stop](../core-concepts/per-record-and-async.md#what-timeout-can-stop). |
+| `step_blocks_event_loop` | worker, `reflowfy test` | The event loop stood still for a second or more in all (or half the step's own `timeout`) while an `async def` transformation ran, usually because it ran code that does not `await`, so the other records had to wait and may have timed out in its place (`transformation`, `blocked_seconds`). See [What `timeout` can stop](../core-concepts/per-record-and-async.md#what-timeout-can-stop). |
 | `job_timed_out`, `worker_stuck_exit` | worker | A job ran past [`JOB_TIMEOUT_SECONDS`](./executions.md#job-time-limit); its code could not be stopped, so the worker exits. |
 | `api_requests_retried` | worker | How many of a job's per-record requests were retried. |
 | `job_payload_by_reference` | manager | A job too large for Kafka was [sent as a reference](../core-concepts/execution-modes.md). |
