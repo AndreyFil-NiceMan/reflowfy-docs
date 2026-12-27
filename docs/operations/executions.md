@@ -576,7 +576,7 @@ The new rates are saved on the execution, so a resumed run keeps them, and the s
 | `EXECUTION_MODE` | `local` in the scaffolded compose | `local` or `distributed`, the manager's default mode. |
 | `MAX_IN_FLIGHT_JOBS` | `1000` | Jobs `dispatched` or `running` at once per execution. |
 | `RECORD_RATE_BACKLOG_SECONDS` | `5` | Seconds of its rate a [record-limited](#jobs-in-flight-under-a-record-limit) run keeps in flight. |
-| `RECORD_RATE_PARK_SECONDS` | `30` | Worker: seconds of records a [record-limited](#long-jobs-park-between-slices) job sends before it parks; `0` never parks. A value that is not a number stops the worker at startup. |
+| `RECORD_RATE_PARK_SECONDS` | `30` | Manager and worker: seconds of records a [record-limited](#long-jobs-park-between-slices) job sends before it parks; `0` never parks. A value that is not a number stops the manager and the workers at startup. |
 | `RECORD_RATE_JOBS_IN_FLIGHT` | `2` | Fewest jobs in flight per 6000 records/min for a record-limited run. |
 | `CHECKPOINT_BATCH_SIZE` | `1000` | Jobs saved per planning group. A group whose jobs carry many records is written in several inserts of about 4 MiB, so a large push does not spike PostgreSQL's memory. |
 | `DRIVER_LEASE_SECONDS` | `60` | How long before another manager takes over an execution's dispatch. |

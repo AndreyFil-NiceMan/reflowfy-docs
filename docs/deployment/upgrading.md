@@ -95,7 +95,8 @@ diff docker-compose.yml ../compare/docker-compose.yml
 - **Pods no longer get a Kubernetes API token.** If a pipeline or an injected sidecar calls the Kubernetes API,
   set `automountServiceAccountToken: true` under each service that needs it: `worker`, and `reflowManager`
   for sources and hooks.
-- **A worker does not start with a `RECORD_RATE_PARK_SECONDS` that is not a number.** It used to run with 30.
+- **The manager and the workers do not start with a `RECORD_RATE_PARK_SECONDS` that is not a number.** They
+  used to run with 30.
 
 **Can change what you see or parse**
 
@@ -105,6 +106,11 @@ diff docker-compose.yml ../compare/docker-compose.yml
   with no records.
 - **`POST /run` answers `502`** when something other than the manager answers at the manager's address. It
   used to be a `422`.
+- **The CLI takes `.env` from the nearest folder above** when the current one has none. Check that no other
+  project's `.env` lies there.
+- **Stricter tests.** With `reflowfy.testing`, a mocked `aiohttp` answer with an empty body and no JSON type
+  raises `ContentTypeError` in `json()`, as the real client does, and `record_fixture` refuses a parameter the
+  pipeline does not declare.
 - **`reflowfy init` exits with code 1** when it cannot write a file.
 - **Took** in the web console counts from when a run started, not from when it was asked for.
 
