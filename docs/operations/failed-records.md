@@ -127,7 +127,7 @@ curl -X POST http://localhost:8001/executions/$ID/retry-failed-records
 | Route | Service | What it does |
 |---|---|---|
 | `GET /executions/{id}/failed-records?limit=&offset=` | API, Manager | The failed records, those still waiting first: `record_key`, `position`, `transformation`, `error_type`, `error_message`, `job_id`, and, once one is retried, `retry_job_id` and `retry_state`: the job that runs it again and that job's state. Never the contents. 100 by default, at most 1000. |
-| `POST /executions/{id}/retry-failed-records` | API, Manager | Runs them again, through every step, in new jobs of the same run, which opens again. At most 1000 a call; `left` says how many still wait. `409` while the run is paused or still planning, or when every waiting record failed again in a retry that has not sent anything yet. |
+| `POST /executions/{id}/retry-failed-records` | API, Manager | Runs them again, through every step, in new jobs of the same run, which opens again. At most 1000 a call; `left` says how many still wait. `409` while the run is paused or still planning, or when every waiting record failed again in a retry that has not sent anything yet. If the run ended before that retry did (its worker died, say), the run opens again with this answer, so that the retry can finish. |
 
 A record that fails again is set aside again. If it was the only one in its job, that job fails, and
 **Retry failed jobs** runs it.
@@ -140,7 +140,7 @@ as with any cancelled job.
 
 Under a record rate limit, a retry can fail before it sends anything, with some of its records set aside
 again. Those cannot be run by themselves yet: select **Retry failed jobs** first, which runs that retry.
-If it can never send, cancel the run while it is tried again: all its records then wait again.
+They stay with it for as long as it cannot send.
 
 :::note Steps that compare records
 When failed records run again, `define_transformations` and the batch steps see only them: a total or a
@@ -165,7 +165,7 @@ be the name of a field, or be renamed.
 
 | Where | What |
 |---|---|
-| Logs | a `record_failed` warning for each record (`record_key`, `record_index`, `transformation`, `error_type`); `failed_records_requeued` when they are retried; `failed_records_returned` when that retry was cancelled and they wait again; `failed_records_deleted` when the contents of those that went well are deleted (`failed_records_not_deleted` when that failed) |
+| Logs | a `record_failed` warning for each record (`record_key`, `record_index`, `transformation`, `error_type`); `failed_records_requeued` when they are retried; `failed_records_held` when they failed again in a retry that has not sent anything yet and are left to it; `failed_records_returned` when that retry was cancelled and they wait again; `failed_records_deleted` when the contents of those that went well are deleted (`failed_records_not_deleted` when that failed) |
 | `/executions/{id}/stats` | `records_failed`: how many wait to be run again. `records_in` leaves them out until they are |
 | Job `stats` | `records_failed`, for the job and for each step |
 | Metrics | `reflowfy_records_failed_total{pipeline, transformation}` |

@@ -108,6 +108,7 @@ space in the address if you use one: `https://kibana.internal/s/ops`.
 | `records_skipped`, `record_skipped` | worker | Records dropped by `SkipRecord` (the second, per record, only when `extra=` was given). |
 | `record_failed` | worker | A record a step failed on and set aside ([`on_error="keep"`](./failed-records.md)), with its `record_key`. |
 | `failed_records_requeued` | manager | A run's failed records were put in new jobs. |
+| `failed_records_held` | manager | **Retry failed records** left some waiting: they failed again in a retry that has not sent anything yet (`records`, `reopened`: the run is open again so that it can finish) |
 | `failed_records_returned` | manager, worker | Such a job was cancelled before it sent anything: its records wait again. |
 | `failed_records_deleted` | manager | The run ended, and the contents of the failed records that ran again and went well were deleted. |
 | `failed_records_not_deleted` | manager | They could not be deleted; they go with the run (warning). |
