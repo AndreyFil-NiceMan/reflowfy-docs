@@ -86,7 +86,7 @@ it. Select the arrow again to turn the order around.
 | **Pipeline** | One pipeline or several. Search by name or folder; **Select all** picks what the search found, up to 100 at once | By name |
 | **Started by** | By hand or through the API, a schedule, the DLQ, a job, a hook | |
 | **Execution** | An ID, or how it begins | |
-| **Jobs** | **With jobs** hides the runs that completed without any job; **No jobs** lists only those | Most or fewest first |
+| **Jobs** | **Only runs with jobs** hides the runs that completed without any job | Most or fewest first |
 | **Records out** | | Most or fewest first |
 | **Took** | | Longest or shortest first |
 | **State** | One state or several. A run that ended with failed jobs is **Failed** | |
