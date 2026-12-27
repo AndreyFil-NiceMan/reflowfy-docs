@@ -156,7 +156,7 @@ Every manager route that returns a job, execution, schedule or DLQ row (such as 
 
 The text of a refused request (a 400, 404 or 422, your own `validate_parameters` message among them) and every log line are masked in the same way: passwords and credentials in URLs become `***`. Where the text is an error's, the bound values and the statement a database quotes (`[parameters: ...]`, `LINE 1: ...`) are left out too, in the forms PostgreSQL and SQLAlchemy usually write them. A database can still quote a value in another form.
 
-The text of an error, and the reason of a skipped record, are masked before they are stored, so the database does not hold the password of a URL they quoted. Rows stored by 1.3.0 and earlier keep the text they have; responses mask it. The rest of a stored row is unchanged: `job_payload` and `runtime_params` are hidden only in the responses. That is why `secret()` matters: redaction keeps a literal password out of API responses, but not out of the database or Kafka.
+The text of an error, and the reason of a skipped record or a dropped job, are masked before they are stored, so the database does not hold the password of a URL they quoted. Rows stored by 1.3.0 and earlier keep the text they have; responses mask it. The rest of a stored row is unchanged: `job_payload` and `runtime_params` are hidden only in the responses. That is why `secret()` matters: redaction keeps a literal password out of API responses, but not out of the database or Kafka.
 
 The same applies to run parameters: a credential passed as a parameter (`{"api_token": "..."}` in `/run`) is hidden in responses by its key name but stored with the execution. Prefer environment variables for credentials.
 
