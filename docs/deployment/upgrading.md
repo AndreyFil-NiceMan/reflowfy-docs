@@ -115,7 +115,9 @@ diff docker-compose.yml ../compare/docker-compose.yml
   project's `.env` lies there.
 - **Stricter tests.** With `reflowfy.testing`, a mocked `aiohttp` answer with an empty body and no JSON type
   raises `ContentTypeError` in `json()`, as the real client does, and `record_fixture` refuses a parameter the
-  pipeline does not declare.
+  pipeline does not declare. A dry run (`reflowfy test --dry-run`, `run_pipeline(send=False)`) also builds the
+  one request of a batch `api_destination`: a body that is not JSON (a `datetime`, a `UUID`, `NaN`) or an
+  invalid URL now fails it with `Invalid request`. An optional destination of a `fan_out` only gives a warning.
 - **`reflowfy init` exits with code 1** when it cannot write a file.
 - **Took** in the web console counts from when a run started, not from when it was asked for. So does
   `sort=duration` of `GET /executions/page`.

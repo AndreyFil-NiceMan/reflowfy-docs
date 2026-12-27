@@ -35,7 +35,7 @@ the problems of the whole project.
 | Option | Default | Description |
 |---|---|---|
 | `-l`, `--limit N` | `100` | Maximum records fetched. |
-| `--dry-run` | off | Print the records instead of sending them. Everything else (including the source read) is real. |
+| `--dry-run` | off | Print the records instead of sending them. Everything else (including the source read) is real. Messages and requests are still built, so one that cannot be built fails the dry run. |
 | `-v`, `--verbose` | `0` | `-v` adds each job's step lines, step timings, the runtime params and full tracebacks; `-vv` also prints every record. |
 | `-p`, `--param KEY=VALUE` | | Set a parameter. Repeatable. |
 | `--no-input` | off | Never prompt; fail (exit 2) if a required parameter is missing. |
