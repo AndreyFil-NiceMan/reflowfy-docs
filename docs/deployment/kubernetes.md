@@ -123,7 +123,7 @@ when you send the API token.
 | PostgreSQL (Bitnami subchart) | When `postgresql.enabled` (`--deploy-postgres`, the default). |
 | Secrets | Kafka SASL, API token, Elasticsearch log password, when given as values. |
 
-Init containers (`busybox`) wait for PostgreSQL and Kafka before the services start. All
+Init containers (`busybox`) make the manager and the workers wait for PostgreSQL and Kafka, and the API for the manager. All
 services discover your pipelines from `PIPELINE_MODULE` (default `pipelines`) at startup.
 
 ## Chart values
@@ -159,6 +159,7 @@ Set any of these in your project's `deploy/values.yaml`, or with `--values` and 
 | `*.nodeSelector` / `tolerations` / `affinity` | | [Which nodes](#where-the-pods-run) the service's pods run on. |
 | `*.podAnnotations` / `*.podLabels` | `{}` | Added to the service's pods. |
 | `*.serviceAccountName` | _(empty)_ | An existing service account; empty uses the namespace's default. |
+| `*.automountServiceAccountToken` | `false` | Give the pods of a service (`api`, `reflowManager`, `worker`) a Kubernetes API token, for a pipeline or sidecar that calls the cluster. |
 | `*.extraVolumes` / `*.extraVolumeMounts` | `[]` | Volumes for the service's pods, and where its container mounts them. |
 | `api.service` / `reflowManager.service` | `ClusterIP`, 8000 / 8001 | `type`, `port`, and `nodePort` for the type `NodePort`. |
 | `hostAliases` | `[]` | Extra `/etc/hosts` lines of every pod: `[{ip: 10.0.0.5, hostnames: [kafka-1.lab]}]`. |

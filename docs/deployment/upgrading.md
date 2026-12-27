@@ -82,6 +82,32 @@ uv run reflowfy init ../compare --no-lock --agent none
 diff docker-compose.yml ../compare/docker-compose.yml
 ```
 
+## Upgrading from 1.3.1
+
+**Can stop a pipeline or a deploy**
+
+- **Three packages are no longer installed with Reflowfy**: `python-multipart`, `structlog` and `tenacity`. If
+  your project imports one, add it to your own `pyproject.toml`.
+- **`BaseSource.get_runtime_parameters()` is removed.** Nothing in Reflowfy called it. If your code does,
+  list the names yourself.
+- **`nameOverride` and `fullnameOverride`** did nothing, and the chart now refuses them. Delete them from your
+  values file.
+- **Pods no longer get a Kubernetes API token.** If a pipeline or an injected sidecar calls the Kubernetes API,
+  set `automountServiceAccountToken: true` under each service that needs it: `worker`, and `reflowManager`
+  for sources and hooks.
+- **A worker does not start with a `RECORD_RATE_PARK_SECONDS` that is not a number.** It used to run with 30.
+
+**Can change what you see or parse**
+
+- **`size` inside an Elasticsearch `base_query` is ignored**, with a warning. It used to fail every job. Set the
+  source's own [`size`](../sources/elasticsearch.md).
+- **An API that answers with a text or a number in place of the list** now fails the job. It used to complete
+  with no records.
+- **`POST /run` answers `502`** when something other than the manager answers at the manager's address. It
+  used to be a `422`.
+- **`reflowfy init` exits with code 1** when it cannot write a file.
+- **Took** in the web console counts from when a run started, not from when it was asked for.
+
 ## Upgrading to 1.3.0
 
 The [release notes](https://github.com/AndreyFil-NiceMan/reflowfy/releases/tag/1.3.0) have the full list.

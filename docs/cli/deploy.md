@@ -20,7 +20,8 @@ points the deployments at `<registry>/<project>/reflowfy-<service>:<tag>`.
 reflowfy deploy [OPTIONS]
 ```
 
-Options are read from flags, then the environment, then `.env` in the current directory. Every
+Options are read from flags, then the environment, then `.env` in the current directory or the
+nearest one above it. Every
 other setting of the chart goes in `deploy/values.yaml`.
 
 ## Your own chart settings

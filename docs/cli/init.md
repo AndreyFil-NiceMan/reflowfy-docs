@@ -123,6 +123,8 @@ typeCheckingMode = "standard"
 `AGENTS.md` and `CLAUDE.md` are never overwritten. The skill folder is refreshed, and the
 `reflowfy-docs` entry is added to `.mcp.json` / `opencode.json` only where it is missing.
 
+When a file cannot be written, `init` says which one and exits with code 1.
+
 ## Next steps
 
 ```bash

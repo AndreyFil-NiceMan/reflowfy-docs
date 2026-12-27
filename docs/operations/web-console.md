@@ -88,7 +88,7 @@ it. Select the arrow again to turn the order around.
 | **Execution** | An ID, or how it begins | |
 | **Jobs** | **With failed jobs**, **No jobs** | Most or fewest first |
 | **Records out** | | Most or fewest first |
-| **Took** | | Longest or shortest first |
+| **Took** | | Longest or shortest first, counted from when the run started |
 | **State** | One state or several | |
 
 - Filters and order apply to every run, not only to the page you see. The number beside a choice says how

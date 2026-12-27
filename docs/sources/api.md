@@ -83,7 +83,7 @@ id_based_api_source(
 
 ## Batch mode
 
-Without `{id}`, one request is sent with the `body` you built, and the records are read from the response (`response_key`). Each item of that list becomes `{"data": item}`.
+Without `{id}`, one request is sent with the `body` you built, and the records are read from the response (`response_key`). Each item of that list becomes `{"data": item}`, and `null` in place of the list is no records. A text, a number or `true`/`false` there raises `SourceContractError`, which is not retried.
 
 ```python
 # POST /users/batch  body: {"ids": [1, 2, 3]}  ->  records from response["users"]

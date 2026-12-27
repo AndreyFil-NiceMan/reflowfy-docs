@@ -35,7 +35,8 @@ Run it from the project root. The Dockerfiles in the current directory are used 
 | `--no-cache` | | off | Build without the Docker layer cache. |
 | `-t`, `--tag` | | `latest` + version | One specific tag instead of the two default ones. |
 
-Values come from flags first, then the environment, then `.env` in the current directory.
+Values come from flags first, then the environment, then `.env` in the current directory or the
+nearest one above it.
 
 ## Requirements
 

@@ -36,7 +36,6 @@ credentials, so keep it out of git: the `.gitignore` that `init` writes does.
 | `PROJECT` | `reflowfy` | Path segment in image names: `$REGISTRY/$PROJECT/reflowfy-api`. |
 | `REFLOWFY_BASE_IMAGE` | `reflowfy-base:latest` | Base image (Reflowfy + its dependencies) the service images build `FROM`. Load it from the GitHub Release tar: `docker load < reflowfy-base-<version>.tar.gz`. |
 | `IMAGE_TAG` | _(blank)_ | Tag `reflowfy deploy` deploys. Blank uses the installed Reflowfy version. |
-| `PYTHON_IMAGE`, `REFLOWFY_VERSION` | `python:3.12-slim`, _(blank)_ | Only for building the base image itself (maintainers). Ignored when building your service images. |
 
 ### Kubernetes / OpenShift
 
@@ -209,8 +208,9 @@ In `local` mode the manager also runs the jobs, so the worker settings below app
 | `REFLOWFY_BASE_IMAGE` | Base image for `reflowfy build`. |
 | `LOG_JSON`, `LOG_LEVEL`, `LOG_DESTINATION` | Logging of `reflowfy test` (it logs as `service.name: cli`). |
 
-The CLI loads `.env`, then `.env.pipelines`, from the current directory before every command. A
-variable in both keeps its value from `.env`. Values in `.env.pipelines` are taken as written.
+Before every command the CLI loads `.env`, from the current directory or the nearest one above it that has
+one, then `.env.pipelines`, from the current directory only. A variable
+in both keeps its value from `.env`. Values in `.env.pipelines` are taken as written.
 
 ## See also
 

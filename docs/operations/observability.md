@@ -185,7 +185,7 @@ space in the address if you use one: `https://kibana.internal/s/ops`.
 
 Labels are low-cardinality on purpose. Never put an id, a message or a record value in a label: ids belong in logs and traces.
 
-The scaffolded Docker Compose stack starts Prometheus (`:9090`) and Grafana (`:3000`) with a provisioned **Reflowfy Overview** dashboard.
+To see them locally, the reflowfy repository has `deploy/observability/docker-compose.yml`: it starts Prometheus (`:9090`) and Grafana (`:3000`), with a provisioned **Reflowfy Overview** dashboard, beside a stack you run with `reflowfy run`.
 
 ## Platform health
 
