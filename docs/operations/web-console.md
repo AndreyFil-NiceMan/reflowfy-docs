@@ -19,6 +19,9 @@ service to deploy. It is made for a computer screen, not a phone.
 
 The browser only talks to the API. The ReflowManager does not have to be reachable from outside.
 
+The API sends the console's own files gzipped, about 390 KB instead of 1.3 MB, so it opens fast without a
+compressing proxy in front.
+
 ## Sign in
 
 With [`REFLOWFY_API_TOKEN`](../core-concepts/secrets-and-auth.md) set, the console asks for that token
