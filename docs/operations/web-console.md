@@ -129,7 +129,7 @@ the history for good.
 
 While a run is running or paused, select **Change limits** on its **Overview** or **Configuration** tab.
 Set the job rate, the record rate or both; an empty field or `0` means no limit. The change holds within
-about a second, also for the jobs that already wait, and a paused run follows it once it is resumed. Only
+about a second, also for the jobs that already wait. A paused run sends nothing new until it is resumed. Only
 this run changes: the pipeline keeps its own limits for the next one.
 
 An `api_destination` that sends each job as one request cannot keep to a record limit, and its jobs
