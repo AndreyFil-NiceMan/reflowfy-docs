@@ -79,7 +79,7 @@ from reflowfy import AbstractPipeline, Param, RuntimeParams, console_destination
 
 
 class EventsParams(RuntimeParams, total=False):
-    day: Annotated[NotRequired[str], Param("first day, YYYY-MM-DD", default="2026-01-01")]
+    day: Annotated[NotRequired[str], Param("First day", format="date", default="2026-01-01")]
     kinds: Annotated[NotRequired[List[str]], Param("event kinds", default=["click", "view"])]
     table: Annotated[NotRequired[str], Param("table to read", default="events")]
 
