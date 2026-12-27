@@ -65,7 +65,8 @@ twice.
 
 A run that was retried after it ended has `idle_periods`: when it ended and when the retry opened
 it again. They are read from Postgres, so a run already deleted there has none, and seems to have
-taken all the time from its creation to its last end.
+taken all the time from its creation to its last end. `sort=duration` leaves that time out too, but
+only for the 200 runs of the range that lay ended for longest.
 
 The routes for one run (`/analytics/executions/{id}` and below) read history only. For a run
 that has not ended they answer `404` and say so; use `/executions/{id}/stats` for it.
