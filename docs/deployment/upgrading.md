@@ -117,7 +117,7 @@ diff docker-compose.yml ../compare/docker-compose.yml
   raises `ContentTypeError` in `json()`, as the real client does, and `record_fixture` refuses a parameter the
   pipeline does not declare. A dry run (`reflowfy test --dry-run`, `run_pipeline(send=False)`) also builds the
   one request of a batch `api_destination`: a body that is not JSON (a `datetime`, a `UUID`, `NaN`) or an
-  invalid URL now fails it with `Invalid request`. An optional destination of a `fan_out` only gives a warning.
+  invalid URL together with `params` now fails it with `Invalid request`. An optional destination of a `fan_out` only gives a warning.
 - **`reflowfy new pipeline` writes to the folder that `PIPELINE_MODULE` names.** It used to write to
   `src/pipelines/` always. If your `.env` sets it, change `PIPELINE_MODULE: pipelines` in your
   `docker-compose.yml` too.
