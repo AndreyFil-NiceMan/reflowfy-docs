@@ -96,7 +96,7 @@ These limits keep the database small: only failed records are stored in it. Thei
 when the run ends after a retry that went well, and the rest with their run.
 
 Set `FAILED_RECORDS_MAX_MB` on the workers (in `local` mode, on the manager) to change the limit for all
-runs; `0` is no limit. A worker with a value that is not a number does not start.
+runs; `0` is no limit. A worker with a value that is negative or not a number does not start.
 
 The limit counts the contents of the records. On disk PostgreSQL needs more: each record's error is
 stored too, and while records run again they are there twice. Jobs that end at the same moment can also
