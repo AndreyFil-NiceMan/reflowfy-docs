@@ -178,7 +178,7 @@ Set any of these in your project's `deploy/values.yaml`, or with `--values` and 
 | `ingress.className` / `ingress.tlsSecret` / `ingress.annotations` | / / ingress-nginx body limit off | Ingress class, TLS secret and annotations. |
 | `auth.apiToken` / `auth.existingSecret` / `auth.existingSecretKey` | / / `token` | API authentication, below. |
 | `global.imagePullSecrets` | `[]` | Pull secrets (`--image-pull-secret`). |
-| `podSecurityContext` / `securityContext` | `{}` | Pod and container security contexts. The images run as UID `10001`, GID `0`, so `runAsNonRoot: true` works. |
+| `podSecurityContext` / `securityContext` | `{}` | Pod and container security contexts. The images run as UID `10001`, GID `0`. With `runAsNonRoot: true` set `runAsUser` too: the init container (`busybox`) runs as root otherwise, and the pod does not start. |
 | `busybox.image` | `busybox:1.36` | Init-container image. |
 
 `*` stands for `api`, `reflowManager` and `worker`.
