@@ -57,8 +57,8 @@ nearest one above it.
 Each Dockerfile copies `pyproject.toml` and `uv.lock`, installs your locked dependencies into the
 base image's virtualenv (a cached layer, rebuilt only when those two files change), copies
 `src/`, sets `PYTHONPATH=/app/src:/app` and `PIPELINE_MODULE=pipelines`, and switches to the
-non-root user `10001` (group `0`), so the pods run on OpenShift's restricted policy and with
-`runAsNonRoot` on Kubernetes. `.dockerignore` keeps `.env` and `.venv/` out of the build context.
+non-root user `10001` (group `0`), so the pods run on OpenShift's restricted policy, and on
+Kubernetes with `runAsNonRoot: true` and `runAsUser: 10001`. `.dockerignore` keeps `.env` and `.venv/` out of the build context.
 
 ## Examples
 

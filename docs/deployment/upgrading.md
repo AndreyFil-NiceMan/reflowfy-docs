@@ -88,6 +88,9 @@ diff docker-compose.yml ../compare/docker-compose.yml
 
 - **Three packages are no longer installed with Reflowfy**: `python-multipart`, `structlog` and `tenacity`. If
   your project imports one, add it to your own `pyproject.toml`.
+- **The separate charts `reflowfy-api`, `reflowfy-reflow-manager` and `reflowfy-worker`** are no longer in the
+  package, and neither are its top-level `Dockerfile.base` and `docker-compose.yml`. `reflowfy deploy` uses the
+  one chart `reflowfy`, as before. If you install one of the three yourself, move to that chart.
 - **`BaseSource.get_runtime_parameters()` is removed.** Nothing in Reflowfy called it. If your code does,
   list the names yourself.
 - **`nameOverride` and `fullnameOverride`** did nothing, and the chart now refuses them. Delete them from your
