@@ -107,7 +107,7 @@ an error or on a schedule. Close it to go on where you were.
 
 | Tab | What it shows |
 |---|---|
-| **Overview** | Why it failed, its jobs by state, the records it read and sent, and what started it. Select a state to list its jobs |
+| **Overview** | Why it failed, its jobs by state, the records it read and sent, what each retry ran and how it went, and what started it. Select a state to list its jobs |
 | **Jobs** | Every job. Select one for [its steps and logs](#what-a-job-did) |
 | **Errors** | The failed jobs by kind of error, each with its own retry button, and the [failed records](./failed-records.md) that were set aside |
 | **Child runs** | The run that started this one, and the runs it started |
@@ -159,7 +159,11 @@ If ClickHouse does not answer, **Executions** lists only the runs that PostgreSQ
 so. The older runs come back by themselves once it answers.
 
 A run that you retried after it ended has a bar for each time it ran, with nothing between them, and
-**Took** counts only those times. PostgreSQL alone knows when a run was retried: once it has deleted
+**Took** counts only those times. Point at a bar to see what that retry did: the jobs it ran, how many
+completed and how many failed again. The run's **Overview** lists the first run and every retry under
+**Retries**. A retry you made before you upgraded to a version that keeps these numbers has none.
+
+PostgreSQL alone knows when a run was retried: once it has deleted
 the run ([24 hours after its end, or 168 with a failed job](./executions.md#listing-runs)), the
 [run history](./history.md) shows it as one long bar. A run you retried before you upgraded
 to a version that keeps this is one long bar too. With the run history on and more than 200 retried runs

@@ -153,7 +153,7 @@ curl -X POST "http://localhost:8000/pipelines/orders_sync/run?region=eu&run_reas
 `/executions/{id}/stats` includes:
 
 - `state`, `total_jobs`, and job counts: `jobs_pending`, `jobs_dispatched`, `jobs_running`, `jobs_completed`, `jobs_failed`, `jobs_cancelled`, `jobs_retry_scheduled`, `deduplicated_jobs`;
-- `created_at`, `started_at`, `completed_at`, and `idle_periods`: the times the run lay ended before a [retry](#controlling-a-run) opened it again, each with `ended_at` and `reopened_at`. `completed_at` is the last end, so leave these out when you work out how long the run took;
+- `created_at`, `started_at`, `completed_at`, and `idle_periods`: the times the run lay ended before a [retry](#controlling-a-run) opened it again, each with `ended_at` and `reopened_at`. `completed_at` is the last end, so leave these out when you work out how long the run took. Each also says how the run stood when it ended (`jobs_completed`, `jobs_failed`) and what the retry ran: `jobs_requeued`, `records_requeued` (when only [failed records](./failed-records.md) ran again, in new jobs; otherwise `null`) and `error_type` (when it was limited to one). These are `null` for a retry made before you upgraded to a version that keeps them;
 - `records_failed`: [records set aside](./failed-records.md) and not run again yet;
 - `checkpoints` (jobs are saved in groups of `CHECKPOINT_BATCH_SIZE`) and `current_checkpoint`;
 - `runtime_params` (credentials masked; a push run shows `records` as `{"count": n}`), `rate_limit`, `record_rate_limit`, `rate_limit_changed_at` (set by a [change mid-run](#changing-a-rate-mid-run)), `error_message`;
