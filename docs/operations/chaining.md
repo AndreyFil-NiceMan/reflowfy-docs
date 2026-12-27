@@ -113,7 +113,7 @@ class Nightly(AbstractPipeline[DayParams]):
         ...
 ```
 
-- `on_execution_complete` fires only when the execution ends `completed`. A run with some failed jobs still ends `completed`, so check `summary.jobs_failed`.
+- `on_execution_complete` fires only when the execution ends `completed`. A run that ends with failed jobs is `failed` and fires `on_execution_failed`.
 - `runtime_params` are the execution's params with defaults applied (a `PushPipeline`'s `records` included).
 - Hooks must be plain `def` (an `async def` hook raises at class definition).
 - `reflowfy test` and `reflowfy.testing` never fire hooks.
