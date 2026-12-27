@@ -22,8 +22,9 @@ Each is tagged `<registry>/<project>/<image>:<tag>`. Without `--tag` each image 
 reflowfy build [OPTIONS]
 ```
 
-Run it from the project root. The Dockerfiles in the current directory are used (the ones
-`reflowfy init` wrote); a warning is printed if there is no `src/pipelines/` folder.
+Run it from the project root. Each image is built from the project's own Dockerfile (the ones
+`reflowfy init` wrote); for one the project does not have, the standard Dockerfile of the package is used.
+A warning is printed if there is no `src/pipelines/` folder.
 
 ## Options
 

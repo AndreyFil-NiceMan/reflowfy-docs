@@ -209,7 +209,7 @@ In `local` mode the manager also runs the jobs, so the worker settings below app
 | `LOG_JSON`, `LOG_LEVEL`, `LOG_DESTINATION` | Logging of `reflowfy test` (it logs as `service.name: cli`). |
 
 Before every command the CLI loads `.env`, from the current directory or the nearest one above it that has
-one, then `.env.pipelines`, from the current directory only. A variable
+one, then `.env.pipelines`: the current directory's own, else the one beside that `.env`. A variable
 in both keeps its value from `.env`. Values in `.env.pipelines` are taken as written.
 
 ## See also

@@ -33,6 +33,10 @@ with code 2 and writes nothing. An existing file is never overwritten (exit code
 
 ### `new pipeline`
 
+With [`PIPELINE_MODULE`](../getting-started/configuration.md) set, in `.env` or the shell, the file goes
+where the services look for it: `etl.flows` gives `src/etl/flows/NAME.py`. Its test then sets
+`PIPELINE_MODULE` itself, because pytest does not read `.env`.
+
 The class is named after `NAME` in CamelCase with `Pipeline` appended
 (`user_sync` → `UserSyncPipeline`), with a `UserSyncPipelineParams(RuntimeParams, total=False)`
 for its parameters. Its hooks are stubs for you to fill in; the comments show the
