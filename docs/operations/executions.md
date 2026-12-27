@@ -544,6 +544,9 @@ The cap is per execution, so many limited runs at once can still fill the worker
 
 ### Changing a rate mid-run
 
+In the [web console](./web-console.md#change-the-rate-limits-of-a-run), open the run and select
+**Change limits**. With the API:
+
 ```bash
 curl -X PATCH http://localhost:8001/executions/$ID/rate-limit \
   -H "Content-Type: application/json" \

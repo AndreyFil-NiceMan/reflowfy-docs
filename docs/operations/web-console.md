@@ -125,6 +125,17 @@ If the failures of a run are not in the run history yet, **Retry failed jobs** s
 moment, or select **Requeue without history**: the jobs run again, and their failures are left out of
 the history for good.
 
+### Change the rate limits of a run
+
+While a run is running or paused, select **Change limits** on its **Overview** or **Configuration** tab.
+Set the job rate, the record rate or both; an empty field or `0` means no limit. The change holds within
+about a second, also for the jobs that already wait, and a paused run follows it once it is resumed. Only
+this run changes: the pipeline keeps its own limits for the next one.
+
+An `api_destination` that sends each job as one request cannot keep to a record limit, and its jobs
+would fail: limit the jobs instead. [Changing a rate mid-run](./executions.md#changing-a-rate-mid-run)
+says what happens to the jobs already on their way, and how to do the same with the API.
+
 ## Move through time
 
 Everything on the Overview is about the time range at its top right: the jobs finished,
