@@ -139,7 +139,8 @@ arrow to sort.
 | **Error** | One kind of error or several | |
 
 Filters and order apply to every job of the run, not only to the page you see. Jobs that have not run
-come last when you sort by **Records** or **Took**. The jobs of a run read from the
+come last when you sort by **Records** or **Took**, whichever way, and so do jobs that read no records when you
+sort by **Records**. The jobs of a run read from the
 [run history](./history.md) are filtered by outcome only.
 
 ## Move through time
