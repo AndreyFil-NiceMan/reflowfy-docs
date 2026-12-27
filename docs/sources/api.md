@@ -6,7 +6,7 @@ sidebar_position: 3
 
 `id_based_api_source` fetches records from a REST API **by id**. Its mode is chosen by `endpoint_template`:
 
-- **Per-id mode**: `{id}` in `endpoint_template` sends one request per id (`GET /users/42`). Ids are grouped `batch_size` per job.
+- **Per-id mode**: `{id}` in `endpoint_template` (or with a format, `{id:05d}`) sends one request per id (`GET /users/42`). Ids are grouped `batch_size` per job.
 - **Batch mode**: no `{id}` sends one request whose body you build (`POST /users/batch` with `{"ids": [...]}`). The run is one job.
 
 There is no built-in source that pages through an API (`page=1..N`, cursors, `Link` headers): the former `paginated_api_source` is gone. Write a [custom source](./custom-sources.md) whose `split()` yields one source per page.
@@ -83,7 +83,7 @@ id_based_api_source(
 
 ## Batch mode
 
-Without `{id}`, one request is sent with the `body` you built, and the records are read from the response (`response_key`). Each item of that list becomes `{"data": item}`, and `null` in place of the list is no records. A text, a number or `true`/`false` there raises `SourceContractError`, which is not retried.
+Without `{id}`, one request is sent with the `body` you built, and the records are read from the response (`response_key`). Each item of that list becomes `{"data": item}`, and `null` in place of the list is no records. Without `response_key`, a response that is a text, a number or `true`/`false` raises `SourceContractError`, which is not retried. With it, a single value or object at the key is one record: `{"users": "maintenance"}` read with `response_key="users"` gives `{"data": "maintenance"}`.
 
 ```python
 # POST /users/batch  body: {"ids": [1, 2, 3]}  ->  records from response["users"]

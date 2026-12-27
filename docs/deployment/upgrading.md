@@ -103,10 +103,12 @@ diff docker-compose.yml ../compare/docker-compose.yml
 
 **Can change what you see or parse**
 
-- **`size` inside an Elasticsearch `base_query` is ignored**, with a warning. It used to fail every job. Set the
-  source's own [`size`](../sources/elasticsearch.md).
-- **An API that answers with a text or a number in place of the list** now fails the job. It used to complete
-  with no records.
+- **`size` inside an Elasticsearch `base_query` is ignored**, with a warning. It used to fail every job, except in
+  a composite aggregation, where `size: 0` works as before without a warning, and in a query with its own
+  `search_after`. A query meant as "the top 10" (`size: 10`) now reads and sends **every** matching document:
+  the source's own [`size`](../sources/elasticsearch.md) is only the page size.
+- **An API that answers with a text or a number in place of the list** now fails the job when the source has no
+  `response_key`. It used to complete with no records.
 - **Starting a run through the API (`POST /pipelines/<name>/run`) answers `502`** when something other than
   the manager answers at the manager's address. It used to be a `422`.
 - **The CLI takes `.env` from the nearest folder above** when the current one has none. Check that no other
