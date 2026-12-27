@@ -190,11 +190,13 @@ Besides the pipeline's parameters, a run takes three optional settings:
 - **Reason**: [why you start the run](./executions.md#the-reason-for-a-run). It shows on the run's
   overview, but not for a run read from the [run history](./history.md), which does not keep it.
 
-Two things about the parameters:
+Three things about the parameters:
 
 - A list is a JSON list, or its items with commas between them. Numbers are sent as numbers: write
   `"1", "2"` to send them as text.
 - An optional yes/no parameter with no default stays **Not set** until you choose.
+- A [day](../core-concepts/pipelines/pipeline-parameters.md#dates-and-times) is typed as `2026-12-27`,
+  or picked with the calendar button in its field. **Today** and **Yesterday** are the days where you are.
 
 If you close the panel after you typed in it, the console asks before it discards what you typed.
 
