@@ -159,7 +159,10 @@ If ClickHouse does not answer, **Executions** lists only the runs that PostgreSQ
 so. The older runs come back by themselves once it answers.
 
 A run that you retried after it ended has a bar for each time it ran, with nothing between them, and
-**Took** counts only those times. A run retried before you upgraded still has one long bar.
+**Took** counts only those times. PostgreSQL alone knows when a run was retried: once it has deleted
+the run ([24 hours after its end, or 168 with a failed job](./executions.md#listing-runs)), the
+[run history](./history.md) shows it as one long bar. A run you retried before you upgraded
+to a version that keeps this is one long bar too.
 
 A run's jobs are drawn evenly over the time the run took, so in a range that cuts through a run the
 number of jobs is an estimate.
