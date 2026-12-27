@@ -108,8 +108,8 @@ an error or on a schedule. Close it to go on where you were.
 | Tab | What it shows |
 |---|---|
 | **Overview** | Why it failed, its jobs by state, the records it read and sent, and what started it. Select a state to list its jobs |
-| **Jobs** | Every job. Select one for [its steps and logs](#what-a-job-did) |
-| **Errors** | The failed jobs by kind of error, each with its own retry button, and the [failed records](./failed-records.md) that were set aside |
+| **Jobs** | Every job. [Filter and sort](#find-a-job) by the columns. Select one for [its steps and logs](#what-a-job-did) |
+| **Errors** | The failed jobs by kind of error, each with its own retry button and a list of its jobs, and the [failed records](./failed-records.md) that were set aside |
 | **Child runs** | The run that started this one, and the runs it started |
 | **Timeline** | When it was created, planned and ended, and the result of its [end hook](./chaining.md#lifecycle-hooks) |
 | **Configuration** | Its parameters, mode and rate limits |
@@ -124,6 +124,23 @@ If a run completed but some of its records failed, it is marked **N records fail
 If the failures of a run are not in the run history yet, **Retry failed jobs** says so. Try again in a
 moment, or select **Requeue without history**: the jobs run again, and their failures are left out of
 the history for good.
+
+### Find a job
+
+The columns of the **Jobs** tab work like those of the Executions page: select a name to filter, an
+arrow to sort.
+
+| Column | Filter | Sort |
+|---|---|---|
+| **Job** | A job ID or how it begins, or a batch number | Oldest or newest first |
+| **State** | One state or several | |
+| **Records** | | Most or fewest records read first |
+| **Took** | | Slowest or fastest first |
+| **Error** | One kind of error or several | |
+
+Filters and order apply to every job of the run, not only to the page you see. Jobs that have not run
+come last when you sort by **Records** or **Took**. The jobs of a run read from the
+[run history](./history.md) are filtered by outcome only.
 
 ## Move through time
 
