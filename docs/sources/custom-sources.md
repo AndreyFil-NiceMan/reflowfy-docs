@@ -83,7 +83,7 @@ Keep class names unique across the project: if two classes share a name, jobs of
 | Member | Required | Runs on | Role |
 |---|---|---|---|
 | `fetch(runtime_params, limit=None)` | yes | worker | Read this job's records |
-| `health_check()` | no | `True` | Return `True` when the store is reachable. A run does not call it (a failing `fetch` is what fails the job) |
+| `health_check()` | no | | Return `True` when the store is reachable, which is also the default. A run does not call it (a failing `fetch` is what fails the job) |
 | `split(runtime_params)` | no | manager | Yield one narrowed source per job. Default: the source itself, one job |
 | `from_config(config)` (classmethod) | no | worker | Rebuild the source from its config. See below |
 | `secret_fields` (class attribute) | no | | Config keys that hold credentials |
