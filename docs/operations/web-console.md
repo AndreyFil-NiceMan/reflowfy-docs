@@ -162,7 +162,7 @@ A run that you retried after it ended has a bar for each time it ran, with nothi
 **Took** counts only those times. Point at a bar to see what that retry did: the jobs it ran, how many
 completed and how many failed again. The run's **Overview** lists the first run and every retry under
 **Retries**. What you retry while a retry still runs counts as part of that one. Each bar has the color
-of how the run stood when that part ended.
+of how the run stood when that part ended; the counts above the timeline are of the runs as they are now.
 
 PostgreSQL alone knows when a run was retried: once it has deleted
 the run ([24 hours after its end, or 168 with a failed job](./executions.md#listing-runs)), the
