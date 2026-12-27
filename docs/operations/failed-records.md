@@ -96,8 +96,13 @@ These limits keep the database small: only failed records are stored in it. Thei
 when the run ends after a retry that went well, and the rest with their run.
 
 Set `FAILED_RECORDS_MAX_MB` on the workers (in `local` mode, on the manager) to change the limit for all
-runs; `0` is no limit. Jobs that end at the same moment can pass it a little, by up to 1 MiB each. To make
-room, run the waiting records again, or keep runs for less time with
+runs; `0` is no limit. A worker with a value that is not a number does not start.
+
+The limit counts the contents of the records. On disk PostgreSQL needs more: each record's error is
+stored too, and while records run again they are there twice. Jobs that end at the same moment can also
+pass it a little, by up to 1 MiB each.
+
+To make room, run the waiting records again, or keep runs for less time with
 [`FAILED_EXECUTION_RETENTION_HOURS`](../getting-started/configuration.md).
 
 `on_error="keep"` is for transformations. A [per-record destination](../destinations/per-record-destinations.md)
@@ -154,7 +159,7 @@ be the name of a field, or be renamed.
 
 | Where | What |
 |---|---|
-| Logs | a `record_failed` warning for each record (`record_key`, `record_index`, `transformation`, `error_type`); `failed_records_requeued` when they are retried; `failed_records_returned` when that retry was cancelled and they wait again; `failed_records_deleted` when the contents of those that went well are deleted |
+| Logs | a `record_failed` warning for each record (`record_key`, `record_index`, `transformation`, `error_type`); `failed_records_requeued` when they are retried; `failed_records_returned` when that retry was cancelled and they wait again; `failed_records_deleted` when the contents of those that went well are deleted (`failed_records_not_deleted` when that failed) |
 | `/executions/{id}/stats` | `records_failed`: how many wait to be run again. `records_in` leaves them out until they are |
 | Job `stats` | `records_failed`, for the job and for each step |
 | Metrics | `reflowfy_records_failed_total{pipeline, transformation}` |
