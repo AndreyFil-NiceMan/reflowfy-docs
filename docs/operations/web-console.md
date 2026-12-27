@@ -162,7 +162,9 @@ A run that you retried after it ended has a bar for each time it ran, with nothi
 **Took** counts only those times. PostgreSQL alone knows when a run was retried: once it has deleted
 the run ([24 hours after its end, or 168 with a failed job](./executions.md#listing-runs)), the
 [run history](./history.md) shows it as one long bar. A run you retried before you upgraded
-to a version that keeps this is one long bar too.
+to a version that keeps this is one long bar too. With the run history on and more than 200 retried runs
+in the range, sorting **Executions** by **Took** can misplace the rest
+([Runs that are not copied yet](./history-api.md#runs-that-are-not-copied-yet)).
 
 A run's jobs are drawn evenly over the time the run took, so in a range that cuts through a run the
 number of jobs is an estimate.
