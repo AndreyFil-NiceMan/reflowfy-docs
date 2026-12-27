@@ -196,6 +196,7 @@ In `local` mode the manager also runs the jobs, so the worker settings below app
 | `WORKER_HEARTBEAT_SECONDS` | `10` | How often each worker writes its row for [`GET /system/health`](../operations/observability.md#platform-health). Three missed beats make it `stale`. |
 | `JOB_TIMEOUT_SECONDS` | `0` | Fail a job that runs longer than this; `0` is no limit. See [Job time limit](../operations/executions.md#job-time-limit). |
 | `TRANSFORM_CONCURRENCY` | `16` | Default records in flight for per-record steps and per-record destinations without their own `concurrency=`. |
+| `FAILED_RECORDS_MAX_MB` | `1024` | What the [failed records](../operations/failed-records.md) of all runs together may take in PostgreSQL, in MiB. Past it, a job with failed records fails as a whole. `0` is no limit. |
 | `DESTINATION_POOL_IDLE_SECONDS` | `300` | Pooled Kafka producers / HTTP clients unused this long are closed. |
 | `PIPELINE_START_MAX_RECORDS` | `10000` | Records one job may push to one started run. |
 | `PIPELINE_START_MAX_DEPTH` | `10` | Deepest chain of pipelines starting pipelines. |

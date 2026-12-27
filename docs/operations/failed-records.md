@@ -78,6 +78,7 @@ The job fails with the record's error, and the reason, when:
 
 - **all** its records failed, or more than 100 of them;
 - its failed records take more than 1 MiB, or the run already keeps 10,000 failed records or 100 MiB;
+- the failed records of **all runs together** already take `FAILED_RECORDS_MAX_MB` (1024, so 1 GiB);
 - the failed record is not valid JSON;
 - a **batch** step before this one returned new records, changed them, or wrote to `runtime_params`. It
   may have added records up, so Reflowfy cannot know which fetched records the failed one is made of;
@@ -91,8 +92,13 @@ without the failed ones: see [the note below](#run-them-again).
 A job sent in slices under a [record rate limit](./executions.md#rate-limits) counts all its slices. It
 may have sent some of its records by the time it fails.
 
-These limits keep the database small: only failed records are stored in it, and they are deleted with
-their run.
+These limits keep the database small: only failed records are stored in it. Their contents are deleted
+when the run ends after a retry that went well, and the rest with their run.
+
+Set `FAILED_RECORDS_MAX_MB` on the workers (in `local` mode, on the manager) to change the limit for all
+runs; `0` is no limit. Jobs that end at the same moment can pass it a little, by up to 1 MiB each. To make
+room, run the waiting records again, or keep runs for less time with
+[`FAILED_EXECUTION_RETENTION_HOURS`](../getting-started/configuration.md).
 
 `on_error="keep"` is for transformations. A [per-record destination](../destinations/per-record-destinations.md)
 takes `"fail"` or `"skip"`. [`job_retry`](./retries.md#job-retries-job_retry) retries failed jobs, not
@@ -148,7 +154,7 @@ be the name of a field, or be renamed.
 
 | Where | What |
 |---|---|
-| Logs | a `record_failed` warning for each record (`record_key`, `record_index`, `transformation`, `error_type`); `failed_records_requeued` when they are retried; `failed_records_returned` when that retry was cancelled and they wait again |
+| Logs | a `record_failed` warning for each record (`record_key`, `record_index`, `transformation`, `error_type`); `failed_records_requeued` when they are retried; `failed_records_returned` when that retry was cancelled and they wait again; `failed_records_deleted` when the contents of those that went well are deleted |
 | `/executions/{id}/stats` | `records_failed`: how many wait to be run again. `records_in` leaves them out until they are |
 | Job `stats` | `records_failed`, for the job and for each step |
 | Metrics | `reflowfy_records_failed_total{pipeline, transformation}` |
