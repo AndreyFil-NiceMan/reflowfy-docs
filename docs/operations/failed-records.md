@@ -127,7 +127,7 @@ curl -X POST http://localhost:8001/executions/$ID/retry-failed-records
 | Route | Service | What it does |
 |---|---|---|
 | `GET /executions/{id}/failed-records?limit=&offset=` | API, Manager | The failed records, those still waiting first: `record_key`, `position`, `transformation`, `error_type`, `error_message`, `job_id`, and, once one is retried, `retry_job_id` and `retry_state`: the job that runs it again and that job's state. Never the contents. 100 by default, at most 1000. |
-| `POST /executions/{id}/retry-failed-records` | API, Manager | Runs them again, through every step, in new jobs of the same run, which opens again. At most 1000 a call; `left` says how many still wait. `409` while the run is paused or still planning. |
+| `POST /executions/{id}/retry-failed-records` | API, Manager | Runs them again, through every step, in new jobs of the same run, which opens again. At most 1000 a call; `left` says how many more it can run. `409` while the run is paused or still planning, or when every waiting record failed again in a retry that has not sent anything yet. |
 
 A record that fails again is set aside again. If it was the only one in its job, that job fails, and
 **Retry failed jobs** runs it.
@@ -138,8 +138,8 @@ If you cancel the run (or it fails) before a retry sent any of its records, they
 retry them later. If the retry had sent some of its records when the run ended, the rest are not sent,
 as with any cancelled job.
 
-Under a record rate limit, a cancelled retry can leave a record waiting twice when it failed again before
-the retry sent anything. The next retry then sends it twice.
+Under a record rate limit, a retry can fail before it sends anything, with some of its records set aside
+again. Those cannot be run by themselves yet: select **Retry failed jobs** first, which runs that retry.
 
 :::note Steps that compare records
 When failed records run again, `define_transformations` and the batch steps see only them: a total or a
