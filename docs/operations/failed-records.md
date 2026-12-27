@@ -102,8 +102,8 @@ The limit counts the contents of the records. On disk PostgreSQL needs more: eac
 stored too, and while records run again they are there twice. Jobs that end at the same moment can also
 pass it a little, by up to 1 MiB each.
 
-Running failed records again needs no room, so it works at a full limit too: a record that fails again
-takes the place it had. To make room, run the waiting records again, or keep runs for less time with
+Running failed records again is not held to this limit, so it works at a full limit too. A record that
+fails again is stored a second time until its run ends. To make room, run the waiting records again, or keep runs for less time with
 [`FAILED_EXECUTION_RETENTION_HOURS`](../getting-started/configuration.md).
 
 `on_error="keep"` is for transformations. A [per-record destination](../destinations/per-record-destinations.md)
