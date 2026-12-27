@@ -103,7 +103,8 @@ stored too, and while records run again they are there twice. Jobs that end at t
 pass it a little, by up to 1 MiB each.
 
 Running failed records again is not held to this limit, so it works at a full limit too. A record that
-fails again is stored a second time until its run ends. To make room, run the waiting records again, or keep runs for less time with
+fails again is stored a second time: the first copy goes when the run ends, if the rest of its retry
+went well, and otherwise with the run. To make room, run the waiting records again, or keep runs for less time with
 [`FAILED_EXECUTION_RETENTION_HOURS`](../getting-started/configuration.md).
 
 `on_error="keep"` is for transformations. A [per-record destination](../destinations/per-record-destinations.md)
@@ -136,6 +137,9 @@ The records that were sent the first time do not run again.
 If you cancel the run (or it fails) before a retry sent any of its records, they wait again, and you can
 retry them later. If the retry had sent some of its records when the run ended, the rest are not sent,
 as with any cancelled job.
+
+Under a record rate limit, a cancelled retry can leave a record waiting twice when it failed again before
+the retry sent anything. The next retry then sends it twice.
 
 :::note Steps that compare records
 When failed records run again, `define_transformations` and the batch steps see only them: a total or a
