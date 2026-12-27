@@ -153,6 +153,7 @@ curl -X POST "http://localhost:8000/pipelines/orders_sync/run?region=eu&run_reas
 `/executions/{id}/stats` includes:
 
 - `state`, `total_jobs`, and job counts: `jobs_pending`, `jobs_dispatched`, `jobs_running`, `jobs_completed`, `jobs_failed`, `jobs_cancelled`, `jobs_retry_scheduled`, `deduplicated_jobs`;
+- `created_at`, `started_at`, `completed_at`, and `idle_periods`: the times the run lay ended before a [retry](#controlling-a-run) opened it again, each with `ended_at` and `reopened_at`. `completed_at` is the last end, so leave these out when you work out how long the run took;
 - `records_failed`: [records set aside](./failed-records.md) and not run again yet;
 - `checkpoints` (jobs are saved in groups of `CHECKPOINT_BATCH_SIZE`) and `current_checkpoint`;
 - `runtime_params` (credentials masked; a push run shows `records` as `{"count": n}`), `rate_limit`, `record_rate_limit`, `rate_limit_changed_at` (set by a [change mid-run](#changing-a-rate-mid-run)), `error_message`;
@@ -184,7 +185,7 @@ alone, newest first. Both take these filters. A run is listed when it passes all
 
 | Parameter | What it does |
 |---|---|
-| `sort` | `created_at` (default), `pipeline`, `jobs`, `records_out` or `duration`. A run that is still open lasts until now |
+| `sort` | `created_at` (default), `pipeline`, `jobs`, `records_out` or `duration`. A run that is still open lasts until now, and the time a run lay ended before a retry does not count |
 | `order` | `desc` (default) or `asc` |
 | `cursor` | The `next_cursor` of the page before, with the same `sort` and `order`. It is `null` on the last page |
 

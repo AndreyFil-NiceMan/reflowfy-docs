@@ -158,6 +158,9 @@ With the timeline selected, the keys `+`, `-`, `←`, `→` and `0` (back to liv
 If ClickHouse does not answer, **Executions** lists only the runs that PostgreSQL still holds, and says
 so. The older runs come back by themselves once it answers.
 
+A run that you retried after it ended has a bar for each time it ran, with nothing between them, and
+**Took** counts only those times. A run retried before you upgraded still has one long bar.
+
 A run's jobs are drawn evenly over the time the run took, so in a range that cuts through a run the
 number of jobs is an estimate.
 
