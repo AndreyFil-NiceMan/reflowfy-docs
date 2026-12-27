@@ -112,7 +112,8 @@ diff docker-compose.yml ../compare/docker-compose.yml
   raises `ContentTypeError` in `json()`, as the real client does, and `record_fixture` refuses a parameter the
   pipeline does not declare.
 - **`reflowfy init` exits with code 1** when it cannot write a file.
-- **Took** in the web console counts from when a run started, not from when it was asked for.
+- **Took** in the web console counts from when a run started, not from when it was asked for. So does
+  `sort=duration` of `GET /executions/page`.
 
 ## Upgrading to 1.3.0
 

@@ -184,7 +184,7 @@ alone, newest first. Both take these filters. A run is listed when it passes all
 
 | Parameter | What it does |
 |---|---|
-| `sort` | `created_at` (default), `pipeline`, `jobs`, `records_out` or `duration`. A run that is still open lasts until now |
+| `sort` | `created_at` (default), `pipeline`, `jobs`, `records_out` or `duration`. A run lasts from its start, or from its creation while it has not started, and until now while it is open |
 | `order` | `desc` (default) or `asc` |
 | `cursor` | The `next_cursor` of the page before, with the same `sort` and `order`. It is `null` on the last page |
 
