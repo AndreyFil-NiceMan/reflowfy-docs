@@ -190,13 +190,17 @@ Besides the pipeline's parameters, a run takes three optional settings:
 - **Reason**: [why you start the run](./executions.md#the-reason-for-a-run). It shows on the run's
   overview, but not for a run read from the [run history](./history.md), which does not keep it.
 
-Three things about the parameters:
+Four things about the parameters:
 
 - A list is a JSON list, or its items with commas between them. Numbers are sent as numbers: write
   `"1", "2"` to send them as text.
 - An optional yes/no parameter with no default stays **Not set** until you choose.
 - A [day](../core-concepts/pipelines/pipeline-parameters.md#dates-and-times) is typed as `2026-12-27`,
   or picked with the calendar button in its field. **Today** and **Yesterday** are the days where you are.
+- A date and time is typed as `2026-12-27 17:30:00`, or picked: the day in the calendar, a half hour
+  in the list, or the exact time in the field under them. It is on your own clock. Under the field
+  you see what is sent, in UTC: `Sent as 2026-12-27T15:30:00Z`.
+  A moment pasted with its zone, as Kibana copies it, is sent as it is.
 
 If you close the panel after you typed in it, the console asks before it discards what you typed.
 
