@@ -87,6 +87,9 @@ curl -X POST "http://localhost:8000/pipelines/orders_sync/run?region=eu"
 
 A pipeline in a subfolder (`pipelines/team_a/orders.py`) is served at `/pipelines/team_a/orders_sync/run`. `GET /pipelines` lists every pipeline with its parameters, folder and run path.
 
+The API answers `502` when the manager fails, cannot be reached, or when something else answers at its
+address (a proxy's page, a redirect).
+
 ### Directly on the manager
 
 The manager (port `8001`) has one generic route:
@@ -114,7 +117,7 @@ curl -X POST http://localhost:8001/run \
 | `execution_id` | `str` | Optional; your own id, without a `/`. A duplicate answers `409`. With the pipeline's name it must fit in about 245 characters; a longer one answers `422`. |
 | `enable_duplicate_records` | `bool` | Overrides the pipeline's [deduplication](./deduplication.md) setting for this run. |
 
-The answer is `202 Accepted` with the `execution_id`; planning and dispatch continue in the background. An unknown pipeline answers `404` and invalid parameters `422` right away, rather than failing later. A manager that fails, cannot be reached, or whose address answers with something else (a proxy page, a redirect) is a `502`. A parameter the pipeline does not declare is ignored and reported in the response's `warnings` (so a typo like `totl=5` does not run silently on defaults).
+The answer is `202 Accepted` with the `execution_id`; planning and dispatch continue in the background. An unknown pipeline answers `404` and invalid parameters `422` right away, rather than failing later. A parameter the pipeline does not declare is ignored and reported in the response's `warnings` (so a typo like `totl=5` does not run silently on defaults).
 
 ### The reason for a run
 

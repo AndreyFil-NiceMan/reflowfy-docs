@@ -104,8 +104,8 @@ diff docker-compose.yml ../compare/docker-compose.yml
   source's own [`size`](../sources/elasticsearch.md).
 - **An API that answers with a text or a number in place of the list** now fails the job. It used to complete
   with no records.
-- **`POST /run` answers `502`** when something other than the manager answers at the manager's address. It
-  used to be a `422`.
+- **Starting a run through the API (`POST /pipelines/<name>/run`) answers `502`** when something other than
+  the manager answers at the manager's address. It used to be a `422`.
 - **The CLI takes `.env` from the nearest folder above** when the current one has none. Check that no other
   project's `.env` lies there.
 - **Stricter tests.** With `reflowfy.testing`, a mocked `aiohttp` answer with an empty body and no JSON type
