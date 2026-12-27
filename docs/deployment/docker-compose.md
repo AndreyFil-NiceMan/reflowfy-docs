@@ -92,7 +92,7 @@ The Compose file passes these from `.env` (with defaults) to the API and the man
 | `REFLOWFY_TRACE_SAMPLE_RATIO`, `REFLOWFY_TRACE_KEEP_ERRORS`, `REFLOWFY_TRACE_SLOW_JOB_SECONDS`, `REFLOWFY_TRACE_STEPS` | _(empty)_, `true`, _(empty)_, `true` | [Which jobs keep their trace](../operations/observability.md#traces). |
 | `POSTGRES_IMAGE`, `PGADMIN_IMAGE`, `REFLOWFY_BASE_IMAGE` | | Images. |
 
-The manager also gets `DATABASE_URL`, `PIPELINE_MODULE: pipelines`, `EXECUTION_MODE: local`; the
+The manager also gets `DATABASE_URL`, `PIPELINE_MODULE: ${PIPELINE_MODULE:-pipelines}`, `EXECUTION_MODE: local`; the
 API gets `REFLOW_MANAGER_URL: http://reflow-manager:8001`.
 [Tuning variables](../getting-started/configuration.md#service-environment-variables) go into the
 service's `environment:` block, or a `docker-compose.override.yml`:
@@ -175,7 +175,7 @@ services:
       KAFKA_BOOTSTRAP_SERVERS: my-kafka:9092
       KAFKA_TOPIC: reflow.jobs
       KAFKA_GROUP_ID: reflowfy-workers
-      PIPELINE_MODULE: pipelines
+      PIPELINE_MODULE: ${PIPELINE_MODULE:-pipelines}
     ports:
       - "9100:9100"      # worker /metrics
     networks:
