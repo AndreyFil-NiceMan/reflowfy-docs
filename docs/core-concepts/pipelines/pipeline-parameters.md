@@ -92,8 +92,11 @@ class BackfillParams(RuntimeParams, total=False):
 | `"date"` | a day, `2026-12-27` | `27/12/2026`, `2026-02-30`, `20261227` |
 | `"datetime"` | a moment to the second, with its time zone, as Elasticsearch writes it: `2026-12-27T15:30:00Z` or `2026-12-27T17:30:00+02:00`; a fraction of a second may follow | `2026-12-27`, `2026-12-27T15:30:00` (no zone), `now-1d` |
 
-The hooks get the **text**, as it was sent. It goes as it is into a template (`{{ since }}` in an
-Elasticsearch query or in SQL), and `date.fromisoformat(...)` makes a `date` of it. In a query string a `+` must be sent as `%2B`, so `Z` is simpler. An empty string is
+The hooks get the **text**, as it was sent. In an Elasticsearch query it goes as
+it is into the template, `{{ since }}`. In PostgreSQL write `{{ from_day }}::date` for a day and
+`{{ since }}::timestamptz` for a moment: `::timestamp` drops the time zone without a word. In
+Python, `date.fromisoformat(from_day)` and `datetime.fromisoformat(since.replace("Z", "+00:00"))`
+read them (Python 3.10 does not know the `Z`). In a query string a `+` must be sent as `%2B`, so `Z` is simpler. An empty string is
 no date: leave an optional one out. Annotating a parameter `date` or `datetime` is refused, since
 parameters travel as JSON.
 
@@ -109,7 +112,8 @@ def validate_parameters(self, runtime_params: BackfillParams):
 ```
 
 For the whole of the last day in SQL, compare with the day after it:
-`created_at < {{ to_day }}::date + 1`.
+`created_at < {{ to_day }}::date + 1`. `reflowfy test` does not call `validate_parameters`; a run
+and `reflowfy.testing` do.
 
 ## Reading values
 
@@ -235,6 +239,7 @@ class RegionPipeline(AbstractPipeline):
 | `param_type` | `str` | `str`, `int`, `float`, `bool`, `list` or `dict`. |
 | `default` | `None` | Used when the parameter is left out. |
 | `choices` | `None` | Allowed values. |
+| `format` | `None` | `"date"` or `"datetime"`, for a `str` ([Dates and times](#dates-and-times)). |
 
 ## See also
 
