@@ -34,7 +34,8 @@ from reflowfy import kafka_destination
 | `consumer_group_id` | `str` | `None` | Consumer group whose lag is measured |
 | `lag_threshold` | `int` | `10000` | Highest lag (records) still considered healthy |
 | `lag_check_timeout` | `float` | `10.0` | Seconds allowed for the lag measurement |
-| `**producer_config` | | | Any other `AIOKafkaProducer` setting, e.g. `acks="all"`, `linger_ms=5` |
+| `acks` | `str \| int` | `"all"` | What must have a message before it counts as sent: every in-sync replica (`"all"`), the partition's leader (`1`) or nothing (`0`). See [Replicas](#replicas) |
+| `**producer_config` | | | Any other `AIOKafkaProducer` setting, e.g. `linger_ms=5` |
 
 A keyword that `AIOKafkaProducer` does not accept (for example the Java client's `batch_size`, or
 the removed `concurrency=`) is ignored, with a one-time `producer_setting_ignored` warning in the
@@ -196,6 +197,25 @@ kafka_destination(
 
 A failed send also evicts the shared producer, so the retry gets a fresh connection. See
 [Retries](../operations/retries.md) for job-level retries.
+
+## Replicas
+
+A message counts as sent when every in-sync replica of its partition has it (`acks="all"`). With
+`acks=1` only the partition's leader has it at that moment: if that broker dies before the others copied
+the message, the record is lost although its job completed.
+
+How many copies that is depends on the topic:
+
+- `min.insync.replicas` is 1 unless you set it: a leader whose replicas are all behind still takes the
+  message alone. For a topic with three replicas, set it to 2 for at least two copies.
+- With fewer replicas in sync than `min.insync.replicas`, the broker refuses the message and the send
+  fails, after its [retries](#retries).
+
+`acks="all"` takes longer per batch on a topic with replicas. To wait for the leader alone:
+
+```python
+kafka_destination(bootstrap_servers="kafka:9092", topic="metrics", acks=1)
+```
 
 ## Shared producers
 

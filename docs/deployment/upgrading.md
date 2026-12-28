@@ -101,6 +101,11 @@ diff docker-compose.yml ../compare/docker-compose.yml
 - **The manager and the workers do not start with a `RECORD_RATE_PARK_SECONDS` that is not a number.** They
   used to run with 30.
 
+- **`kafka_destination` waits for every in-sync replica** (`acks="all"`). It used to wait for the partition's
+  leader alone, so records could be lost when that broker died. A topic with fewer replicas in sync than its
+  `min.insync.replicas` now fails the job, and sending to a topic with replicas can take longer. `acks=1` brings the
+  old behaviour back. See [Replicas](../destinations/kafka.md#replicas).
+
 **Can change what you see or parse**
 
 - **`size` inside an Elasticsearch `base_query` is ignored**, with a warning. It used to fail every job, except in
