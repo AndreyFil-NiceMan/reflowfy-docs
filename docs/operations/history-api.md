@@ -63,6 +63,12 @@ A run is copied when it ends. So that the list is never missing the newest runs,
 list with `"source": "live"`; a copied one has `"source": "history"`. A run is never listed
 twice.
 
+A run that was retried after it ended has `idle_periods`: when it ended and when the retry opened
+it again. They are read from Postgres, so a run already deleted there has none, and seems to have
+taken all the time from its creation to its last end. `sort=duration` leaves out the time a copied
+run lay ended too, but only for the 200 retried runs of the range that lay ended for longest: any other
+is sorted as if it had run all that time.
+
 The routes for one run (`/analytics/executions/{id}` and below) read history only. For a run
 that has not ended they answer `404` and say so; use `/executions/{id}/stats` for it.
 
