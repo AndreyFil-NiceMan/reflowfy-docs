@@ -226,8 +226,8 @@ curl -N -H "Authorization: Bearer $REFLOWFY_API_TOKEN" \
 
 | Event | Data |
 |-------|------|
-| `executions` | The rows of `GET /executions` that changed. The first one holds every execution followed: the newest 200 and the open ones. Each has an `id`. |
-| `resumed` | First on a stream opened with `?after=<id>`, the last `id` you received: only what changed since follows. Without it, everything is sent as on a new stream, for example after the manager restarted. |
+| `executions` | The rows of `GET /executions` that changed. The first one holds every execution followed: the newest 200 and the open ones. Every `executions` event has an `id`. |
+| `resumed` | First on a stream opened with `?after=<id>`, the last `id` you received: of the executions, only what changed since follows. A stream that does not begin with `resumed` sends them all, for example after the manager restarted. |
 | `execution` | With `?execution=`: that run's `GET /executions/{id}/stats`, each time it changes. |
 
 - The end of a run is always sent on a stream that has named the run. A run that ended while you had

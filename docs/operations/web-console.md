@@ -20,8 +20,8 @@ service to deploy. It is made for a computer screen, not a phone.
 The browser only talks to the API. The ReflowManager does not have to be reachable from outside.
 
 The API sends the console's own files gzipped, about 390 KB instead of 1.3 MB, so it opens fast without a
-compressing proxy in front. Its JSON answers of 4 KB and more are gzipped too, for a browser or client
-whose `Accept-Encoding` takes it.
+compressing proxy in front. The JSON answers the console reads are gzipped too, from 4 KB on, for a browser or
+client whose `Accept-Encoding` takes it.
 
 ## Sign in
 
@@ -247,7 +247,8 @@ Four things about the parameters:
   A moment pasted with its zone, as Kibana copies it, is sent as it is.
 
 If you close the panel or go to another page after you typed in it, the console asks before it discards
-what you typed. A query written in Archaeologist counts too.
+what you typed. A query written in Archaeologist counts too. Reloading or closing the tab asks as well,
+in the browser's own words.
 
 If the API does not answer after you start a run, the console cannot know whether it started, and says
 so: look at **Executions** before you try again.
