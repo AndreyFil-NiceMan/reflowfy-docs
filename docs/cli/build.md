@@ -22,8 +22,9 @@ Each is tagged `<registry>/<project>/<image>:<tag>`. Without `--tag` each image 
 reflowfy build [OPTIONS]
 ```
 
-Run it from the project root. The Dockerfiles in the current directory are used (the ones
-`reflowfy init` wrote); a warning is printed if there is no `src/pipelines/` folder.
+Run it from the project root. Each image is built from the project's own Dockerfile (the ones
+`reflowfy init` wrote); for one the project does not have, the standard Dockerfile of the package is used.
+A warning is printed if there is no `src/pipelines/` folder.
 
 ## Options
 
@@ -35,7 +36,8 @@ Run it from the project root. The Dockerfiles in the current directory are used 
 | `--no-cache` | | off | Build without the Docker layer cache. |
 | `-t`, `--tag` | | `latest` + version | One specific tag instead of the two default ones. |
 
-Values come from flags first, then the environment, then `.env` in the current directory.
+Values come from flags first, then the environment, then `.env` in the current directory or the
+nearest one above it.
 
 ## Requirements
 
@@ -55,8 +57,8 @@ Values come from flags first, then the environment, then `.env` in the current d
 Each Dockerfile copies `pyproject.toml` and `uv.lock`, installs your locked dependencies into the
 base image's virtualenv (a cached layer, rebuilt only when those two files change), copies
 `src/`, sets `PYTHONPATH=/app/src:/app` and `PIPELINE_MODULE=pipelines`, and switches to the
-non-root user `10001` (group `0`), so the pods run on OpenShift's restricted policy and with
-`runAsNonRoot` on Kubernetes. `.dockerignore` keeps `.env` and `.venv/` out of the build context.
+non-root user `10001` (group `0`), so the pods run on OpenShift's restricted policy, and on
+Kubernetes with `runAsNonRoot: true` and `runAsUser: 10001`. `.dockerignore` keeps `.env` and `.venv/` out of the build context.
 
 ## Examples
 

@@ -18,7 +18,7 @@ from reflowfy import elastic_source
 |---|---|---|---|
 | `url` | `str` | required | Elasticsearch URL |
 | `index` | `str` | required | Index or index pattern |
-| `base_query` | `dict` | required | Query body (`query`, `sort`, `_source`, `aggs`...). Supports `{{ param }}` templates |
+| `base_query` | `dict` | required | Query body (`query`, `sort`, `_source`, `aggs`...). Supports `{{ param }}` templates. A `size` in it is ignored, with a warning: use the argument `size` |
 | `size` | `int` | `1000` | Documents per search page (and per pre-scan page when planning needs one) |
 | `scroll` | `str` | `"2m"` | Scroll timeout per page, used when a job scrolls |
 | `auth` | `tuple` | `None` | `(username, password)` for basic auth. Pass the password as `secret("ENV")` |

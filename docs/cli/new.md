@@ -33,6 +33,14 @@ with code 2 and writes nothing. An existing file is never overwritten (exit code
 
 ### `new pipeline`
 
+With [`PIPELINE_MODULE`](../getting-started/configuration.md) set, in `.env` or the shell, the file goes
+where the services look for it: `etl.flows` gives `src/etl/flows/NAME.py`. Its test then sets
+`PIPELINE_MODULE` itself, because pytest does not read `.env`.
+
+The stack of [`reflowfy run`](./run.md) takes the setting from `.env` too. A project made with 1.3.1 or
+older has `PIPELINE_MODULE: pipelines` in its `docker-compose.yml`, for the manager and the API: change it
+there. On a cluster set `reflowManager.pipelineModule` in `deploy/values.yaml`.
+
 The class is named after `NAME` in CamelCase with `Pipeline` appended
 (`user_sync` → `UserSyncPipeline`), with a `UserSyncPipelineParams(RuntimeParams, total=False)`
 for its parameters. Its hooks are stubs for you to fill in; the comments show the

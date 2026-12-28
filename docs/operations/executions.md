@@ -87,6 +87,9 @@ curl -X POST "http://localhost:8000/pipelines/orders_sync/run?region=eu"
 
 A pipeline in a subfolder (`pipelines/team_a/orders.py`) is served at `/pipelines/team_a/orders_sync/run`. `GET /pipelines` lists every pipeline with its parameters, folder and run path.
 
+The API answers `502` when the manager fails, cannot be reached, or when something else answers at its
+address (a proxy's page, a redirect).
+
 ### Directly on the manager
 
 The manager (port `8001`) has one generic route:
@@ -186,7 +189,7 @@ alone, newest first. Both take these filters. A run is listed when it passes all
 
 | Parameter | What it does |
 |---|---|
-| `sort` | `created_at` (default), `pipeline`, `jobs`, `records_out` or `duration`. A run that is still open lasts until now, and the time a run lay ended before a retry does not count |
+| `sort` | `created_at` (default), `pipeline`, `jobs`, `records_out` or `duration`. A run lasts from its start, or from its creation while it has not started, and until now while it is open. The time a run lay ended before a retry does not count |
 | `order` | `desc` (default) or `asc` |
 | `cursor` | The `next_cursor` of the page before, with the same `sort` and `order`. It is `null` on the last page |
 
@@ -581,7 +584,7 @@ The new rates are saved on the execution, so a resumed run keeps them, and the s
 | `EXECUTION_MODE` | `local` in the scaffolded compose | `local` or `distributed`, the manager's default mode. |
 | `MAX_IN_FLIGHT_JOBS` | `1000` | Jobs `dispatched` or `running` at once per execution. |
 | `RECORD_RATE_BACKLOG_SECONDS` | `5` | Seconds of its rate a [record-limited](#jobs-in-flight-under-a-record-limit) run keeps in flight. |
-| `RECORD_RATE_PARK_SECONDS` | `30` | Worker: seconds of records a [record-limited](#long-jobs-park-between-slices) job sends before it parks; `0` never parks. |
+| `RECORD_RATE_PARK_SECONDS` | `30` | Manager and worker: seconds of records a [record-limited](#long-jobs-park-between-slices) job sends before it parks; `0` never parks. A value that is not a number stops the manager and the workers at startup. |
 | `RECORD_RATE_JOBS_IN_FLIGHT` | `2` | Fewest jobs in flight per 6000 records/min for a record-limited run. |
 | `CHECKPOINT_BATCH_SIZE` | `1000` | Jobs saved per planning group. A group whose jobs carry many records is written in several inserts of about 4 MiB, so a large push does not spike PostgreSQL's memory. |
 | `DRIVER_LEASE_SECONDS` | `60` | How long before another manager takes over an execution's dispatch. |

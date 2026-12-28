@@ -116,7 +116,7 @@ run_pipeline("orders", records=rows, destination="real", allow_network=True)  # 
 | `source` | A source to use instead of the pipeline's own. |
 | `wrap` | Wrap `records`/`jobs` as `{"data": ...}` (default `True`). |
 | `destination` | `"capture"` (default), `"real"`, or a destination instance. |
-| `send` | `False` stops after `define_destination`. |
+| `send` | `False` stops after `define_destination`. Messages and requests are still built, so one that cannot be built fails the run (for an optional destination it is a warning, and counted). |
 | `limit` | Cap the records fetched. |
 | `allow_network` | Let outside calls through. |
 | `source_stubs` | Records for sources a step fetches itself, by source class or type name (`{ElasticSource: [...]}`). |

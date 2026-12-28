@@ -20,8 +20,10 @@ points the deployments at `<registry>/<project>/reflowfy-<service>:<tag>`.
 reflowfy deploy [OPTIONS]
 ```
 
-Options are read from flags, then the environment, then `.env` in the current directory. Every
-other setting of the chart goes in `deploy/values.yaml`.
+Options are read from flags, then the environment, then `.env` in the current directory or the
+nearest one above it. Every
+other setting of the chart goes in `deploy/values.yaml`: the current directory's own, else the one beside
+that `.env`, so a deploy from a subfolder uses the project's settings.
 
 ## Your own chart settings
 
@@ -140,7 +142,7 @@ even when the tag did not change.
 | Option | Env var | Default | Description |
 |---|---|---|---|
 | `--deploy-postgres` / `--no-deploy-postgres` | `DEPLOY_POSTGRES` | `--deploy-postgres` | Deploy PostgreSQL (Bitnami subchart). `--no-deploy-postgres` uses `DATABASE_URL` from the environment / `.env` (required then). |
-| `--postgres-image` | `POSTGRES_IMAGE` | chart default | Custom PostgreSQL image (e.g. from an internal mirror). |
+| `--postgres-image` | `POSTGRES_IMAGE` | chart default | Custom PostgreSQL image (e.g. from an internal mirror), also pinned by digest: `registry:5000/postgres:15@sha256:…`. The digest is not sent when `deploy/values.yaml` or `--set` names another tag or repository. |
 | `--postgres-password` | `POSTGRES_PASSWORD` | | Password for the `reflowfy` user and the superuser. Applied when the database is first created. |
 | `--pg-route` / `--no-pg-route` | `POSTGRES_ROUTE_ENABLED` | `--no-pg-route` | `openshift` only. Passthrough Route (TLS) so desktop pgAdmin/psql can connect. Requires `--postgres-password`. Publishes the database on the apps domain: turn it off afterwards. |
 

@@ -82,6 +82,49 @@ uv run reflowfy init ../compare --no-lock --agent none
 diff docker-compose.yml ../compare/docker-compose.yml
 ```
 
+## Upgrading from 1.3.1
+
+**Can stop a pipeline or a deploy**
+
+- **Three packages are no longer installed with Reflowfy**: `python-multipart`, `structlog` and `tenacity`. If
+  your project imports one, add it to your own `pyproject.toml`.
+- **The separate charts `reflowfy-api`, `reflowfy-reflow-manager` and `reflowfy-worker`** are no longer in the
+  package, and neither are its top-level `Dockerfile.base` and `docker-compose.yml`. `reflowfy deploy` uses the
+  one chart `reflowfy`, as before. If you install one of the three yourself, move to that chart.
+- **`BaseSource.get_runtime_parameters()` is removed.** Nothing in Reflowfy called it. If your code does,
+  list the names yourself.
+- **`nameOverride` and `fullnameOverride`** did nothing, and the chart now refuses them. Delete them from your
+  values file.
+- **Pods no longer get a Kubernetes API token.** If a pipeline or an injected sidecar calls the Kubernetes API,
+  set `automountServiceAccountToken: true` under each service that needs it: `worker`, and `reflowManager`
+  for sources and hooks.
+- **The manager and the workers do not start with a `RECORD_RATE_PARK_SECONDS` that is not a number.** They
+  used to run with 30.
+
+**Can change what you see or parse**
+
+- **`size` inside an Elasticsearch `base_query` is ignored**, with a warning. It used to fail every job, except in
+  a composite aggregation, where `size: 0` works as before without a warning, and in a query with its own
+  `search_after`. A query meant as "the top 10" (`size: 10`) now reads and sends **every** matching document:
+  the source's own [`size`](../sources/elasticsearch.md) is only the page size.
+- **An API that answers with a text or a number in place of the list** now fails the job when the source has no
+  `response_key`. It used to complete with no records.
+- **Starting a run through the API (`POST /pipelines/<name>/run`) answers `502`** when something other than
+  the manager answers at the manager's address. It used to be a `422`.
+- **The CLI takes `.env` from the nearest folder above** when the current one has none. Check that no other
+  project's `.env` lies there.
+- **Stricter tests.** With `reflowfy.testing`, a mocked `aiohttp` answer with an empty body and no JSON type
+  raises `ContentTypeError` in `json()`, as the real client does, and `record_fixture` refuses a parameter the
+  pipeline does not declare. A dry run (`reflowfy test --dry-run`, `run_pipeline(send=False)`) also builds the
+  one request of a batch `api_destination`: a body that is not JSON (a `datetime`, a `UUID`, `NaN`) or an
+  invalid URL together with `params` now fails it with `Invalid request`. An optional destination of a `fan_out` only gives a warning.
+- **`reflowfy new pipeline` writes to the folder that `PIPELINE_MODULE` names.** It used to write to
+  `src/pipelines/` always. If your `.env` sets it, change `PIPELINE_MODULE: pipelines` in your
+  `docker-compose.yml` too.
+- **`reflowfy init` exits with code 1** when it cannot write a file.
+- **Took** in the web console counts from when a run started, not from when it was asked for. So does
+  `sort=duration` of `GET /executions/page`.
+
 ## Upgrading to 1.3.1
 
 The [release notes](https://github.com/AndreyFil-NiceMan/reflowfy/releases/tag/1.3.1) have the full list.
