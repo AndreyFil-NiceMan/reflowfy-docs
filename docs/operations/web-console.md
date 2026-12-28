@@ -86,10 +86,10 @@ it. Select the arrow again to turn the order around.
 | **Pipeline** | One pipeline or several. Search by name or folder; **Select all** picks what the search found, up to 100 at once | By name |
 | **Started by** | By hand or through the API, a schedule, the DLQ, a job, a hook | |
 | **Execution** | An ID, or how it begins | |
-| **Jobs** | **With failed jobs**, **No jobs** | Most or fewest first |
+| **Jobs** | **Only runs with jobs** hides the runs that completed without any job | Most or fewest first |
 | **Records out** | | Most or fewest first |
 | **Took** | | Longest or shortest first, counted from when the run started |
-| **State** | One state or several | |
+| **State** | One state or several. A run that ended with failed jobs is **Failed** | |
 
 - Filters and order apply to every run, not only to the page you see. The number beside a choice says how
   many runs it has with the other filters as they are.
@@ -107,7 +107,7 @@ an error or on a schedule. Close it to go on where you were.
 
 | Tab | What it shows |
 |---|---|
-| **Overview** | Why it failed, its jobs by state, the records it read and sent, and what started it. Select a state to list its jobs |
+| **Overview** | Why it failed, its jobs by state, the records it read and sent, what each retry ran and how it went, and what started it. Select a state to list its jobs |
 | **Jobs** | Every job. Select one for [its steps and logs](#what-a-job-did) |
 | **Errors** | The failed jobs by kind of error, each with its own retry button, and the [failed records](./failed-records.md) that were set aside |
 | **Child runs** | The run that started this one, and the runs it started |
@@ -124,6 +124,17 @@ If a run completed but some of its records failed, it is marked **N records fail
 If the failures of a run are not in the run history yet, **Retry failed jobs** says so. Try again in a
 moment, or select **Requeue without history**: the jobs run again, and their failures are left out of
 the history for good.
+
+### Change the rate limits of a run
+
+While a run is running or paused, select **Change limits** on its **Overview** or **Configuration** tab.
+Set the job rate, the record rate or both; an empty field or `0` means no limit. The change holds within
+about a second, also for the jobs that already wait. A paused run sends nothing new until it is resumed. Only
+this run changes: the pipeline keeps its own limits for the next one.
+
+An `api_destination` that sends each job as one request cannot keep to a record limit, and its jobs
+would fail: limit the jobs instead. [Changing a rate mid-run](./executions.md#changing-a-rate-mid-run)
+says what happens to the jobs already on their way, and how to do the same with the API.
 
 ## Move through time
 
@@ -157,6 +168,19 @@ With the timeline selected, the keys `+`, `-`, `←`, `→` and `0` (back to liv
 
 If ClickHouse does not answer, **Executions** lists only the runs that PostgreSQL still holds, and says
 so. The older runs come back by themselves once it answers.
+
+A run that you retried after it ended has a bar for each time it ran, with nothing between them, and
+**Took** counts only those times. Point at a bar to see what that retry did: the jobs it ran, how many
+completed and how many failed again. The run's **Overview** lists the first run and every retry under
+**Retries**. What you retry while a retry still runs counts as part of that one. Each bar has the color
+of how the run stood when that part ended; the counts above the timeline are of the runs as they are now.
+
+PostgreSQL alone knows when a run was retried: once it has deleted
+the run ([24 hours after its end, or 168 with a failed job](./executions.md#listing-runs)), the
+[run history](./history.md) shows it as one long bar. A run you retried before you upgraded
+to a version that keeps this is one long bar too. With the run history on and more than 200 retried runs
+in the range, sorting **Executions** by **Took** can misplace the rest
+([Runs that are not copied yet](./history-api.md#runs-that-are-not-copied-yet)).
 
 A run's jobs are drawn evenly over the time the run took, so in a range that cuts through a run the
 number of jobs is an estimate.

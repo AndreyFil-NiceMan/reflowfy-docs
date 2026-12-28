@@ -17,8 +17,8 @@ This page covers the states a run goes through, the HTTP endpoints that start an
 | `pending` | Created, not yet planned. |
 | `running` | Planning and/or dispatching. |
 | `paused` | Nothing new is sent; jobs already in flight finish. |
-| `completed` | Every job has finished. A run with some failed jobs still ends `completed` once nothing is left to do; check the failed count. |
-| `failed` | The run failed (or was force-failed). |
+| `completed` | Every job has finished, and none failed. |
+| `failed` | The run ended with one or more failed jobs, broke before it could end, or was force-failed. |
 | `cancelled` | Stopped with `/cancel`. |
 
 ### A source with no data
@@ -145,7 +145,8 @@ curl -X POST "http://localhost:8000/pipelines/orders_sync/run?region=eu&run_reas
 | `GET /executions/counts` | API, Manager | How many runs the list has with the same filters: `total`, and for each choice of a filter (`pipelines`, `states`, `triggers`, `jobs`) how many it has with the other filters as they are. |
 | `GET /executions/{id}/status` | API | State, total/completed/failed jobs, success rate, error message, `no_data`. |
 | `GET /executions/{id}/stats` | Manager | Full statistics (below). |
-| `GET /executions/{id}/jobs?state=&limit=&offset=` | Manager | Job rows, oldest first. Page with `limit`/`offset` on large runs. |
+| `GET /executions/{id}/jobs?state=&error_type=&job=&sort=&order=&limit=&offset=` | API, Manager | Job rows, oldest first. Page with `limit`/`offset` on large runs. `state` takes several, comma-separated; repeat `error_type` for more (empty: failed jobs stored without a type); `job` is how the ID begins, or a batch number. `sort` is `created_at`, `records` (read from the source) or `duration` (of the last try), `order` is `asc` or `desc`; jobs that have not run, or read nothing, come last both ways. |
+| `GET /executions/{id}/jobs/counts?state=&error_type=&job=` | API, Manager | How many jobs pass the filters (`total`), and how many each state (`states`) and error type (`error_types`) has with the other filters kept. |
 | `GET /executions/{id}/errors?limit=&offset=` | API, Manager | Failed jobs with error messages and tracebacks, oldest first: at most 1000 per request. |
 | `GET /executions/{id}/errors/page?limit=&cursor=` | API, Manager | The same rows as `{"items": [...], "next_cursor": ...}`, 100 by default. Pass `next_cursor` as `cursor` for the next page; it is `null` on the last one. |
 | `GET /executions/{id}/failed-records?limit=&offset=` | API, Manager | The records that `on_error="keep"` set aside, with their errors. See [Failed records](./failed-records.md). |
@@ -156,6 +157,7 @@ curl -X POST "http://localhost:8000/pipelines/orders_sync/run?region=eu&run_reas
 `/executions/{id}/stats` includes:
 
 - `state`, `total_jobs`, and job counts: `jobs_pending`, `jobs_dispatched`, `jobs_running`, `jobs_completed`, `jobs_failed`, `jobs_cancelled`, `jobs_retry_scheduled`, `deduplicated_jobs`;
+- `created_at`, `started_at`, `completed_at`, and `idle_periods`: the times the run lay ended before a [retry](#controlling-a-run) opened it again, each with `ended_at` and `reopened_at`. `completed_at` is the last end, so leave these out when you work out how long the run took. Each also says how the retry found the run (`state`, `total_jobs`, `jobs_completed`, `jobs_failed`) and what ran again: `jobs_requeued` failed jobs, `records_requeued` [failed records](./failed-records.md) in new jobs, and the `error_type` the retry was limited to, if one (the text of an `error_contains` is not kept). `jobs_running` counts jobs that a cancel left to finish: they ended during the retry. What you retry while a retry still runs is added to that one;
 - `records_failed`: [records set aside](./failed-records.md) and not run again yet;
 - `checkpoints` (jobs are saved in groups of `CHECKPOINT_BATCH_SIZE`) and `current_checkpoint`;
 - `runtime_params` (credentials masked; a push run shows `records` as `{"count": n}`), `rate_limit`, `record_rate_limit`, `rate_limit_changed_at` (set by a [change mid-run](#changing-a-rate-mid-run)), `error_message`;
@@ -176,7 +178,7 @@ alone, newest first. Both take these filters. A run is listed when it passes all
 |---|---|
 | `pipeline` | Runs of this pipeline. Repeat it for several: `pipeline=orders&pipeline=refunds` |
 | `state`, `triggered_by` | One value, or several separated by commas: `state=failed,cancelled` |
-| `jobs` | `failed`: runs with one or more failed jobs. `none`: runs that completed without any job. Both, separated by a comma, list either |
+| `jobs` | `failed`: runs with one or more failed jobs. `none`: runs that completed without any job. `some`: every run but those, also one still planning or that failed while planning. Several, separated by commas, list a run that is any of them |
 | `id` | How the execution ID begins. For a run of a schedule or of the DLQ, the eight characters the web console shows work too |
 | `since`, `until` | Created at or after, and before, a time (UTC) |
 | `active_since` | Still open, or ended at or after a time |
@@ -187,7 +189,7 @@ alone, newest first. Both take these filters. A run is listed when it passes all
 
 | Parameter | What it does |
 |---|---|
-| `sort` | `created_at` (default), `pipeline`, `jobs`, `records_out` or `duration`. A run lasts from its start, or from its creation while it has not started, and until now while it is open |
+| `sort` | `created_at` (default), `pipeline`, `jobs`, `records_out` or `duration`. A run lasts from its start, or from its creation while it has not started, and until now while it is open. The time a run lay ended before a retry does not count |
 | `order` | `desc` (default) or `asc` |
 | `cursor` | The `next_cursor` of the page before, with the same `sort` and `order`. It is `null` on the last page |
 
@@ -247,7 +249,7 @@ curl -N -H "Authorization: Bearer $REFLOWFY_API_TOKEN" \
 | Resume | `POST /executions/{id}/resume` | Marks it `running` and starts a new dispatch loop, with the mode and rates the run was planned with. |
 | Cancel | `POST /executions/{id}/cancel` | Moves the run to `cancelled` and marks every job no worker has started `cancelled`. `409` if already finished. |
 | Retry failed | `POST /executions/{id}/retry-failed[?error_contains=text][&error_type=T]` | Requeues the failed jobs (optionally only those whose error contains the text, or whose error type is exactly `T`, as `GET /executions/{id}/errors?group=error_type` groups them), reopens the run and restarts dispatch. `409` while paused, and, with [run history](./history.md) on, when the run's failures cannot be copied to ClickHouse first (`?force=true` retries anyway). |
-| Retry failed records | `POST /executions/{id}/retry-failed-records` | Runs only the records that [`on_error="keep"`](./failed-records.md) set aside again. `409` while paused or still planning. |
+| Retry failed records | `POST /executions/{id}/retry-failed-records` | Runs only the records that [`on_error="keep"`](./failed-records.md) set aside again. `409` while paused or still planning, or while they belong to [a retry that has not sent anything yet](./failed-records.md#run-them-again). |
 | Change rates | `PATCH /executions/{id}/rate-limit` | Changes the job and/or record rate while the run goes on. See [Changing a rate mid-run](#changing-a-rate-mid-run). `409` if already finished. |
 | Force state | `PATCH /executions/{id}/state` | Administrative override: only `failed` (with `error_message`) or `cancelled`, from a non-terminal state. |
 
@@ -546,6 +548,9 @@ The cap is per execution, so many limited runs at once can still fill the worker
 ```
 
 ### Changing a rate mid-run
+
+In the [web console](./web-console.md#change-the-rate-limits-of-a-run), open the run and select
+**Change limits**. With the API:
 
 ```bash
 curl -X PATCH http://localhost:8001/executions/$ID/rate-limit \

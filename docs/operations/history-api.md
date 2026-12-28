@@ -19,7 +19,7 @@ curl -H "Authorization: Bearer $REFLOWFY_API_TOKEN" \
 |---|---|
 | `GET /analytics/status` | how far the copy is: each table's position, lag and rows in flight, who copies, the last failure |
 | `GET /analytics/overview` | jobs by outcome and records out, per hour and in total; the pipelines that failed most |
-| `GET /analytics/errors` | failures of every pipeline by error type, the 50 most frequent types: the numbers of the per-pipeline route below, the pipelines, and `over_time`, the failures in each of `parts` (24) equal parts of the range |
+| `GET /analytics/errors` | failures of every pipeline by error type, most failures first: the numbers of the per-pipeline route below, the pipelines, and `over_time`, the failures in each of `parts` (24) equal parts of the range |
 | `GET /analytics/pipelines` | per pipeline: runs by state, success rate, failed job attempts (`failures`), records, job p50/p95 time, last run, jobs per day |
 | `GET /analytics/pipelines/{name}/timeseries` | one number over time. `metric`: `jobs`, `records_out`, `failures`, `p95_duration`. `interval`: `5m`, `15m`, `1h`, `6h`, `1d` |
 | `GET /analytics/pipelines/{name}/errors` | failures by error type: how many, in how many runs, first and last seen, a sample message, and `over_time`, the failures in each of `parts` (24) equal parts of the range. `failed_jobs` counts the jobs that are still failed, each under the type of its last failure in the range |
@@ -62,6 +62,12 @@ A run is copied when it ends. So that the list is never missing the newest runs,
 `/analytics/executions` also reads Postgres: a run still open, or ended a moment ago, is in the
 list with `"source": "live"`; a copied one has `"source": "history"`. A run is never listed
 twice.
+
+A run that was retried after it ended has `idle_periods`: when it ended and when the retry opened
+it again. They are read from Postgres, so a run already deleted there has none, and seems to have
+taken all the time from its creation to its last end. `sort=duration` leaves out the time a copied
+run lay ended too, but only for the 200 retried runs of the range that lay ended for longest: any other
+is sorted as if it had run all that time.
 
 The routes for one run (`/analytics/executions/{id}` and below) read history only. For a run
 that has not ended they answer `404` and say so; use `/executions/{id}/stats` for it.
