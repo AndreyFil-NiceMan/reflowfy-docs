@@ -22,7 +22,7 @@ reflowfy -v
 ## Output
 
 ```
-reflowfy 1.3.0
+reflowfy 1.3.1
 ```
 
 ## Notes

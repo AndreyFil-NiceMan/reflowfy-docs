@@ -82,6 +82,28 @@ uv run reflowfy init ../compare --no-lock --agent none
 diff docker-compose.yml ../compare/docker-compose.yml
 ```
 
+## Upgrading to 1.3.1
+
+The [release notes](https://github.com/AndreyFil-NiceMan/reflowfy/releases/tag/1.3.1) have the full list.
+
+**Can break a pipeline or an install**
+
+- **`record_key` is now a pipeline setting.** A pipeline that already has an attribute of that name must rename
+  it, or set it to the name of a field of the record.
+- **`sniffio` is a new dependency.** If you install from a package mirror of your own, add it there.
+- **Deploy 1.3.1 before a pipeline uses `on_error="keep"`.** An older worker cannot load such a pipeline. See
+  [Failed records](../operations/failed-records.md).
+
+**Can change what you see or parse**
+
+- **The reason a record was skipped** shows `***` in place of a password or token in a URL.
+- **`sql_source` leaves the bound values out of error texts.** `hide_parameters=False` brings them back.
+- **A `timeout` on a class that extends a decorated async batch step** is now enforced. It was ignored.
+
+**Good to know**
+
+- The first `reflowfy deploy` of 1.3.1 restarts the ReflowManager pod once.
+
 ## Upgrading to 1.3.0
 
 The [release notes](https://github.com/AndreyFil-NiceMan/reflowfy/releases/tag/1.3.0) have the full list.
