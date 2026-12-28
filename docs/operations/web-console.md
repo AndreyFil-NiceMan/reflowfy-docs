@@ -108,8 +108,8 @@ an error or on a schedule. Close it to go on where you were.
 | Tab | What it shows |
 |---|---|
 | **Overview** | Why it failed, its jobs by state, the records it read and sent, what each retry ran and how it went, and what started it. Select a state to list its jobs |
-| **Jobs** | Every job. Select one for [its steps and logs](#what-a-job-did) |
-| **Errors** | The failed jobs by kind of error, each with its own retry button, and the [failed records](./failed-records.md) that were set aside |
+| **Jobs** | Every job. [Filter and sort](#find-a-job) by the columns. Select one for [its steps and logs](#what-a-job-did) |
+| **Errors** | The failed jobs by kind of error, each with its own retry button and a list of its jobs, and the [failed records](./failed-records.md) that were set aside |
 | **Child runs** | The run that started this one, and the runs it started |
 | **Timeline** | When it was created, planned and ended, and the result of its [end hook](./chaining.md#lifecycle-hooks) |
 | **Configuration** | Its parameters, mode and rate limits |
@@ -135,6 +135,24 @@ this run changes: the pipeline keeps its own limits for the next one.
 An `api_destination` that sends each job as one request cannot keep to a record limit, and its jobs
 would fail: limit the jobs instead. [Changing a rate mid-run](./executions.md#changing-a-rate-mid-run)
 says what happens to the jobs already on their way, and how to do the same with the API.
+
+### Find a job
+
+The columns of the **Jobs** tab work like those of the Executions page: select a name to filter, an
+arrow to sort.
+
+| Column | Filter | Sort |
+|---|---|---|
+| **Job** | A job ID or how it begins, or a batch number | Oldest or newest first |
+| **State** | One state or several | |
+| **Records** | | Most or fewest records read first |
+| **Took** | | Slowest or fastest first |
+| **Error** | One kind of error or several | |
+
+Filters and order apply to every job of the run, not only to the page you see. Jobs that have not run
+come last when you sort by **Records** or **Took**, whichever way, and so do jobs that read no records when you
+sort by **Records**. The jobs of a run read from the
+[run history](./history.md) are filtered by outcome only.
 
 ## Move through time
 
