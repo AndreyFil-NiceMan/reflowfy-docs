@@ -34,7 +34,7 @@ from reflowfy import kafka_destination
 | `consumer_group_id` | `str` | `None` | Consumer group whose lag is measured |
 | `lag_threshold` | `int` | `10000` | Highest lag (records) still considered healthy |
 | `lag_check_timeout` | `float` | `10.0` | Seconds allowed for the lag measurement |
-| `acks` | `str \| int` | `"all"` | What must have a message before it counts as sent: every in-sync replica (`"all"`), the partition's leader (`1`) or nothing (`0`). See [Replicas](#replicas) |
+| `acks` | `"all" \| 1 \| 0` | `"all"` | What must have a message before it counts as sent: every in-sync replica (`"all"`), the partition's leader (`1`) or nothing (`0`). See [Replicas](#replicas) |
 | `**producer_config` | | | Any other `AIOKafkaProducer` setting, e.g. `linger_ms=5` |
 
 A keyword that `AIOKafkaProducer` does not accept (for example the Java client's `batch_size`, or
@@ -209,7 +209,8 @@ How many copies that is depends on the topic:
 - `min.insync.replicas` is 1 unless you set it: a leader whose replicas are all behind still takes the
   message alone. For a topic with three replicas, set it to 2 for at least two copies.
 - With fewer replicas in sync than `min.insync.replicas`, the broker refuses the message and the send
-  fails, after its [retries](#retries).
+  fails with `NotEnoughReplicasError`. `aiokafka` itself asks again for 40 seconds in each attempt
+  (`request_timeout_ms`), so with the default 3 attempts a job takes about 2 minutes to fail.
 
 `acks="all"` takes longer per batch on a topic with replicas. To wait for the leader alone:
 
