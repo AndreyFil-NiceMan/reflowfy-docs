@@ -17,8 +17,8 @@ This page covers the states a run goes through, the HTTP endpoints that start an
 | `pending` | Created, not yet planned. |
 | `running` | Planning and/or dispatching. |
 | `paused` | Nothing new is sent; jobs already in flight finish. |
-| `completed` | Every job has finished. A run with some failed jobs still ends `completed` once nothing is left to do; check the failed count. |
-| `failed` | The run failed (or was force-failed). |
+| `completed` | Every job has finished, and none failed. |
+| `failed` | The run ended with one or more failed jobs, broke before it could end, or was force-failed. |
 | `cancelled` | Stopped with `/cancel`. |
 
 ### A source with no data
@@ -173,7 +173,7 @@ alone, newest first. Both take these filters. A run is listed when it passes all
 |---|---|
 | `pipeline` | Runs of this pipeline. Repeat it for several: `pipeline=orders&pipeline=refunds` |
 | `state`, `triggered_by` | One value, or several separated by commas: `state=failed,cancelled` |
-| `jobs` | `failed`: runs with one or more failed jobs. `none`: runs that completed without any job. Both, separated by a comma, list either |
+| `jobs` | `failed`: runs with one or more failed jobs. `none`: runs that completed without any job. `some`: every run but those, also one still planning or that failed while planning. Several, separated by commas, list a run that is any of them |
 | `id` | How the execution ID begins. For a run of a schedule or of the DLQ, the eight characters the web console shows work too |
 | `since`, `until` | Created at or after, and before, a time (UTC) |
 | `active_since` | Still open, or ended at or after a time |
