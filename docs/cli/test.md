@@ -17,9 +17,11 @@ the run fails, so it can gate CI.
 reflowfy test PIPELINE [OPTIONS]
 ```
 
-`PIPELINE` is a pipeline name (`my_pipeline`) or a file path (`src/pipelines/my_pipeline.py`).
-Run it from the project root: the project's pipelines are discovered as the services do. With a
-path, only that file's pipelines are offered; when the file defines several, you pick one.
+`PIPELINE` is a pipeline name (`my_pipeline`) or a file path (`src/pipelines/my_pipeline.py`, or
+`pipelines/my_pipeline.py` for short). What ends in `.py` is read as a path, anything else as a name.
+Run it from the project root, with no need to enter `src/`: the project's pipelines are discovered as
+the services do. With a path, only that file's pipelines are offered; when the file defines several,
+you pick one.
 
 With no `PIPELINE` it lists the project's pipelines and exits with code 2 (1 when a file of the project is
 broken). A name that does not exist
