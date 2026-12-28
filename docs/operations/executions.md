@@ -142,7 +142,8 @@ curl -X POST "http://localhost:8000/pipelines/orders_sync/run?region=eu&run_reas
 | `GET /executions/counts` | API, Manager | How many runs the list has with the same filters: `total`, and for each choice of a filter (`pipelines`, `states`, `triggers`, `jobs`) how many it has with the other filters as they are. |
 | `GET /executions/{id}/status` | API | State, total/completed/failed jobs, success rate, error message, `no_data`. |
 | `GET /executions/{id}/stats` | Manager | Full statistics (below). |
-| `GET /executions/{id}/jobs?state=&limit=&offset=` | Manager | Job rows, oldest first. Page with `limit`/`offset` on large runs. |
+| `GET /executions/{id}/jobs?state=&error_type=&job=&sort=&order=&limit=&offset=` | API, Manager | Job rows, oldest first. Page with `limit`/`offset` on large runs. `state` takes several, comma-separated; repeat `error_type` for more (empty: failed jobs stored without a type); `job` is how the ID begins, or a batch number. `sort` is `created_at`, `records` (read from the source) or `duration` (of the last try), `order` is `asc` or `desc`; jobs that have not run, or read nothing, come last both ways. |
+| `GET /executions/{id}/jobs/counts?state=&error_type=&job=` | API, Manager | How many jobs pass the filters (`total`), and how many each state (`states`) and error type (`error_types`) has with the other filters kept. |
 | `GET /executions/{id}/errors?limit=&offset=` | API, Manager | Failed jobs with error messages and tracebacks, oldest first: at most 1000 per request. |
 | `GET /executions/{id}/errors/page?limit=&cursor=` | API, Manager | The same rows as `{"items": [...], "next_cursor": ...}`, 100 by default. Pass `next_cursor` as `cursor` for the next page; it is `null` on the last one. |
 | `GET /executions/{id}/failed-records?limit=&offset=` | API, Manager | The records that `on_error="keep"` set aside, with their errors. See [Failed records](./failed-records.md). |
