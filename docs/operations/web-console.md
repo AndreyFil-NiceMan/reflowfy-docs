@@ -39,8 +39,8 @@ a token before you expose the API.
 | **Overview** | A [timeline](#move-through-time) of every run, past and scheduled, with the jobs they finished, what failed, and each pipeline's success |
 | **Executions** | Every run, newest first. [Filter and sort](#find-a-run) by the columns. [Select one](#look-at-a-run) to see everything about it at the side, and to pause, resume, cancel or retry it |
 | **Pipelines** | Every pipeline by folder, with its last run and next run. [Select one](#look-at-a-pipeline) to see its runs, steps, schedules and parameters at the side. **Run** opens a [form made from its parameters](#run-a-pipeline) |
-| **Errors** | Failed jobs of all pipelines, grouped by the kind of error |
-| **Schedules** | Cron schedules, the next to run first. Select one for its next times, parameters and recent runs, and to [pause or resume](./scheduling.md#pausing-and-resuming) it |
+| **Errors** | Failed jobs of all pipelines, grouped by the kind of error. Select the number of runs to list the runs with failed jobs |
+| **Schedules** | Cron schedules, the next to run first. Select one for its next times, parameters and recent runs, and to [pause or resume](./scheduling.md#pausing-and-resuming) it, or [tick several](#pause-several-schedules) |
 | **DLQ** | [Runs queued for a later time](#queue-a-run-for-later), and the archive of those that could not start |
 | **System** | Health of each service, workers, PostgreSQL connections, Kafka lag |
 | **Settings** | The connection to this deployment, and the console's [theme](#use-dark-mode) and [main color](#change-the-main-color) |
@@ -65,8 +65,8 @@ Select a pipeline to open it at the side. The list stays as you left it.
 | Tab | What it shows |
 |---|---|
 | **Overview** | The source, steps and destination, why the last run failed, and the newest runs |
-| **Runs** | The newest 50 runs |
-| **Performance** | The slowest steps, jobs per day and top errors. It needs the [run history](./history.md) |
+| **Runs** | The newest 50 runs, and how long each took |
+| **Performance** | The slowest steps, [why records were skipped](../core-concepts/skipping.md), jobs per day and top errors. It needs the [run history](./history.md) |
 | **Schedules** | Each schedule and its next run, with **Pause** and **Resume** |
 | **Configuration** | The parameters and settings, and the command that tests the pipeline |
 
@@ -84,7 +84,7 @@ it. Select the arrow again to turn the order around.
 |---|---|---|
 | **Started** | A time range | Newest or oldest first |
 | **Pipeline** | One pipeline or several. Search by name or folder; **Select all** picks what the search found, up to 100 at once | By name |
-| **Started by** | By hand or through the API, a schedule, the DLQ, a job, a hook | |
+| **Started by** | By hand or through the API, a schedule, the DLQ, a job, a hook. A scheduled run names its schedule | |
 | **Execution** | An ID, or how it begins | |
 | **Jobs** | **Only runs with jobs** hides the runs that completed without any job | Most or fewest first |
 | **Records out** | | Most or fewest first |
@@ -107,7 +107,7 @@ an error or on a schedule. Close it to go on where you were.
 
 | Tab | What it shows |
 |---|---|
-| **Overview** | Why it failed, its jobs by state, the records it read and sent, what each retry ran and how it went, and what started it. Select a state to list its jobs |
+| **Overview** | Why it failed, its jobs by state, the records it read and sent, what each retry ran and how it went, and what started it. Select a state or an error to list its jobs |
 | **Jobs** | Every job. [Filter and sort](#find-a-job) by the columns. Select one for [its steps and logs](#what-a-job-did) |
 | **Errors** | The failed jobs by kind of error, each with its own retry button and a list of its jobs, and the [failed records](./failed-records.md) that were set aside |
 | **Child runs** | The run that started this one, and the runs it started |
@@ -124,6 +124,10 @@ If a run completed but some of its records failed, it is marked **N records fail
 If the failures of a run are not in the run history yet, **Retry failed jobs** says so. Try again in a
 moment, or select **Requeue without history**: the jobs run again, and their failures are left out of
 the history for good.
+
+While a run is running, **Running for** also says when it should end if it goes on as it does now, such as
+**done at about 17:40**. For a run that needs longer than that, it says the day too:
+**done at about 31 Dec 14:20, in 3 d**.
 
 ### Change the rate limits of a run
 
@@ -217,7 +221,7 @@ Select **Run** beside a pipeline. A panel opens at the side, with up to three st
    `curl` command.
 
 A pipeline without parameters opens at the last step. After you start a run you stay where you were,
-and a message links to the run.
+and a message links to the run. The message stays until you close it or open the run.
 
 The first step of a [push pipeline](../core-concepts/pipelines/push-pipeline.md) also has a box for its
 records: a JSON list of objects, or of strings such as `["29282", "34455"]`. Under the box it says
@@ -336,6 +340,17 @@ entry that exists, and change it before you queue it:
 
 This queues a new run of the whole pipeline. To run only a run's failed jobs again, use its retry
 button.
+
+## Pause several schedules
+
+When a system is down, pause every schedule that needs it at once:
+
+1. On **Schedules**, tick the schedules. The box in the heading ticks all that the filter shows.
+2. Select **Pause**, check the list, and type a reason. All of them get the same one.
+
+To start them again, type the reason in the filter, tick the heading's box and select **Resume**. What you ticked
+stays ticked when you change the filter. A schedule that could not be paused or resumed stays ticked too, and
+a message says why.
 
 ## Details at the side
 
