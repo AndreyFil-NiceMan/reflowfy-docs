@@ -59,7 +59,7 @@ class UsersPipeline(AbstractPipeline[RuntimeParams]):
 ## How a run is cut into jobs
 
 - **With `id_column`**, the manager runs `SELECT MIN(id), MAX(id)` over your query and plans one job per range `[lo, lo + batch_size)` up to the maximum. Each job runs your query wrapped in `WHERE id >= :lo AND id < :hi`. `batch_size` is a range width, so sparse ids give smaller jobs (and a range with no rows is a job that reads nothing). An empty result plans no jobs. Ids stored as text, which SQLite allows in any column, fail the planning with a `ValueError`: cast them to a number in the query (`CAST(id AS INTEGER) AS id`) or leave `id_column` out.
-- **Don't use the current time with `id_column`.** `now()` in the query is read again by every job, so rows that leave the time window while jobs wait are read by none. Pass the time as a parameter instead: `created_at >= {{ since }}::timestamp`.
+- **Don't use the current time with `id_column`.** `now()` in the query is read again by every job, so rows that leave the time window while jobs wait are read by none. Pass the time as a parameter instead: `created_at >= {{ since }}::timestamptz`.
 - **Without `id_column`**, the run is one job that reads the whole result. The manager first checks that the query returns at least one row, so an empty result plans no jobs.
 
 Planning reads no rows beyond that. One trailing `;` in the query is dropped so it can be wrapped.
@@ -79,7 +79,7 @@ from reflowfy import AbstractPipeline, Param, RuntimeParams, console_destination
 
 
 class EventsParams(RuntimeParams, total=False):
-    day: Annotated[NotRequired[str], Param("first day, YYYY-MM-DD", default="2026-01-01")]
+    day: Annotated[NotRequired[str], Param("First day", format="date", default="2026-01-01")]
     kinds: Annotated[NotRequired[List[str]], Param("event kinds", default=["click", "view"])]
     table: Annotated[NotRequired[str], Param("table to read", default="events")]
 

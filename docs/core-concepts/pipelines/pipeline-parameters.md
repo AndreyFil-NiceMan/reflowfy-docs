@@ -41,7 +41,7 @@ class OrdersPipeline(AbstractPipeline[OrdersParams]):
         return console_destination()
 ```
 
-A required parameter with a description nests the two: `since: Required[Annotated[str, Param("First day, YYYY-MM-DD")]]`. There is no date type: take a `str` and check it where you use it, for example `date.fromisoformat(...)` in `define_source`. Raising there fails the run with your message.
+A required parameter with a description nests the two: `env: Required[Annotated[str, Param("Where to send")]]`. A day or a moment is a `str` with a [`format`](#dates-and-times).
 
 `int | float` takes either number, and `int | str` (any union with `str`) takes both, reading text as text. What someone types is text, so its default must be text too: `Param(default="5")`. Another union, such as `int | list[int]`, is refused when the pipeline is loaded: nothing says how to read a typed value for it.
 
@@ -57,21 +57,63 @@ key (`runtime_params["min_amout"]`) or a wrong type.
 | `x: Literal["dev", "prod"]` | string restricted to those choices (a dropdown in Swagger, a menu in the CLI) |
 | `x: Optional[float]` | optional number |
 | `x: Annotated[NotRequired[bool], Param("Help text", default=False)]` | optional, with a description and a default |
+| `x: Annotated[NotRequired[str], Param("Help text", format="date")]` | optional day, `2026-12-27` (see below) |
 | `x: Annotated[str, Param(internal=True)]` | not a parameter: a key your code writes (see below) |
 
 Supported types are `str`, `int`, `float`, `bool`, `list` and `dict` (`list[int]` counts as
 `list`). A `bool` is not accepted as an `int`; an `int` is accepted as a `float`.
 
-`Param(description, default=..., internal=False)`:
+`Param(description, default=..., internal=False, format=None)`:
 
 - `description` is shown in Swagger and the CLI prompt.
 - `default` is a fixed value applied when the caller leaves the parameter out. It is not a
   callable: for a dynamic default (today's date), leave the key optional with no default and
   compute it in the hook: `runtime_params.get("day") or date.today().isoformat()`.
 - `internal=True` keeps the key out of the parameters (see below).
+- `format` is `"date"` or `"datetime"`, for a `str` that is a day or a moment (see below).
 
 A pipeline with no parameters of its own uses `AbstractPipeline[RuntimeParams]`. An unsubscripted
 `AbstractPipeline` still works, with untyped hooks and no derived parameters.
+
+## Dates and times
+
+`format=` on a `str` parameter says that it is a day or a moment, and refuses any other text before
+the run starts:
+
+```python
+class BackfillParams(RuntimeParams, total=False):
+    from_day: Required[Annotated[str, Param("First day to send", format="date")]]
+    to_day: Annotated[NotRequired[str], Param("Last day to send", format="date")]
+    since: Annotated[NotRequired[str], Param("Updated from here", format="datetime")]
+```
+
+| `format` | The value | Refused |
+|---|---|---|
+| `"date"` | a day, `2026-12-27` | `27/12/2026`, `2026-02-30`, `20261227` |
+| `"datetime"` | a moment to the second, with its time zone, as Elasticsearch writes it: `2026-12-27T15:30:00Z` or `2026-12-27T17:30:00+02:00`; a fraction of a second may follow | `2026-12-27`, `2026-12-27T15:30:00` (no zone), `now-1d` |
+
+The hooks get the **text**, as it was sent. In an Elasticsearch query it goes as
+it is into the template, `{{ since }}`. In PostgreSQL write `{{ from_day }}::date` for a day and
+`{{ since }}::timestamptz` for a moment: `::timestamp` drops the time zone without a word. In
+Python, `date.fromisoformat(from_day)` and `datetime.fromisoformat(since.replace("Z", "+00:00"))`
+read them (Python 3.10 does not know the `Z`). In a query string a `+` must be sent as `%2B`, so `Z` is simpler. An empty string is
+no date: leave an optional one out. Annotating a parameter `date` or `datetime` is refused, since
+parameters travel as JSON.
+
+Two days in the wrong order are yours to refuse, before the run exists:
+
+```python
+def validate_parameters(self, runtime_params: BackfillParams):
+    errors = super().validate_parameters(runtime_params)
+    first, last = runtime_params.get("from_day"), runtime_params.get("to_day")
+    if not errors and first and last and last < first:
+        errors.append(f"to_day {last} is before from_day {first}")
+    return errors
+```
+
+For the whole of the last day in SQL, compare with the day after it:
+`created_at < {{ to_day }}::date + 1`. `reflowfy test` does not call `validate_parameters`; a run
+and `reflowfy.testing` do.
 
 ## Reading values
 
@@ -159,8 +201,8 @@ curl -X POST "http://localhost:8000/pipelines/orders/run?region=eu&min_amount=10
   -d '{"tags": ["vip", "new"]}'
 ```
 
-`GET /pipelines` lists each pipeline's parameters with their type, default, choices and
-description. A default that is or holds a credential (a `secret()` too) is shown as `***` (never a flag, a number or one of `choices`).
+`GET /pipelines` lists each pipeline's parameters with their type, format (`date` or `date-time`),
+default, choices and description. A default that is or holds a credential (a `secret()` too) is shown as `***` (never a flag, a number or one of `choices`).
 
 **CLI.** `reflowfy test` takes `-p key=value` (repeatable) and prompts for any missing required
 parameter; parameters with choices are picked from a menu in a terminal. Values typed on the
@@ -185,6 +227,7 @@ class RegionPipeline(AbstractPipeline):
             PipelineParameter(name="region", required=True, choices=load_regions()),
             PipelineParameter(name="limit", param_type=int, default=100,
                               description="Max rows"),
+            PipelineParameter(name="from_day", format="date"),
         ]
 ```
 
@@ -196,6 +239,7 @@ class RegionPipeline(AbstractPipeline):
 | `param_type` | `str` | `str`, `int`, `float`, `bool`, `list` or `dict`. |
 | `default` | `None` | Used when the parameter is left out. |
 | `choices` | `None` | Allowed values. |
+| `format` | `None` | `"date"` or `"datetime"`, for a `str` ([Dates and times](#dates-and-times)). |
 
 ## See also
 
