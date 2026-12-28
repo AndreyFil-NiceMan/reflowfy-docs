@@ -98,7 +98,9 @@ never open it.
 
 1. Discovers the project's pipelines and finds yours. A pipeline whose class fails to construct
    is not registered: if yours is "not found", check that it can be built.
-2. Resolves the parameters and plans the jobs as the manager would. A `PushPipeline` previews one
+2. Fills in the defaults, asks the pipeline's
+   [`validate_parameters`](../core-concepts/pipelines/pipeline-parameters.md) and plans the jobs, as
+   the manager would. What the pipeline refuses is printed, and nothing runs. A `PushPipeline` previews one
    report per job (`Job 1/3: 100 record(s)`); hooks see the same reserved keys a worker job has
    (batch 1 of 1, a first attempt).
 3. Fetches up to `--limit` records, applies each transformation and reports records in and out,
@@ -134,7 +136,8 @@ second's worth. A destination pays as on a worker: a token per record (per desti
 `fan_out`), sent in slices or per request, and a batch `api_destination` fails under a record
 limit. A pipeline the run starts has its own limits. `--record-rate-limit` replaces the
 pipeline's record limit (the jobs-per-minute limit is always the pipeline's); `--dry-run`
-checks the limits but sends nothing, so it waits for nothing. One difference: a job takes its
+checks the limits, and that the destination can follow a record limit, but sends nothing, so it
+waits for nothing. One difference: a job takes its
 jobs-per-minute token when it sends, so a job that sends nothing (empty, dropped) takes none.
 
 ```
@@ -153,14 +156,14 @@ A job that waited logs `record_rate_paced` (or `rate_limit_paced` for the jobs l
 | `0` | The run succeeded. Also when every record was skipped: read the step lines and the final `N records processed, M skipped`, not only the exit code. |
 | `0` | A `PushPipeline` run where only some jobs failed (reported in yellow). Add `--fail-fast` to make that `1`. |
 | `1` | The run failed (any failure of a single-job run), a fixture did not match, a started pipeline failed, or there is no pipeline of that name. |
-| `2` | A usage error: no pipeline name, bad `-p`, missing required parameter with `--no-input`, `--update-fixture` without `--fixture`. |
+| `2` | A usage error: no pipeline name, bad `-p`, missing required parameter with `--no-input`, parameters the pipeline's `validate_parameters` refuses, `--update-fixture` without `--fixture`. |
 
 ## JSON output
 
 With `--json`, stdout holds only the report; everything else (logs, anything the pipeline
 prints, `console_destination` output, the command's own progress lines) goes to stderr.
-A run that fails before the report (a required parameter missing with `--no-input`, a pipeline
-that is not found) exits non-zero with stdout empty and the reason on stderr, so read both.
+A run that fails before the report (a required parameter missing with `--no-input`, parameters
+the pipeline refuses, a pipeline that is not found) exits non-zero with stdout empty and the reason on stderr, so read both.
 
 ```json
 {
