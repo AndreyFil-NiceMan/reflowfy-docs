@@ -39,7 +39,7 @@ a token before you expose the API.
 | **Overview** | A [timeline](#move-through-time) of every run, past and scheduled, with the jobs they finished, what failed, and each pipeline's success |
 | **Executions** | Every run, newest first. [Filter and sort](#find-a-run) by the columns. [Select one](#look-at-a-run) to see everything about it at the side, and to pause, resume, cancel or retry it |
 | **Pipelines** | Every pipeline by folder, with its last run and next run. [Select one](#look-at-a-pipeline) to see its runs, steps, schedules and parameters at the side. **Run** opens a [form made from its parameters](#run-a-pipeline) |
-| **Errors** | Failed jobs of all pipelines, grouped by the kind of error. Select the number of runs to list the runs with failed jobs |
+| **Errors** | Failed jobs of all pipelines, grouped by the kind of error. Select its number of runs to list all runs of those pipelines with failed jobs |
 | **Schedules** | Cron schedules, the next to run first. Select one for its next times, parameters and recent runs, and to [pause or resume](./scheduling.md#pausing-and-resuming) it, or [tick several](#pause-several-schedules) |
 | **DLQ** | [Runs queued for a later time](#queue-a-run-for-later), and the archive of those that could not start |
 | **System** | Health of each service, workers, PostgreSQL connections, Kafka lag |
@@ -84,7 +84,7 @@ it. Select the arrow again to turn the order around.
 |---|---|---|
 | **Started** | A time range | Newest or oldest first |
 | **Pipeline** | One pipeline or several. Search by name or folder; **Select all** picks what the search found, up to 100 at once | By name |
-| **Started by** | By hand or through the API, a schedule, the DLQ, a job, a hook. A scheduled run names its schedule | |
+| **Started by** | By hand or through the API, a schedule, the DLQ, a job, a hook | |
 | **Execution** | An ID, or how it begins | |
 | **Jobs** | **Only runs with jobs** hides the runs that completed without any job | Most or fewest first |
 | **Records out** | | Most or fewest first |
@@ -97,6 +97,7 @@ it. Select the arrow again to turn the order around.
   to remove one, or **Clear all**.
 - The address in the browser holds the filters and the order, so you can bookmark a list or send it to
   someone.
+- A run that a schedule started names the schedule under **Started by**.
 - How far back the list goes depends on what is kept: about a day, or as long as the
   [run history](./history.md) if it is turned on.
 
@@ -126,8 +127,9 @@ moment, or select **Requeue without history**: the jobs run again, and their fai
 the history for good.
 
 While a run is running, **Running for** also says when it should end if it goes on as it does now, such as
-**done at about 17:40**. For a run that needs longer than that, it says the day too:
-**done at about 31 Dec 14:20, in 3 d**.
+**done at about 17:40**. If that is not today it says the day, such as **Tomorrow 06:00**, and when it is
+more than 24 hours away also in how many days: **31 Dec 14:20, in 3 d**. It shows once the run is planned
+and its first jobs have finished.
 
 ### Change the rate limits of a run
 
@@ -346,9 +348,9 @@ button.
 When a system is down, pause every schedule that needs it at once:
 
 1. On **Schedules**, tick the schedules. The box in the heading ticks all that the filter shows.
-2. Select **Pause**, check the list, and type a reason. All of them get the same one.
+2. Select **Pause**, check the list, and type a reason if you want one. All of them get the same.
 
-To start them again, type the reason in the filter, tick the heading's box and select **Resume**. What you ticked
+To start them again, type that reason in the filter, tick the heading's box and select **Resume**. What you ticked
 stays ticked when you change the filter. A schedule that could not be paused or resumed stays ticked too, and
 a message says why.
 
