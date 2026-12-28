@@ -40,7 +40,9 @@ it is a name of your own, start it with _)
 A name of your own that your code reads, such as `self.rate_limits["eu"]`, is not
 reported. If another one is, start it with `_`.
 
-The API returns the same list as `problems` in `GET /pipelines`, and the services log a
+The API returns the same list as `problems` in `GET /pipelines`, except for a `define_parameters` that
+raises: with one, the API does not start or that call fails, so run `reflowfy validate` before you
+deploy. The services log a
 misspelled setting or a class with no name as `pipeline_code_problem` when they start.
 
 [`reflowfy test`](./test.md) makes the same checks before it runs a pipeline. It stops on a file
