@@ -291,7 +291,7 @@ tests/fixtures/sales/orders/us.json
 tests/fixtures/health/basic.json
 ```
 
-Two pipelines can each have a fixture called `eu`. When you move a pipeline to another folder, move its fixtures too: pytest still runs them where they were, but the name no longer finds them. A value with a slash or ending in `.json` is a path, used as it is. Names work in the project's root and in `src/`; elsewhere give a path.
+Two pipelines can each have a fixture called `eu`. When you move a pipeline to another folder, move its fixtures too: pytest still runs them where they were, but the name no longer finds them. A value with a slash or ending in `.json` is a path, used as it is. Names work in the project's root and in `src/`; elsewhere give a path. pytest looks in no folder called `build`, `dist`, `venv` or `node_modules`, so for a pipeline or folder with such a name a fixture name is refused, and you give a path.
 
 A replay never builds the source, never sends, and fails on any request not in the file, so it keeps passing after the source has dropped the data. When the output changes, the test fails with what changed:
 
