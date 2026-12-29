@@ -2170,7 +2170,7 @@ wheels = [
 
 [[package]]
 name = "reflowfy"
-version = "1.3.1"
+version = "1.3.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiokafka", extra = ["lz4", "snappy", "zstd"] },
@@ -2188,21 +2188,18 @@ dependencies = [
     { name = "psycopg2-binary" },
     { name = "pydantic" },
     { name = "python-dotenv" },
-    { name = "python-multipart" },
     { name = "python-on-whales" },
     { name = "pyyaml" },
     { name = "rich" },
     { name = "sniffio" },
     { name = "sqlalchemy" },
-    { name = "structlog" },
-    { name = "tenacity" },
     { name = "typer" },
     { name = "typing-extensions" },
     { name = "uvicorn", extra = ["standard"] },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/38/32/9fb6fb37e0c5d2931bee4cefe8d9e1485e02673ea266847b69fa7c74a97e/reflowfy-1.3.1.tar.gz", hash = "sha256:62ff6c9241be6850560aae1b99564bb4a1d2ba7181d94358dbfbc634a46b986f", size = 1455023, upload-time = "2026-12-27T10:10:55.314Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/e2/f2/10077287c5da1c3bacf4c3ad5e51874ce679e76c90406195dd7a53bf50e8/reflowfy-1.3.2.tar.gz", hash = "sha256:6d03ea9d0cee40eb0af9e9af214e7cebc32caf744476a7eaef5899d739f281a2", size = 1476879, upload-time = "2026-12-29T09:07:01.269Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/92/5d/f89d21c411bc097a51f88064226967f7981c53c7d3defcf3bea824cf33a8/reflowfy-1.3.1-py3-none-any.whl", hash = "sha256:8f433a4083be1969cdec0ff9cd5772c4867809a33682affb7daf61d4c80a4d4c", size = 1565720, upload-time = "2026-12-27T10:10:53.555Z" },
+    { url = "https://files.pythonhosted.org/packages/25/87/8c6fbfb404808e47087bf58c0794bfaca12584cddea46f1224f0c25d28e8/reflowfy-1.3.2-py3-none-any.whl", hash = "sha256:e3cbd09876918531e24b9db3378bc6298b87c346260580ae1dd02bd835de05bc", size = 1589235, upload-time = "2026-12-29T09:06:59.882Z" },
 ]
 
 [package.optional-dependencies]
@@ -2244,7 +2241,7 @@ dev = [
 ]
 reflowfy = [
     { name = "boto3", specifier = ">=1.45.0" },
-    { name = "reflowfy", extras = ["rabbitmq"], specifier = ">=1.3.1" },
+    { name = "reflowfy", extras = ["rabbitmq"], specifier = ">=1.3.2" },
 ]
 
 [[package]]
@@ -2512,24 +2509,6 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/48/bb/3d8757f21e9a53d9035c9eb039a777047139a16bfdbedfc7a58241c3d914/starlette-1.10.0.tar.gz", hash = "sha256:b8399098d4c1e3522734f7235dc79b1fc967f96cf139c81e0fa30479e0685f9b", size = 2734356, upload-time = "2026-10-24T15:04:12.342Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/88/2e/947cfe02def9371c07cd5bf5b6b61c829e9aecb9904db02a66cfafbc1eec/starlette-1.10.0-py3-none-any.whl", hash = "sha256:478c0ab3b4ced6e82719849c118fa406f0278a3499c1a898cd15cd31bdc38ce4", size = 80571, upload-time = "2026-10-24T15:04:10.371Z" },
-]
-
-[[package]]
-name = "structlog"
-version = "26.1.0"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/5e/89/b4a0bcfdf4f71a3dea31379f095929613d7e4528a0996bca6aa964cd0dca/structlog-26.1.0.tar.gz", hash = "sha256:f63a716cbd1b1291cf7661de7794b455acfa4c43c5bcf1630e6ad5ddc1adb3b7", size = 1459881, upload-time = "2026-06-06T07:33:39.348Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/a9/18/489c97b834dfff9cf2fc2507cede4bcd4b11e67f84bc462acd1992496f86/structlog-26.1.0-py3-none-any.whl", hash = "sha256:e081a26d6c373e6d201eca24eede26d8ffab07f88f477822e679183428d3d91e", size = 73764, upload-time = "2026-06-06T07:33:38.046Z" },
-]
-
-[[package]]
-name = "tenacity"
-version = "9.2.1"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/82/9e/497c1c8ebe5a5b5d1d4a7511aea22c0bb1a97e3170d98abdef0e1b34265a/tenacity-9.2.1.tar.gz", hash = "sha256:a606b5c808d0cded4a359d5b9932d867ff2a6a6b64d37350260fd01bbdf83839", size = 58261, upload-time = "2026-10-07T12:13:01.633Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/d6/26/1ff2b0721ac66a3ec5b1402b333110b352ab0a8724052ac279a7b82d40c4/tenacity-9.2.1-py3-none-any.whl", hash = "sha256:9e56f17539296baab7beabb08b92f6ee3d7be92d8be72d763360677c2ad6580e", size = 32310, upload-time = "2026-10-07T12:13:00.102Z" },
 ]
 
 [[package]]
