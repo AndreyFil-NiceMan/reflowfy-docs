@@ -82,7 +82,10 @@ uv run reflowfy init ../compare --no-lock --agent none
 diff docker-compose.yml ../compare/docker-compose.yml
 ```
 
-## Upgrading from 1.3.1
+## Upgrading to 1.3.2
+
+The number is small, but several things change. The
+[release notes](https://github.com/AndreyFil-NiceMan/reflowfy/releases/tag/1.3.2) have the full list.
 
 **Can stop a pipeline or a deploy**
 
@@ -129,6 +132,12 @@ diff docker-compose.yml ../compare/docker-compose.yml
   `src/pipelines/` always. If your `.env` sets it, change `PIPELINE_MODULE: pipelines` in your
   `docker-compose.yml` too.
 - **`reflowfy init` exits with code 1** when it cannot write a file.
+- **The failed records of all runs together take at most 1 GiB.** Past it, a job with failed records fails whole.
+  [`FAILED_RECORDS_MAX_MB`](../operations/failed-records.md) on the workers changes the limit.
+- **Failures in the run history** count every attempt that `job_retry` ran again, so the numbers of the web
+  console's Errors page go up.
+- **A list typed into the web console's run form** sends an item that reads as a number as a number, also between
+  words. Put quotes around it to send text.
 - **Took** in the web console counts from when a run started, not from when it was asked for. So does
   `sort=duration` of `GET /executions/page`.
 
