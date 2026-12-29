@@ -327,7 +327,7 @@ Notes:
 - `--redact` masks the fields you name, in JSON answers (whatever their content type, one JSON value a line included) and in headers. A text parameter named like a credential (`page_token`) is masked too. The command says which parameters it masked, and which answers name a field but are not JSON and so could not be masked. Review the file before committing it.
 - Keep `--limit` small for a pipeline that makes one lookup per record: the file stores one answer per record.
 
-Fixture directories other than `tests/fixtures`:
+Fixture directories other than `tests/fixtures` (a fixture saved by name always goes to `tests/fixtures`, so keep it in the list):
 
 ```toml
 [tool.pytest.ini_options]
