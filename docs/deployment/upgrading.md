@@ -82,6 +82,17 @@ uv run reflowfy init ../compare --no-lock --agent none
 diff docker-compose.yml ../compare/docker-compose.yml
 ```
 
+## Upgrading to 1.3.3
+
+A small release. The [release notes](https://github.com/AndreyFil-NiceMan/reflowfy/releases/tag/1.3.3) have the
+full list.
+
+- **`--save-fixture`, `--fixture` and `--update-fixture` of [`reflowfy test`](../cli/test.md) take a name.** A bare
+  value without `.json` (`--save-fixture out.txt`) used to be a file in the current folder and is a name now. Write
+  `./out.txt` for the file.
+- **With your own `kafka.groupId`**, the chart now gives it to the manager too, so its health report asks about the
+  right group. If you set `KAFKA_GROUP_ID` in `reflowManager.extraEnv` for this, you can remove it.
+
 ## Upgrading to 1.3.2
 
 The number is small, but several things change. The
