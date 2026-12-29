@@ -46,7 +46,7 @@ reflowfy version
 ```
 
 ```
-reflowfy 1.3.1
+reflowfy 1.3.2
 ```
 
 ## The base image (for Docker builds)
@@ -57,8 +57,8 @@ The service images your project builds (`api`, `reflow-manager`, `worker`) start
 container registry, so it cannot be pulled). Load it once per version:
 
 ```bash
-docker load < reflowfy-base-1.3.1.tar.gz
-# loads reflowfy-base:1.3.1 and reflowfy-base:latest
+docker load < reflowfy-base-1.3.2.tar.gz
+# loads reflowfy-base:1.3.2 and reflowfy-base:latest
 ```
 
 `REFLOWFY_BASE_IMAGE` in your project's `.env` (default `reflowfy-base:latest`) chooses which
