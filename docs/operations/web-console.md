@@ -20,7 +20,8 @@ service to deploy. It is made for a computer screen, not a phone.
 The browser only talks to the API. The ReflowManager does not have to be reachable from outside.
 
 The API sends the console's own files gzipped, about 390 KB instead of 1.3 MB, so it opens fast without a
-compressing proxy in front.
+compressing proxy in front. The JSON answers the console reads are gzipped too, from 4 KB on, for a browser or
+client whose `Accept-Encoding` takes it.
 
 ## Sign in
 
@@ -111,8 +112,8 @@ an error or on a schedule. Close it to go on where you were.
 | **Overview** | Why it failed, its jobs by state, the records it read and sent, what each retry ran and how it went, and what started it. Select a state or an error to list its jobs |
 | **Jobs** | Every job. [Filter and sort](#find-a-job) by the columns. Select one for [its steps and logs](#what-a-job-did) |
 | **Errors** | The failed jobs by kind of error, each with its own retry button and a list of its jobs, and the [failed records](./failed-records.md) that were set aside |
-| **Child runs** | The run that started this one, and the runs it started |
-| **Timeline** | When it was created, planned and ended, and the result of its [end hook](./chaining.md#lifecycle-hooks) |
+| **Child runs** | The run that started this one, and the runs it started. One that Postgres has deleted says so, or shows how it ended if the [run history](./history.md) is on |
+| **Timeline** | When it was created and planned, each end and each retry, and the result of its [end hook](./chaining.md#lifecycle-hooks) |
 | **Configuration** | Its parameters, mode and rate limits |
 
 The buttons are at the top: **Pause**, **Resume** and **Cancel** while it runs, **Retry failed jobs** or
@@ -181,7 +182,8 @@ With the timeline selected, the keys `+`, `-`, `←`, `→` and `0` (back to liv
   closes or opens every folder. Your browser remembers the closed ones.
 - **Jobs finished** always counts every pipeline, whatever the timeline is filtered to.
 - Select a bar to see its run at the side, without leaving the page. A bar with a number is several
-  short runs: select it to zoom in on them.
+  short runs: select it to zoom in on them. Runs too close together for the closest zoom are listed on
+  the Executions page instead.
 - A run is **Partly failed** when all its jobs ended and only some of them failed. Its bar is green with a
   red end as long as the share that failed. A bar that is all red is a run where no job succeeded, or that
   stopped before all its jobs ran.
@@ -250,7 +252,9 @@ Four things about the parameters:
   you see what is sent, in UTC: `Sent as 2026-12-27T15:30:00Z`.
   A moment pasted with its zone, as Kibana copies it, is sent as it is.
 
-If you close the panel after you typed in it, the console asks before it discards what you typed.
+If you close the panel or go to another page after you typed in it, the console asks before it discards
+what you typed. A query written in Archaeologist counts too. Reloading or closing the tab asks as well,
+in the browser's own words.
 
 If the API does not answer after you start a run, the console cannot know whether it started, and says
 so: look at **Executions** before you try again.

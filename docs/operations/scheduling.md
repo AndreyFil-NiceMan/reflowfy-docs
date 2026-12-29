@@ -114,12 +114,12 @@ Every entry the routes return, archived ones too, has its `rate_limit`, `record_
 | Route (manager) | Purpose |
 |-----------------|---------|
 | `POST /dlq/schedule` | Add an entry. |
-| `GET /dlq/jobs?pipeline_name=&status_filter=&limit=&offset=` | List entries. |
+| `GET /dlq/jobs?pipeline_name=&status_filter=&limit=&offset=` | List entries. `compact=true` gives pushed records as their number. |
 | `GET /dlq/jobs/{id}` | One entry. |
 | `DELETE /dlq/jobs/{id}` | Cancel a `pending` entry (`400` if it already ran). |
 | `POST /dlq/jobs/{id}/dispatch` | Run one entry now. |
 | `POST /dlq/pipelines/{name}/dispatch` | Run all pending entries of a pipeline now; returns the `execution_ids`. `400` with the reason when they cannot start. |
-| `GET /archive/jobs`, `GET /archive/jobs/{id}` | Entries that ran out of attempts. |
+| `GET /archive/jobs`, `GET /archive/jobs/{id}` | Entries that ran out of attempts. The list takes `compact=true` too. |
 | `GET /stats/dlq` | Counts. |
 
 Entry states are `pending`, `completed` and `cancelled`.

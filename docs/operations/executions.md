@@ -226,11 +226,12 @@ curl -N -H "Authorization: Bearer $REFLOWFY_API_TOKEN" \
 
 | Event | Data |
 |-------|------|
-| `executions` | The rows of `GET /executions` that changed. The first one holds every execution followed: the newest 200 and the open ones. |
+| `executions` | The rows of `GET /executions` that changed. The first one holds every execution followed: the newest 200 and the open ones. Every `executions` event has an `id`. |
+| `resumed` | First on a stream opened with `?after=<id>`, the last `id` you received: of the executions, only what changed since follows. A stream that does not begin with `resumed` sends them all, for example after the manager restarted. |
 | `execution` | With `?execution=`: that run's `GET /executions/{id}/stats`, each time it changes. |
 
 - The end of a run is always sent on a stream that has named the run. A run that ended while you had
-  no stream open is not: when you open one again, an open run its first event does not name has ended.
+  no stream open is not: when you open one again, an open run its first `executions` event does not name has ended, unless the stream began with `resumed`.
 - The manager reads the executions about once a second, once for all open streams, and only while
   there is one. It reads less often when a read takes long.
 - A comment (`: keep-alive`) is sent every 10 seconds, so a proxy that closes quiet connections
