@@ -242,7 +242,8 @@ Besides the pipeline's parameters, a run takes three optional settings:
 
 Four things about the parameters:
 
-- A list is a JSON list, or its items with commas between them. Numbers are sent as numbers: write
+- A list is a JSON list, or its items with commas or new lines between them, so you can paste a column
+  of a sheet. Under the field you see how many items it holds. Numbers are sent as numbers: write
   `"1", "2"` to send them as text.
 - An optional yes/no parameter with no default stays **Not set** until you choose.
 - A [day](../core-concepts/pipelines/pipeline-parameters.md#dates-and-times) is typed as `2026-12-27`,
