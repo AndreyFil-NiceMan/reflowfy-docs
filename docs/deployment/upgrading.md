@@ -100,6 +100,10 @@ diff docker-compose.yml ../compare/docker-compose.yml
   for sources and hooks.
 - **The manager and the workers do not start with a `RECORD_RATE_PARK_SECONDS` that is not a number.** They
   used to run with 30.
+- **`kafka_destination` waits for every in-sync replica** (`acks="all"`). It used to wait for the partition's
+  leader alone, so records could be lost when that broker died. A topic with fewer replicas in sync than its
+  `min.insync.replicas` now fails the job, and sending to a topic with replicas can take longer. `acks=1` brings the
+  old behaviour back. See [Replicas](../destinations/kafka.md#replicas).
 
 **Can change what you see or parse**
 
@@ -118,6 +122,9 @@ diff docker-compose.yml ../compare/docker-compose.yml
   pipeline does not declare. A dry run (`reflowfy test --dry-run`, `run_pipeline(send=False)`) also builds the
   one request of a batch `api_destination`: a body that is not JSON (a `datetime`, a `UUID`, `NaN`) or an
   invalid URL together with `params` now fails it with `Invalid request`. An optional destination of a `fan_out` only gives a warning.
+- **`reflowfy test` refuses what a run refuses.** It calls the pipeline's `validate_parameters` and exits with
+  code 2 on what that refuses. With `--dry-run` it fails when the pipeline has a `record_rate_limit` and its destination
+  sends a job in one request (`api_destination` without `per_record`), as every job of the real run did.
 - **`reflowfy new pipeline` writes to the folder that `PIPELINE_MODULE` names.** It used to write to
   `src/pipelines/` always. If your `.env` sets it, change `PIPELINE_MODULE: pipelines` in your
   `docker-compose.yml` too.

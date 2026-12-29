@@ -112,8 +112,8 @@ def validate_parameters(self, runtime_params: BackfillParams):
 ```
 
 For the whole of the last day in SQL, compare with the day after it:
-`created_at < {{ to_day }}::date + 1`. `reflowfy test` does not call `validate_parameters`; a run
-and `reflowfy.testing` do.
+`created_at < {{ to_day }}::date + 1`. A run, `reflowfy test` and `reflowfy.testing` all call
+`validate_parameters`.
 
 ## Reading values
 
