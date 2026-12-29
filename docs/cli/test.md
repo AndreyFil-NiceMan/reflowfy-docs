@@ -45,8 +45,8 @@ the problems of the whole project.
 | `--fail-fast` | off | For a run of several jobs (a `PushPipeline`), stop at the first failed job and exit non-zero. |
 | `--record-rate-limit N` | the pipeline's | Records per minute to send at, as the run request's `record_rate_limit`. `0` means no limit. |
 | `--follow-starts` / `--no-follow-starts` | follow | Run the pipelines a job starts (`start_pipeline`, `pipeline_destination`) at the call, or only list them. |
-| `--save-fixture PATH` | | Record this run to a fixture file. Never sends. |
-| `--fixture PATH` | | Replay a fixture offline and compare with its expected output. |
+| `--save-fixture NAME` | | Record this run to a fixture, [kept by its name](#fixtures-record-once-replay-offline). A path works too. Never sends. |
+| `--fixture NAME` | | Replay a fixture, by its name or path, offline and compare with its expected output. |
 | `--update-fixture` | off | With `--fixture`: rewrite the expected output from the saved input. |
 | `--redact FIELD` | | With `--save-fixture`: mask these fields (key or dotted path; comma-separated or repeated). |
 | `--ignore FIELD` | | With `--save-fixture`: leave these fields out of the comparison (e.g. a timestamp). |
@@ -231,20 +231,23 @@ A fixture is a JSON file holding a run's input (params, jobs), the answers to it
 
 ```bash
 # Record against the real source (nothing is sent)
-reflowfy test orders -p region=eu --save-fixture tests/fixtures/orders_eu.json \
+reflowfy test orders -p region=eu --save-fixture eu \
   --redact auth.token,customer.email --ignore processed_at
 
 # Replay offline and compare
-reflowfy test orders --fixture tests/fixtures/orders_eu.json
+reflowfy test orders --fixture eu
 
 # After an intended change: rewrite the expected output, then review the diff
-reflowfy test orders --fixture tests/fixtures/orders_eu.json --update-fixture
+reflowfy test orders --fixture eu --update-fixture
 ```
 
+- A name is kept where the pipeline is: `eu` of the pipeline `orders` in
+  `src/pipelines/sales/orders.py` is `tests/fixtures/sales/orders/eu.json`. A value with a slash
+  or ending in `.json` is a path, used as it is.
 - The expected output is computed by replaying the fixture as saved (after `--redact`); if a
   second replay differs, recording fails and names the fields to `--ignore`.
 - The file contains real data: review it before committing.
-- Every file in `tests/fixtures/` is also replayed by pytest (the `reflowfy[test]` plugin).
+- Every file in `tests/fixtures/` and its subfolders is also replayed by pytest (the `reflowfy[test]` plugin).
 - Fixtures do not follow started pipelines.
 
 More in [Testing pipelines](../testing/testing-pipelines.md).
