@@ -174,8 +174,8 @@ table or column name needs `{{ name | ident }}`. See [SQL source](../sources/sql
 Starter tests written with `reflowfy.testing`; run them with `uv run pytest` (the
 test tools are in `pyproject.toml`'s `dev` group). `reflowfy new pipeline` adds a `tests/test_<name>.py` for each
 new pipeline, marked `xfail(strict=True)` until you implement it (remove the marker then).
-Every JSON file you record into `tests/fixtures/` with `reflowfy test --save-fixture` is
-replayed by pytest. See [Testing pipelines](../testing/testing-pipelines.md).
+Every fixture you record with `reflowfy test <pipeline> --save-fixture <name>` goes into
+`tests/fixtures/`, under the folder and name of its pipeline, and is replayed by pytest. See [Testing pipelines](../testing/testing-pipelines.md).
 
 ## `pyproject.toml` and `uv.lock`
 

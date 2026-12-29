@@ -269,34 +269,47 @@ Run the pipeline once against the real source and save the run:
 
 ```bash
 reflowfy test orders -p region=eu --limit 50 \
-    --save-fixture tests/fixtures/orders_eu.json \
+    --save-fixture eu \
     --redact customer.email
 ```
 
-Nothing is sent to the destination. The file holds the input, what every outside call answered, and the expected output, so it **is a test**: every fixture file under `tests/fixtures/` is collected by pytest as `test_fixture[<file name>]` and replayed offline.
+Nothing is sent to the destination. The file holds the input, what every outside call answered, and the expected output, so it **is a test**: every fixture file under `tests/fixtures/`, at any depth, is collected by pytest as `test_fixture[<file name>]` and replayed offline.
 
 ```bash
-uv run pytest                                                   # includes test_fixture[orders_eu]
-reflowfy test orders --fixture tests/fixtures/orders_eu.json    # the same check from the CLI
+uv run pytest                       # includes test_fixture[eu]
+reflowfy test orders --fixture eu    # the same check from the CLI
 ```
+
+You give only a name. The file goes under the folder and name of its pipeline, and missing folders are created:
+
+```
+src/pipelines/sales/orders.py       (pipeline "orders")
+src/pipelines/health.py             (pipeline "health")
+
+tests/fixtures/sales/orders/eu.json
+tests/fixtures/sales/orders/us.json
+tests/fixtures/health/basic.json
+```
+
+Two pipelines can each have a fixture called `eu`. When you move a pipeline to another folder, move its fixtures too: pytest still runs them where they were, but the name no longer finds them. A value with a slash or ending in `.json` is a path, used as it is. Names work in the project's root and in `src/`; elsewhere give a path. pytest looks in no folder called `build`, `dist`, `venv` or `node_modules`, so for a pipeline or folder with such a name a fixture name is refused, and you give a path.
 
 A replay never builds the source, never sends, and fails on any request not in the file, so it keeps passing after the source has dropped the data. When the output changes, the test fails with what changed:
 
 ```
-pipeline 'orders' no longer matches its fixture (tests/fixtures/orders_eu.json):
+pipeline 'orders' no longer matches its fixture (tests/fixtures/sales/orders/eu.json):
   job 0, record 3: tax: 2.0 → 2.2
 ```
 
 If the change is intended, recompute the expected output from the saved input and review the file's diff:
 
 ```bash
-reflowfy test orders --fixture tests/fixtures/orders_eu.json --update-fixture
+reflowfy test orders --fixture eu --update-fixture
 ```
 
 | Flag | Description |
 |------|-------------|
-| `--save-fixture FILE` | Record this run (uses `--limit`, `-p` and the other `reflowfy test` options). |
-| `--fixture FILE` | Replay offline and compare; exits 1 on a difference. |
+| `--save-fixture NAME` | Record this run (uses `--limit`, `-p` and the other `reflowfy test` options). |
+| `--fixture NAME` | Replay offline and compare; exits 1 on a difference. |
 | `--update-fixture` | With `--fixture`: rewrite the expected output. |
 | `--redact a,b.c` | Replace these fields with `"<redacted>"` everywhere in the file (a key, or a dotted path). |
 | `--ignore a,b` | Leave fields out of the comparison (for a timestamp a step stamps). |
@@ -314,7 +327,7 @@ Notes:
 - `--redact` masks the fields you name, in JSON answers (whatever their content type, one JSON value a line included) and in headers. A text parameter named like a credential (`page_token`) is masked too. The command says which parameters it masked, and which answers name a field but are not JSON and so could not be masked. Review the file before committing it.
 - Keep `--limit` small for a pipeline that makes one lookup per record: the file stores one answer per record.
 
-Fixture directories other than `tests/fixtures`:
+Fixture directories other than `tests/fixtures` (a fixture saved by name always goes to `tests/fixtures`, so keep it in the list):
 
 ```toml
 [tool.pytest.ini_options]
@@ -328,11 +341,11 @@ from reflowfy.testing import run_fixture
 
 
 def test_orders_eu():
-    run_fixture("tests/fixtures/orders_eu.json")             # replay + compare
+    run_fixture("tests/fixtures/sales/orders/eu.json")             # replay + compare
 
 
 def test_every_order_is_taxed():
-    result = run_fixture("tests/fixtures/orders_eu.json", check=False)
+    result = run_fixture("tests/fixtures/sales/orders/eu.json", check=False)
     assert all(r["tax"] > 0 for r in result.sent)
 ```
 
