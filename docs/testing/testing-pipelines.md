@@ -93,7 +93,7 @@ What happens:
 - **`records=`** replaces the source: `define_source` is not called. Each record is wrapped as `{"data": record}`, the shape built-in sources return (`wrap=False` to pass them as they are). On a `PushPipeline`, `records=` is the pushed input: the pipeline plans it into jobs of `records_per_job`, as `/run` would, without wrapping.
 - **Transformations run for real**: sync, async and per-record, with `SkipRecord`, `SkipJob`, `record_type` and `validate_steps` behaving exactly as in a job.
 - **`define_destination` is called**, so a broken one fails the test, but the records go to an in-memory capture instead of the destination it returned.
-- **The network is blocked.** A request that no mock answers raises `UnmockedCallError`, naming the step and the URL.
+- **The network is blocked.** A request that no mock answers raises `UnmockedCallError`, naming the step and the URL. Reflowfy's own logs are not part of the test: with `LOG_DESTINATION=elastic` or `both` they are still sent to Elasticsearch. Run the tests with `LOG_DESTINATION=stdout` to keep them out.
 
 Other inputs and options:
 
