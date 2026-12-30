@@ -82,6 +82,16 @@ uv run reflowfy init ../compare --no-lock --agent none
 diff docker-compose.yml ../compare/docker-compose.yml
 ```
 
+## Upgrading to 1.3.5
+
+A small release: a date and time parameter can come
+[in your own time zone](../core-concepts/pipelines/pipeline-parameters.md#in-your-own-time-zone). The
+[release notes](https://github.com/AndreyFil-NiceMan/reflowfy/releases/tag/1.3.5) have the full list.
+
+- **New Python package `tzdata`** (time zone names, data only). A private package mirror must carry it.
+- **Upgrade the API, the manager and the workers before a pipeline uses `timezone=` or `text_format=`.**
+  An older one cannot load such a pipeline.
+
 ## Upgrading to 1.3.4
 
 A small release for the [web console](../operations/web-console.md), with nothing to change before you deploy it. The
