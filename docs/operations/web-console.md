@@ -39,7 +39,7 @@ a token before you expose the API.
 |---|---|
 | **Overview** | A [timeline](#move-through-time) of every run, past and scheduled, with the jobs they finished, what failed, and each pipeline's success |
 | **Executions** | Every run, newest first. [Filter and sort](#find-a-run) by the columns. [Select one](#look-at-a-run) to see everything about it at the side, and to pause, resume, cancel or retry it |
-| **Pipelines** | Every pipeline by folder, with its last run and next run. [Select one](#look-at-a-pipeline) to see its runs, steps, schedules and parameters at the side. **Run** opens a [form made from its parameters](#run-a-pipeline) |
+| **Pipelines** | Every pipeline by folder, with its last run and next run. [Select one](#look-at-a-pipeline) to see its runs, steps, schedules and parameters at the side. **Create run** opens a [form made from its parameters](#run-a-pipeline) |
 | **Errors** | Failed jobs of all pipelines, grouped by the kind of error. Select its number of runs to list all runs of those pipelines with failed jobs |
 | **Schedules** | Cron schedules, the next to run first. Select one for its next times, parameters and recent runs, and to [pause or resume](./scheduling.md#pausing-and-resuming) it, or [tick several](#pause-several-schedules) |
 | **DLQ** | [Runs queued for a later time](#queue-a-run-for-later), and the archive of those that could not start |
@@ -216,7 +216,7 @@ as the history is kept, up to 30 days unless you changed it.
 
 ## Run a pipeline
 
-Select **Run** beside a pipeline. A panel opens at the side, with up to three steps:
+Select **Create run** beside a pipeline. A panel opens at the side, with up to three steps:
 
 1. **Parameters**: what the pipeline runs with.
 2. **When and how**: now or later, the mode and the limits. A run for later waits in the
