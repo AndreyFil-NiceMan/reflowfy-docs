@@ -56,8 +56,8 @@ around, finding out why a run failed, running a pipeline, and pausing or cancell
 
 **Pipelines** lists every pipeline in its folder. The folders start closed. Select one to open it, or
 open them all with the button at the end of the filters; the browser remembers which ones you
-opened. A closed folder still shows how many of its pipelines are failing or
-running. Show only those that are failing, running, never run or have a paused schedule with the
+opened. A closed folder sums up its pipelines: how many are failing or running, how many of their
+runs succeeded, and which one runs next. Show only those that are failing, running, never run or have a paused schedule with the
 buttons above the list. **Failing** means that the last run failed, or that jobs of it have failed so far.
 
 **From and to** shows the icons of the source and the destination. Point at one to see its name.
