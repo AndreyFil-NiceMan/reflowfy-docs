@@ -63,7 +63,7 @@ key (`runtime_params["min_amout"]`) or a wrong type.
 Supported types are `str`, `int`, `float`, `bool`, `list` and `dict` (`list[int]` counts as
 `list`). A `bool` is not accepted as an `int`; an `int` is accepted as a `float`.
 
-`Param(description, default=..., internal=False, format=None, timezone=None)`:
+`Param(description, default=..., internal=False, format=None, timezone=None, text_format=None)`:
 
 - `description` is shown in Swagger and the CLI prompt.
 - `default` is a fixed value applied when the caller leaves the parameter out. It is not a
@@ -71,7 +71,8 @@ Supported types are `str`, `int`, `float`, `bool`, `list` and `dict` (`list[int]
   compute it in the hook: `runtime_params.get("day") or date.today().isoformat()`.
 - `internal=True` keeps the key out of the parameters (see below).
 - `format` is `"date"` or `"datetime"`, for a `str` that is a day or a moment (see below).
-- `timezone` is the time zone in which the hooks get a moment (see below).
+- `timezone` is the time zone in which the hooks get a moment, and `text_format` how it is written
+  there (see below).
 
 A pipeline with no parameters of its own uses `AbstractPipeline[RuntimeParams]`. An unsubscripted
 `AbstractPipeline` still works, with untyped hooks and no derived parameters.
@@ -93,8 +94,8 @@ class BackfillParams(RuntimeParams, total=False):
 | `"date"` | a day, `2026-12-27` | `27/12/2026`, `2026-02-30`, `20261227` |
 | `"datetime"` | a moment to the second, with its time zone, as Elasticsearch writes it: `2026-12-27T15:30:00Z` or `2026-12-27T17:30:00+02:00`; a fraction of a second may follow | `2026-12-27`, `2026-12-27T15:30:00` (no zone), `now-1d` |
 
-The hooks get the **text**, as it was sent, unless the parameter has a
-[time zone](#in-your-own-time-zone). In an Elasticsearch query it goes as
+The hooks get the **text**, as it was sent, unless you name a
+[time zone and a way to write it](#in-your-own-time-zone). In an Elasticsearch query it goes as
 it is into the template, `{{ since }}`. In PostgreSQL write `{{ from_day }}::date` for a day and
 `{{ since }}::timestamptz` for a moment: `::timestamp` drops the time zone without a word. In
 Python, `date.fromisoformat(from_day)` and `datetime.fromisoformat(since.replace("Z", "+00:00"))`
@@ -141,15 +142,65 @@ query template and step gets this text, whether the run was started in the conso
 by a schedule, by another pipeline, in `reflowfy test` or in `reflowfy.testing`. A default is
 converted too. Whoever starts the run still sends any zone; a moment without one is refused as before.
 
+Under the field, the web console's run form says what the pipeline gets, beside what is sent.
+
+#### Written your way
+
+A database column without a time zone, or an API that refuses `+02:00`, needs other text. Add
+`text_format=`, in the codes of Python's `strftime`:
+
+```python
+SHOP_TIME = "%Y-%m-%d %H:%M:%S"
+
+
+class ChangedOrdersParams(RuntimeParams, total=False):
+    since: Required[
+        Annotated[
+            str,
+            Param("From", format="datetime", timezone="Asia/Jerusalem", text_format=SHOP_TIME),
+        ]
+    ]
+
+
+class ChangedOrders(AbstractPipeline[ChangedOrdersParams]):
+    name = "changed_orders"
+
+    def define_source(self, runtime_params: ChangedOrdersParams):
+        query = "SELECT * FROM orders WHERE updated_at >= {{ since }}::timestamp"
+        return sql_source(DATABASE_URL, query, id_column="id")
+    ...
+```
+
+| `text_format` | For `2026-12-27T15:30:00Z` the hooks get |
+|---|---|
+| left out | `2026-12-27T17:30:00+02:00` |
+| `"%Y-%m-%d %H:%M:%S"` | `2026-12-27 17:30:00` |
+| `"%d/%m/%Y"` | `27/12/2026` |
+| `"%Y-%m-%dT%H:%M:%S%z"` | `2026-12-27T17:30:00+0200` |
+
+The codes are `%Y %m %d %H %M %S`, `%f` (six digits of a second), `%z` (the offset, without a colon)
+and `%%`. Other text is written as it is, but a fixed `Z` or `+02:00` at the end is refused, since it
+would name another moment: write `%z`, or `timezone="UTC"` for a `Z`.
+
+- What the format leaves out is lost: with `"%d/%m/%Y"` the 17:30 is.
+- Whoever starts the run still sends a moment with its zone, `2026-12-27T15:30:00Z`. The pipeline's
+  own text is refused, because it does not say which moment it means. So hand a moment to
+  [another pipeline](./start-pipeline.md) with `timezone=` alone.
+- In the hour that comes twice when summer time ends, text without `%z` names two moments.
+- Elasticsearch reads text without a zone as UTC: for `elastic_source` leave `text_format` out.
+
+#### Good to know
+
 - The name is one of the
   [tz database](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones), as `Asia/Jerusalem`
   or `UTC`. `Etc/GMT+2` is two hours *behind* UTC: use the name of a place. An unknown name stops
   the pipeline from registering.
-- A moment the zone cannot write (the year 10000 there, or a year when its offset had seconds in it)
-  is refused.
-- The run's own page and `GET /executions/{id}` show what was sent. `GET /pipelines` names the zone.
+- A moment that cannot be written is refused: the year 10000 there, or, where the offset is written, a
+  year when it had seconds in it, as before 1918 in Jerusalem.
+- The run's own page and `GET /executions/{id}` show what was sent. `GET /pipelines` names the zone and the
+  text format.
 - With [duplicate protection](../../operations/deduplication.md), a record that holds this text counts as a new one
-  after you add or change `timezone=`.
+  after you add or change `timezone=` or `text_format=`.
 - Upgrade the API, the manager and the workers before a pipeline uses it. The zones come with the
   Python package `tzdata`, a new dependency: a private package mirror must carry it.
 
@@ -279,6 +330,7 @@ class RegionPipeline(AbstractPipeline):
 | `choices` | `None` | Allowed values. |
 | `format` | `None` | `"date"` or `"datetime"`, for a `str` ([Dates and times](#dates-and-times)). |
 | `timezone` | `None` | The zone the hooks get a `"datetime"` in ([In your own time zone](#in-your-own-time-zone)). |
+| `text_format` | `None` | How it is written there ([Written your way](#written-your-way)). Needs `timezone`. |
 
 ## See also
 
