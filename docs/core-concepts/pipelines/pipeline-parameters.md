@@ -179,13 +179,15 @@ class ChangedOrders(AbstractPipeline[ChangedOrdersParams]):
 | `"%Y-%m-%dT%H:%M:%S%z"` | `2026-12-27T17:30:00+0200` |
 
 The codes are `%Y %m %d %H %M %S`, `%f` (six digits of a second), `%z` (the offset, without a colon)
-and `%%`. Other text is written as it is, but a fixed `Z` or `+02:00` at the end is refused, since it
+and `%%`. Other text is written as it is, but a fixed `Z`, `+02:00` or `+02` at the end is refused, since it
 would name another moment: write `%z`, or `timezone="UTC"` for a `Z`.
 
 - What the format leaves out is lost: with `"%d/%m/%Y"` the 17:30 is.
 - Whoever starts the run still sends a moment with its zone, `2026-12-27T15:30:00Z`. The pipeline's
   own text is refused, because it does not say which moment it means. So hand a moment to
-  [another pipeline](./start-pipeline.md) with `timezone=` alone.
+  another pipeline with `timezone=` alone.
+- In your own `validate_parameters`, give `super()` the params you got. Text you built anew from them
+  is refused as a caller's.
 - In the hour that comes twice when summer time ends, text without `%z` names two moments.
 - Elasticsearch reads text without a zone as UTC: for `elastic_source` leave `text_format` out.
 
