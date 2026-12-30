@@ -82,6 +82,13 @@ uv run reflowfy init ../compare --no-lock --agent none
 diff docker-compose.yml ../compare/docker-compose.yml
 ```
 
+## Upgrading to 1.3.4
+
+A small release for the [web console](../operations/web-console.md), with nothing to change before you deploy it. The
+[release notes](https://github.com/AndreyFil-NiceMan/reflowfy/releases/tag/1.3.4) have the full list.
+
+- **Enter in a list or object parameter of the run form** adds a line. It used to go to the next step.
+
 ## Upgrading to 1.3.3
 
 A small release. The [release notes](https://github.com/AndreyFil-NiceMan/reflowfy/releases/tag/1.3.3) have the

@@ -2170,7 +2170,7 @@ wheels = [
 
 [[package]]
 name = "reflowfy"
-version = "1.3.3"
+version = "1.3.4"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiokafka", extra = ["lz4", "snappy", "zstd"] },
@@ -2197,9 +2197,9 @@ dependencies = [
     { name = "typing-extensions" },
     { name = "uvicorn", extra = ["standard"] },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/a2/76/034a54b30a5e0ac8186fd9362a9afe94ecf3bbb0f179624838c2309d677d/reflowfy-1.3.3.tar.gz", hash = "sha256:02b17302c59a1909e849fc80dd2b434446d3da1d91387c76b792357f2c2c08a2", size = 1477886, upload-time = "2026-12-29T21:08:25.346Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f9/39/c9c62a17664a475d3d6ace4b8ea3a529b2459920c1611fa93f0e18f06edf/reflowfy-1.3.4.tar.gz", hash = "sha256:17257ee687eb92543a7543e25c8b3ef73d621eee47f3d5f01dd4fff403c5b41d", size = 1478513, upload-time = "2026-12-30T01:26:17.306Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/22/b8/97f41832509783407ef36275bf5f2c512d7bf2adf8b9fa57b2939cdf6e3c/reflowfy-1.3.3-py3-none-any.whl", hash = "sha256:97356456a329ab955d1d93b300bbcea8b16128e733be7171c953d43c094ea061", size = 1590376, upload-time = "2026-12-29T21:08:23.459Z" },
+    { url = "https://files.pythonhosted.org/packages/c4/d6/f85d93c7bc29100973ba07fd00a2dd332e1a824f4b5581b3da187ec9d08d/reflowfy-1.3.4-py3-none-any.whl", hash = "sha256:98e5a727c70e6492966dc81f9a061b95a40330815569c634475b529a3d2817ce", size = 1590674, upload-time = "2026-12-30T01:26:15.455Z" },
 ]
 
 [package.optional-dependencies]
@@ -2241,7 +2241,7 @@ dev = [
 ]
 reflowfy = [
     { name = "boto3", specifier = ">=1.45.0" },
-    { name = "reflowfy", extras = ["rabbitmq"], specifier = ">=1.3.3" },
+    { name = "reflowfy", extras = ["rabbitmq"], specifier = ">=1.3.4" },
 ]
 
 [[package]]
