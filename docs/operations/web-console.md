@@ -251,6 +251,8 @@ Four things about the parameters:
 - A date and time is typed as `2026-12-27 17:30:00`, or picked: the day in the calendar, a half hour
   in the list, or the exact time in the field under them. It is on your own clock. Under the field
   you see what is sent, in UTC: `Sent as 2026-12-27T15:30:00Z`.
+  A pipeline with [its own time zone](../core-concepts/pipelines/pipeline-parameters.md#in-your-own-time-zone)
+  has a second line, with the text it works with: `The pipeline gets 2026-12-27 17:30:00 (Asia/Jerusalem)`.
   A moment pasted with its zone, as Kibana copies it, is sent as it is.
 
 If you close the panel or go to another page after you typed in it, the console asks before it discards
