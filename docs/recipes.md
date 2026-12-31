@@ -19,6 +19,7 @@ below runs offline, in pytest or as a script, through `reflowfy.testing.run_pipe
 import datetime
 import os
 from typing import Any, Dict, Iterator, List, Optional
+from zoneinfo import ZoneInfo
 
 import httpx
 from typing_extensions import Annotated, NotRequired
@@ -41,6 +42,8 @@ from reflowfy import (
     transformation,
 )
 from reflowfy.testing import assert_ok, run_pipeline
+
+ISRAEL = ZoneInfo("Asia/Jerusalem")
 
 
 class OrdersPageSource(BaseSource):
@@ -109,7 +112,7 @@ class OrdersToWarehouse(AbstractPipeline[OrdersParams]):
     schedules = [ScheduledRun(name="daily", cron="0 2 * * *", params={})]  # 02:00 in Israel
 
     def define_source(self, runtime_params: OrdersParams):
-        day = runtime_params.get("day") or datetime.date.today().isoformat()
+        day = runtime_params.get("day") or datetime.datetime.now(ISRAEL).date().isoformat()
         source = OrdersPageSource(
             os.getenv("SHOP_API_URL", "https://api.shop.example.com/v1/orders"),
             secret("SHOP_API_TOKEN"),

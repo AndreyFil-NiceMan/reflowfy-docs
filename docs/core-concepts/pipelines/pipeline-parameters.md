@@ -70,7 +70,10 @@ Supported types are `str`, `int`, `float`, `bool`, `date`, `datetime`, `list` an
 - `description` is shown in Swagger and the CLI prompt.
 - `default` is a fixed value applied when the caller leaves the parameter out. It is not a
   callable: for a dynamic default (today's date), leave the key optional with no default and
-  compute it in the hook: `runtime_params.get("day") or date.today().isoformat()`.
+  compute it in the hook: `str(runtime_params.get("day") or datetime.now(ZoneInfo("Asia/Jerusalem")).date())`, which is
+  `2026-12-27` as a source takes it, for a `str` and for a `date` parameter.
+  Not `date.today()`: the services' own clock is UTC, where it is still yesterday for the first
+  two or three hours of a day in Israel.
 - `internal=True` keeps the key out of the parameters (see below).
 - `format` is `"date"` or `"datetime"`, for a `str` that is a day or a moment (see below).
 - `timezone` is the time zone in which the hooks get a moment, and `text_format` how it is written

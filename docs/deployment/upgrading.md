@@ -82,6 +82,18 @@ uv run reflowfy init ../compare --no-lock --agent none
 diff docker-compose.yml ../compare/docker-compose.yml
 ```
 
+## Upgrading from 1.3.5 or older
+
+- **Every cron schedule moves from UTC to Israel time**, or to the `timezone` its pipeline names. `0 6 * * *` starts at
+  06:00 in Israel, two or three hours earlier than before. Set `timezone = "UTC"` on a pipeline to keep its times. Read
+  [what happens on the day of the upgrade](../operations/scheduling.md#the-time-zone-of-a-schedule) first: a schedule
+  you resume after its new time has passed starts on the next day.
+- **A scheduled pipeline that calls `date.today()`** gets the day in UTC, which before 02:00 or 03:00 in Israel is
+  yesterday. Use `datetime.now(ZoneInfo("Asia/Jerusalem")).date()`.
+- **An attribute `timezone` of your own** on a pipeline with a schedule must be a zone's name, or the pipeline does not
+  load.
+- **`croniter` 6.2.0 or newer** is required. A private package mirror must carry it.
+
 ## Upgrading to 1.3.5
 
 A small release: a date and time parameter can come
