@@ -232,6 +232,7 @@ the worker instead. Declare the keys you attach with `job(...)` in the params ty
 | `record_rate_limit` | `None` (unlimited) | Records sent per minute, every worker together. |
 | `config` | `{}` | Free-form configuration for your own code. |
 | `schedules` | `[]` | `[ScheduledRun(name, cron, params)]`. See [Scheduling](../../operations/scheduling.md). |
+| `timezone` | `"Asia/Jerusalem"` | The clock of the pipeline's cron schedules and `datetime` parameters, by its name. See [Scheduling](../../operations/scheduling.md#the-time-zone-of-a-schedule). |
 | `enable_duplicate_records` | `True` | `False` sends each record at most once per destination. See [Deduplication](../../operations/deduplication.md). |
 | `dedup_key` | `None` | What identifies a record for deduplication. |
 | `record_key` | `None` | The field that names a record in errors and logs. See [Failed records](../../operations/failed-records.md). |

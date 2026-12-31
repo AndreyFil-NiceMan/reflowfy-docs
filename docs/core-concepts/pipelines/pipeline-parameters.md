@@ -57,10 +57,12 @@ key (`runtime_params["min_amout"]`) or a wrong type.
 | `x: Literal["dev", "prod"]` | string restricted to those choices (a dropdown in Swagger, a menu in the CLI) |
 | `x: Optional[float]` | optional number |
 | `x: Annotated[NotRequired[bool], Param("Help text", default=False)]` | optional, with a description and a default |
+| `x: date` | optional day, a `date` in the hooks ([Dates and times](#dates-and-times)) |
+| `x: datetime` | optional moment, a `datetime` on the pipeline's clock in the hooks ([Dates and times](#dates-and-times)) |
 | `x: Annotated[NotRequired[str], Param("Help text", format="date")]` | optional day, `2026-12-27` (see below) |
 | `x: Annotated[str, Param(internal=True)]` | not a parameter: a key your code writes (see below) |
 
-Supported types are `str`, `int`, `float`, `bool`, `list` and `dict` (`list[int]` counts as
+Supported types are `str`, `int`, `float`, `bool`, `date`, `datetime`, `list` and `dict` (`list[int]` counts as
 `list`). A `bool` is not accepted as an `int`; an `int` is accepted as a `float`.
 
 `Param(description, default=..., internal=False, format=None, timezone=None, text_format=None)`:
@@ -68,7 +70,10 @@ Supported types are `str`, `int`, `float`, `bool`, `list` and `dict` (`list[int]
 - `description` is shown in Swagger and the CLI prompt.
 - `default` is a fixed value applied when the caller leaves the parameter out. It is not a
   callable: for a dynamic default (today's date), leave the key optional with no default and
-  compute it in the hook: `runtime_params.get("day") or date.today().isoformat()`.
+  compute it in the hook: `str(runtime_params.get("day") or datetime.now(ZoneInfo("Asia/Jerusalem")).date())`, which is
+  `2026-12-27` as a source takes it, for a `str` and for a `date` parameter.
+  Not `date.today()`: the services' own clock is UTC, where it is still yesterday for the first
+  two or three hours of a day in Israel.
 - `internal=True` keeps the key out of the parameters (see below).
 - `format` is `"date"` or `"datetime"`, for a `str` that is a day or a moment (see below).
 - `timezone` is the time zone in which the hooks get a moment, and `text_format` how it is written
@@ -79,7 +84,110 @@ A pipeline with no parameters of its own uses `AbstractPipeline[RuntimeParams]`.
 
 ## Dates and times
 
-`format=` on a `str` parameter says that it is a day or a moment, and refuses any other text before
+A day is a `date` and a moment is a `datetime`. Your hooks get the Python object, and count and
+compare with it; whoever starts the run sends text, and picks it in a calendar in the web console.
+
+### A moment
+
+```python
+from datetime import datetime, timedelta
+
+
+class ChangedOrdersParams(RuntimeParams, total=False):
+    since: Required[datetime]
+    until: datetime
+
+
+class ChangedOrders(AbstractPipeline[ChangedOrdersParams]):
+    name = "changed_orders"
+    timezone = "Asia/Jerusalem"  # the default
+
+    def define_source(self, runtime_params: ChangedOrdersParams):
+        since = runtime_params["since"]
+        until = runtime_params.get("until") or since + timedelta(days=1)
+        query = "SELECT * FROM orders WHERE updated_at >= {{ since }} AND updated_at < :until"
+        return sql_source(DATABASE_URL, query, params={"until": until}, id_column="id")
+    ...
+```
+
+`timezone` is set once, on the pipeline, for all its moments and its
+[cron schedules](../../operations/scheduling.md#the-time-zone-of-a-schedule). Leave it out and it is
+**Israel time**, `Asia/Jerusalem`. For another place write its name in the
+[tz database](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones), or `"UTC"`.
+
+| Sent | `runtime_params["since"]`, printed |
+|---|---|
+| `2026-12-27T15:30:00Z` | `2026-12-27T17:30:00+02:00` |
+| `2026-07-01T12:00:00Z` | `2026-07-01T15:00:00+03:00` (summer time) |
+| `2026-12-27T10:30:00-05:00` | `2026-12-27T17:30:00+02:00` |
+
+- Whoever starts the run sends any time zone. A moment without one, `2026-12-27 17:30:00`, is
+  refused before the run starts: Reflowfy never guesses it.
+- `since + timedelta(days=1)` is **24 real hours**. On the two nights a year the clock changes, 13:00
+  becomes 12:00 or 14:00, so windows cut from a run leave no gap and send nothing twice.
+- To print it your way: `f"{since:%d/%m/%Y %H:%M}"`. In another zone:
+  `since.astimezone(ZoneInfo("UTC"))`.
+- In a query, `params=` and every other setting of a source, the moment is its text,
+  `2026-12-27T17:30:00+02:00`. PostgreSQL compares it rightly with a `timestamptz` column, and with a
+  `timestamp` column as the time on your clock. For `elastic_source` it goes into the template as it is.
+- A `datetime` that your own code makes needs a zone, and in a source's settings write it with
+  `.isoformat()`.
+- In a record write `str(since)`: an API or a message broker does not take a `datetime`.
+- For a help text or a default add `Param`, with the default as text:
+  `Annotated[datetime, Param("Updated from here", default="2026-01-01T00:00:00Z")]`.
+- The last four points about [a day](#a-day) hold for a moment too: a step's own keys, template
+  expressions, lists, and `internal=True` keys.
+- The run's own page and `GET /executions/{id}` show what was sent.
+- When you change a pipeline from text to `datetime`, jobs that still wait with text without a zone
+  fail and name the parameter. With [duplicate protection](../../operations/deduplication.md), a record
+  that holds the text counts as a new one if the text changes.
+
+### A day
+
+Annotate the parameter `date`, and every hook gets a `datetime.date`:
+
+```python
+from datetime import date, timedelta
+
+
+class DailyParams(RuntimeParams, total=False):
+    day: Required[date]
+
+
+class DailyOrders(AbstractPipeline[DailyParams]):
+    name = "daily_orders"
+
+    def define_source(self, runtime_params: DailyParams):
+        next_day = runtime_params["day"] + timedelta(days=1)
+        query = "SELECT * FROM orders WHERE created_at >= {{ day }}::date AND created_at < :next_day"
+        return sql_source(DATABASE_URL, query, params={"next_day": next_day}, id_column="id")
+```
+
+- Whoever starts the run sends `2026-12-27`. Anything else is refused before the run starts, and
+  the web console shows a calendar.
+- In a query, `params=` and every other setting of a source, the day is its text, `2026-12-27`. In
+  PostgreSQL write `{{ day }}::date` before you count with it there.
+- A source class of your own gets the date in its constructor when a hook or a step builds it, and
+  the text when a worker rebuilds it from its `config`: take both.
+- In a record write `str(day)` or `f"{day:%d/%m/%Y}"`: an API or a message broker does not take a
+  `date`.
+- For a help text or a default add `Param`, with the default as text:
+  `Annotated[date, Param("Day to send", default="2026-01-01")]`.
+- A step that keeps a date for later steps under a key of its own should store `str(day)`: with a
+  date there, a job that its [record rate limit](./abstract-pipeline.md) holds back is
+  not parked between its records and keeps its worker (with `record_rate_windowed_routing = True` it
+  fails before it sends anything).
+- Inside a template expression `day` is a date: write `{{ day.isoformat() | tojson }}` or
+  `{{ day.isoformat()[:7] }}`, and compare `day.isoformat()` with text.
+- A list of dates is not possible: take a `list[str]`. A key of your own, `Param(internal=True)`, is
+  a `str` too, since what `define_source` writes there reaches the steps as text.
+
+Upgrade the API, the manager and the workers before a pipeline uses it.
+
+### As text
+
+Pipelines written before `date` and `datetime` could be used take a day or a moment as text. They keep
+working, and it is still the way to get exactly the characters that were sent. `format=` on a `str` parameter says that it is a day or a moment, and refuses any other text before
 the run starts:
 
 ```python
@@ -100,8 +208,7 @@ it is into the template, `{{ since }}`. In PostgreSQL write `{{ from_day }}::dat
 `{{ since }}::timestamptz` for a moment: `::timestamp` drops the time zone without a word. In
 Python, `date.fromisoformat(from_day)` and `datetime.fromisoformat(since.replace("Z", "+00:00"))`
 read them (Python 3.10 does not know the `Z`). In a query string a `+` must be sent as `%2B`, so `Z` is simpler. An empty string is
-no date: leave an optional one out. Annotating a parameter `date` or `datetime` is refused, since
-parameters travel as JSON.
+no date: leave an optional one out.
 
 Two days in the wrong order are yours to refuse, before the run exists:
 
@@ -120,8 +227,9 @@ For the whole of the last day in SQL, compare with the day after it:
 
 ### In your own time zone
 
-A moment is sent in any time zone, and the web console sends it in UTC, with a `Z`. With
-`timezone=` the hooks get it on the clock of the zone you name:
+A moment is sent in any time zone, and the web console sends it in UTC, with a `Z`. For
+a moment taken as text, `timezone=` on the parameter gives it to the hooks on the clock of the zone
+you name (the pipeline's own `timezone` is not used for text):
 
 ```python
 class BackfillParams(RuntimeParams, total=False):
