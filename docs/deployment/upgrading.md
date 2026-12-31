@@ -82,7 +82,11 @@ uv run reflowfy init ../compare --no-lock --agent none
 diff docker-compose.yml ../compare/docker-compose.yml
 ```
 
-## Upgrading from 1.3.5 or older
+## Upgrading to 1.4.0
+
+Date parameters are Python [`date` and `datetime` objects](../core-concepts/pipelines/pipeline-parameters.md#dates-and-times),
+and cron schedules run on the pipeline's own clock. The
+[release notes](https://github.com/AndreyFil-NiceMan/reflowfy/releases/tag/1.4.0) have the full list.
 
 - **Every cron schedule moves from UTC to Israel time**, or to the `timezone` its pipeline names. `0 6 * * *` starts at
   06:00 in Israel, two or three hours earlier than before. Set `timezone = "UTC"` on a pipeline to keep its times. Read
@@ -93,6 +97,10 @@ diff docker-compose.yml ../compare/docker-compose.yml
 - **An attribute `timezone` of your own** on a pipeline with a schedule must be a zone's name, or the pipeline does not
   load.
 - **`croniter` 6.2.0 or newer** is required. A private package mirror must carry it.
+- **A parameter declared as `list[date]`, `list[datetime]` or `dict[str, date]`** stops its pipeline from loading. Take a
+  `list[str]`.
+- **Upgrade the API, the manager and the workers before a pipeline uses `date` or `datetime` parameters.** An older one
+  cannot load such a pipeline.
 
 ## Upgrading to 1.3.5
 
