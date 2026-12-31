@@ -105,15 +105,16 @@ class DailyOrders(AbstractPipeline[DailyParams]):
   the web console shows a calendar.
 - In a query, `params=` and every other setting of a source, the day is its text, `2026-12-27`. In
   PostgreSQL write `{{ day }}::date` before you count with it there.
-- A source class of your own gets the date in its constructor when a hook builds it, and the text
-  when a worker rebuilds it from its `config`: take both.
+- A source class of your own gets the date in its constructor when a hook or a step builds it, and
+  the text when a worker rebuilds it from its `config`: take both.
 - In a record write `str(day)` or `f"{day:%d/%m/%Y}"`: an API or a message broker does not take a
   `date`.
 - For a help text or a default add `Param`, with the default as text:
   `Annotated[date, Param("Day to send", default="2026-01-01")]`.
 - A step that keeps a date for later steps under a key of its own should store `str(day)`: with a
   date there, a job that its [record rate limit](./abstract-pipeline.md) holds back is
-  not parked between its records and keeps its worker.
+  not parked between its records and keeps its worker (with `record_rate_windowed_routing = True` it
+  fails before it sends anything).
 - Inside a template expression `day` is a date: write `{{ day.isoformat() | tojson }}` or
   `{{ day.isoformat()[:7] }}`, and compare `day.isoformat()` with text.
 - A list of dates is not possible: take a `list[str]`. A key of your own, `Param(internal=True)`, is
