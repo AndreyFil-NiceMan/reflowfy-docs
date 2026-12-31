@@ -110,8 +110,12 @@ class DailyOrders(AbstractPipeline[DailyParams]):
 - For a help text or a default add `Param`, with the default as text:
   `Annotated[date, Param("Day to send", default="2026-01-01")]`.
 - A step that keeps a date for later steps under a key of its own should store `str(day)`: with a
-  date there, a job that its [record rate limit](../../operations/rate-limiting.md) holds back is
+  date there, a job that its [record rate limit](./abstract-pipeline.md) holds back is
   not parked between its records and keeps its worker.
+- Inside a template expression `day` is a date: write `{{ day.isoformat() | tojson }}` or
+  `{{ day.isoformat()[:7] }}`, and compare `day.isoformat()` with text.
+- A list of dates is not possible: take a `list[str]`. A key of your own, `Param(internal=True)`, is
+  a `str` too, since what `define_source` writes there reaches the steps as text.
 
 Upgrade the API, the manager and the workers before a pipeline uses it.
 
