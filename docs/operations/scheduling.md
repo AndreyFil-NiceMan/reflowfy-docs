@@ -41,13 +41,43 @@ class DailyReport(AbstractPipeline[ReportParams]):
 
 How schedules behave:
 
-- **Times are UTC.** For 02:00 local time, convert it.
+- **Times are on the pipeline's clock**, Israel time unless the pipeline says otherwise ([below](#the-time-zone-of-a-schedule)).
 - Schedules are validated when the class is defined: a duplicate name, an invalid cron expression, a name over 255 characters or with a control character, or params that are not JSON (a `date`, say: write it as text) raise immediately.
 - On startup the manager syncs the declared schedules to the database: new ones are added, a changed cron expression recomputes the next run, a schedule no longer in the code is disabled. One declared again later counts from now (`schedule_reenabled`): a time that passed while it was gone does not fire. Until the schedules were read, and while the database refuses one of them (`schedule_refused`; the others go on), the manager's `/health` says `degraded` and names the Pipeline Scheduler.
 - The scheduler polls every `PIPELINE_SCHEDULER_POLL_INTERVAL_SECONDS` (default `30`). A schedule that came due while the manager was down fires **once** on the next poll; missed ticks are not replayed.
 - Runs may **overlap**: a new tick fires even if the previous run of the same pipeline is still going.
 - A run that cannot start (the params are no longer valid, the pipeline is gone) is logged as `schedule_trigger_error`, and the schedule still moves on to its next time.
 - A manual `/run` of a scheduled pipeline is a run of its own: the schedule fires at its next time as if it had not happened.
+
+### The time zone of a schedule
+
+`0 6 * * *` starts at 06:00 in the `timezone` of the pipeline, summer and winter. Without one it is Israel time, `Asia/Jerusalem`:
+
+```python
+class DailyReport(AbstractPipeline[ReportParams]):
+    name = "daily_report"
+    timezone = "Europe/London"
+    schedules = [ScheduledRun(name="morning", cron="0 6 * * *", params={"scope": "fast"})]
+```
+
+The same `timezone` is the clock of the pipeline's [`datetime` parameters](../core-concepts/pipelines/pipeline-parameters.md#a-moment). `GET /schedules` names it, and the web console shows it beside the cron. `next_run_at` and `upcoming_runs` are in UTC.
+
+On the two nights a year the clock changes, in Israel:
+
+| Cron | The clock goes forward | The clock goes back |
+|---|---|---|
+| `0 6 * * *` | 06:00 | 06:00 |
+| `30 2 * * *`, a time that is skipped | 03:00, once | 02:30, once |
+| `30 1 * * *`, a time that comes twice | 01:30 | once, at the first 01:30 |
+| `0 * * * *`, `*/30 * * * *` | goes on in real time | goes on in real time, through both hours |
+
+:::warning Upgrading from 1.3.5 or older
+
+Until 1.3.5 every cron was read in UTC. At the first start of the newer version each schedule moves to its pipeline's zone, so `0 6 * * *` starts at 06:00 in Israel, two or three hours earlier than before. To keep the old times, set `timezone = "UTC"` on the pipeline before you upgrade.
+
+The manager logs `schedule_updated` for each schedule that moves. Its next run is the earlier of the old time and the new one, so no day is left without its run.
+
+:::
 
 ### Pausing and resuming
 

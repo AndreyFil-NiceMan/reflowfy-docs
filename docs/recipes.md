@@ -106,7 +106,7 @@ class OrdersToWarehouse(AbstractPipeline[OrdersParams]):
     enable_duplicate_records = False
     dedup_key = staticmethod(lambda record, params: record["data"]["id"])  # records are wrapped
     job_retry = JobRetryConfig(max_retries=3, backoff_seconds=30)
-    schedules = [ScheduledRun(name="daily", cron="0 2 * * *", params={})]  # 02:00 UTC
+    schedules = [ScheduledRun(name="daily", cron="0 2 * * *", params={})]  # 02:00 in Israel
 
     def define_source(self, runtime_params: OrdersParams):
         day = runtime_params.get("day") or datetime.date.today().isoformat()
@@ -178,7 +178,8 @@ assert [s.config["page"] for s in OrdersPageSource("u", "t", "d").split({})] == 
   instance in both places. See
   [Per-record destinations and fan-out](./destinations/per-record-destinations.md).
 - **Topic names live in one function** (`topic_for`), so routing can be asserted without Kafka.
-- **Cron is UTC.** `0 2 * * *` is 02:00 UTC. See [Scheduling](./operations/scheduling.md).
+- **Cron is on the pipeline's clock**, Israel time unless `timezone` names another zone. See
+  [Scheduling](./operations/scheduling.md#the-time-zone-of-a-schedule).
 
 ### What the tests cannot see
 
