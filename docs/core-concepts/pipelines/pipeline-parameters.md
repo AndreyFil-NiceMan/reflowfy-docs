@@ -105,6 +105,8 @@ class DailyOrders(AbstractPipeline[DailyParams]):
   the web console shows a calendar.
 - In a query, `params=` and every other setting of a source, the day is its text, `2026-12-27`. In
   PostgreSQL write `{{ day }}::date` before you count with it there.
+- A source class of your own gets the date in its constructor when a hook builds it, and the text
+  when a worker rebuilds it from its `config`: take both.
 - In a record write `str(day)` or `f"{day:%d/%m/%Y}"`: an API or a message broker does not take a
   `date`.
 - For a help text or a default add `Param`, with the default as text:
