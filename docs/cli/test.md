@@ -75,6 +75,25 @@ reflowfy test enrich_orders -p 'records=[{"id": 1}, {"id": 2}]'
 reflowfy test orders --no-input --json -p region=eu > report.json
 ```
 
+## A date and time
+
+For a [`datetime` parameter](../core-concepts/pipelines/pipeline-parameters.md#a-moment), type the time
+as the clock of the pipeline's `timezone` shows it, Israel time unless the pipeline sets another. With
+`-p`, or when the command asks:
+
+```bash
+reflowfy test changed_orders -p since="2026-12-27 17:30:00"
+```
+
+```text
+  since = '2026-12-27T17:30:00+02:00' (--param)
+```
+
+The seconds can be left out. A time with its zone works too: `2026-12-27T15:30:00Z` is the same moment.
+On the night the clock changes, one hour is shown twice or never. The command refuses a time in it and
+prints the two texts to choose from. A text parameter with `Param(format="datetime", timezone=...)` takes
+the same. Up to Reflowfy 1.4.0 the zone was required: `2026-12-27T17:30:00+02:00`.
+
 ## Parameters
 
 Values come, in order, from `-p`, then the parameter's default, then a prompt.

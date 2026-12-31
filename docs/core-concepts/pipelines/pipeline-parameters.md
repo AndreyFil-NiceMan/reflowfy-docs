@@ -122,7 +122,8 @@ class ChangedOrders(AbstractPipeline[ChangedOrdersParams]):
 | `2026-12-27T10:30:00-05:00` | `2026-12-27T17:30:00+02:00` |
 
 - Whoever starts the run sends any time zone. A moment without one, `2026-12-27 17:30:00`, is
-  refused before the run starts: Reflowfy never guesses it.
+  refused before the run starts: Reflowfy never guesses it. Only
+  [`reflowfy test`](../../cli/test.md#a-date-and-time) takes one, and reads it on the pipeline's clock.
 - `since + timedelta(days=1)` is **24 real hours**. On the two nights a year the clock changes, 13:00
   becomes 12:00 or 14:00, so windows cut from a run leave no gap and send nothing twice.
 - To print it your way: `f"{since:%d/%m/%Y %H:%M}"`. In another zone:
@@ -248,7 +249,8 @@ class BackfillParams(RuntimeParams, total=False):
 It is the same moment, so everything that reads the zone still finds the same records. Every hook,
 query template and step gets this text, whether the run was started in the console, through the API,
 by a schedule, by another pipeline, in `reflowfy test` or in `reflowfy.testing`. A default is
-converted too. Whoever starts the run still sends any zone; a moment without one is refused as before.
+converted too. Whoever starts the run still sends any zone; a moment without one is refused as before,
+except in [`reflowfy test`](../../cli/test.md#a-date-and-time).
 
 Under the field, the web console's run form says what the pipeline gets, beside what is sent.
 
