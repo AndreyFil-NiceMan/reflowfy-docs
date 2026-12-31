@@ -57,10 +57,11 @@ key (`runtime_params["min_amout"]`) or a wrong type.
 | `x: Literal["dev", "prod"]` | string restricted to those choices (a dropdown in Swagger, a menu in the CLI) |
 | `x: Optional[float]` | optional number |
 | `x: Annotated[NotRequired[bool], Param("Help text", default=False)]` | optional, with a description and a default |
+| `x: date` | optional day, a `date` in the hooks ([Dates and times](#dates-and-times)) |
 | `x: Annotated[NotRequired[str], Param("Help text", format="date")]` | optional day, `2026-12-27` (see below) |
 | `x: Annotated[str, Param(internal=True)]` | not a parameter: a key your code writes (see below) |
 
-Supported types are `str`, `int`, `float`, `bool`, `list` and `dict` (`list[int]` counts as
+Supported types are `str`, `int`, `float`, `bool`, `date`, `list` and `dict` (`list[int]` counts as
 `list`). A `bool` is not accepted as an `int`; an `int` is accepted as a `float`.
 
 `Param(description, default=..., internal=False, format=None, timezone=None, text_format=None)`:
@@ -78,6 +79,43 @@ A pipeline with no parameters of its own uses `AbstractPipeline[RuntimeParams]`.
 `AbstractPipeline` still works, with untyped hooks and no derived parameters.
 
 ## Dates and times
+
+### A day
+
+Annotate the parameter `date`, and every hook gets a `datetime.date`:
+
+```python
+from datetime import date, timedelta
+
+
+class DailyParams(RuntimeParams, total=False):
+    day: Required[date]
+
+
+class DailyOrders(AbstractPipeline[DailyParams]):
+    name = "daily_orders"
+
+    def define_source(self, runtime_params: DailyParams):
+        next_day = runtime_params["day"] + timedelta(days=1)
+        query = "SELECT * FROM orders WHERE created_at >= {{ day }}::date AND created_at < :next_day"
+        return sql_source(DATABASE_URL, query, params={"next_day": next_day}, id_column="id")
+```
+
+- Whoever starts the run sends `2026-12-27`. Anything else is refused before the run starts, and
+  the web console shows a calendar.
+- In a query, `params=` and every other setting of a source, the day is its text, `2026-12-27`. In
+  PostgreSQL write `{{ day }}::date` before you count with it there.
+- In a record write `str(day)` or `f"{day:%d/%m/%Y}"`: an API or a message broker does not take a
+  `date`.
+- For a help text or a default add `Param`, with the default as text:
+  `Annotated[date, Param("Day to send", default="2026-01-01")]`.
+- A step that keeps a date for later steps under a key of its own should store `str(day)`: with a
+  date there, a job that its [record rate limit](../../operations/rate-limiting.md) holds back is
+  not parked between its records and keeps its worker.
+
+Upgrade the API, the manager and the workers before a pipeline uses it.
+
+### As text
 
 `format=` on a `str` parameter says that it is a day or a moment, and refuses any other text before
 the run starts:
@@ -100,8 +138,8 @@ it is into the template, `{{ since }}`. In PostgreSQL write `{{ from_day }}::dat
 `{{ since }}::timestamptz` for a moment: `::timestamp` drops the time zone without a word. In
 Python, `date.fromisoformat(from_day)` and `datetime.fromisoformat(since.replace("Z", "+00:00"))`
 read them (Python 3.10 does not know the `Z`). In a query string a `+` must be sent as `%2B`, so `Z` is simpler. An empty string is
-no date: leave an optional one out. Annotating a parameter `date` or `datetime` is refused, since
-parameters travel as JSON.
+no date: leave an optional one out. Annotating a
+parameter `datetime` is refused, since parameters travel as JSON.
 
 Two days in the wrong order are yours to refuse, before the run exists:
 
