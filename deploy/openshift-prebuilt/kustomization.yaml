@@ -10,7 +10,7 @@ resources:
 images:
   - name: reflowfy-docs
     newName: registry.example.com/reflowfy-docs   # CHANGE: your registry's image
-    newTag: "1.4.0"                              # CHANGE: the tag you pushed
+    newTag: "1.4.1"                              # CHANGE: the tag you pushed
 patches:
   - patch: |-
       $patch: delete

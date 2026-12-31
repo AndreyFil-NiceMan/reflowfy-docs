@@ -82,6 +82,10 @@ uv run reflowfy init ../compare --no-lock --agent none
 diff docker-compose.yml ../compare/docker-compose.yml
 ```
 
+## Upgrading to 1.4.1
+
+Nothing to change. `reflowfy test` now takes [a date and time on the pipeline's clock](../cli/test.md#a-date-and-time).
+
 ## Upgrading to 1.4.0
 
 Date parameters are Python [`date` and `datetime` objects](../core-concepts/pipelines/pipeline-parameters.md#dates-and-times),
