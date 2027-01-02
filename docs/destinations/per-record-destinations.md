@@ -200,7 +200,8 @@ def by_region(record, runtime_params):
 
 When a job of 10 or more records builds one destination per record, the worker logs a
 `destination_per_record` warning (once per destination per process) pointing at templates.
-`api_destination`s that differ only in `body=record["x"]` count as one destination.
+`api_destination`s that differ only in `body=record["x"]` count as one destination, unless they are `optional`: each of
+those fails alone.
 
 ## A per-record destination inside a list or `fan_out`
 

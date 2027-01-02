@@ -102,7 +102,7 @@ def define_destination(self, records, runtime_params):
     return api_destination(url="https://api.example.com/users/{id}", method="PUT", per_record=True)
 
 
-# After
+# After (destination comes from reflowfy, like api_destination)
 @destination(per_record=True)
 def to_users(record, runtime_params):
     return api_destination(url="https://api.example.com/users/{id}", method="PUT")
@@ -120,7 +120,8 @@ A [saved fixture](../cli/test.md) names the destination, which is now your decor
 an older one reports a change. Read it, then run `reflowfy test <pipeline> --fixture <name> --update-fixture`.
 
 With `method="GET"` or `"HEAD"`, a request no longer has a body. It used to carry the record as JSON.
-Send the values as [`params`](../destinations/api.md) instead; `body_field` with these methods is refused.
+Send the values as [`params`](../destinations/api.md) instead; `body_field` with these methods is refused
+with a `ValueError`, which `on_error="skip"` counts as a skipped record.
 
 If you already have an `api_destination` **without** `per_record` in a decorated function, check two
 things:

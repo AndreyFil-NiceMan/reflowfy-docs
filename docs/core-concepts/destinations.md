@@ -100,7 +100,8 @@ def define_destination(self, records, runtime_params):
 ## Per-record templates
 
 Kafka `key` and `headers`, RabbitMQ `queue`, `routing_key` and `headers`, IBM MQ `properties`,
-the API destination's `url`, `params` and `headers` (in per-record mode), and the S3
+the API destination's `url`, `params` and `headers` (in a
+`@destination(per_record=True)` function), and the S3
 destination's `prefix` and `key` accept `{field}` placeholders filled from each record:
 
 - `{field}` is `record["field"]`; `{data.region}` walks nested dicts. Records from the built-in
