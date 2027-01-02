@@ -150,11 +150,11 @@ Through `reflowfy.testing.run_pipeline`, a missing variable does not raise: the 
 Every manager route that returns a job, execution, schedule or DLQ row (such as `/executions/{id}/jobs`, `/schedules` and `/dlq`) hides credentials in its `job_payload` and `runtime_params`:
 
 - the source's declared credential fields, and any credential-named key at any depth, become `"***"` (a pair under `auth`, `basic_auth` or `http_auth` is a login, and keeps its username);
-- a URL's password becomes `***` (`postgresql://app:***@db:5432/orders`);
+- a URL's password becomes `***` (`postgresql://app:***@db:5432/orders`), in each URL when a value lists several;
 - a `secret()` reference is shown as `{"$secret": "ENV_NAME"}`, since the name is not a secret;
 - passwords inside URLs are also masked in the `error_message`, `hook_error` and `error` texts, since a driver error can quote its connection URL, and in the reasons a step gives for skipping a record or a job.
 
-The text of a refused request (a 400, 404 or 422, your own `validate_parameters` message among them) and every log line are masked in the same way: passwords and credentials in URLs become `***`. Where the text is an error's, the bound values and the statement a database quotes (`[parameters: ...]`, `LINE 1: ...`) are left out too, in the forms PostgreSQL and SQLAlchemy usually write them. A database can still quote a value in another form.
+The text of a refused request (a 400, 404 or 422, your own `validate_parameters` message among them) and every log line are masked in the same way: passwords and credentials in URLs become `***`, also in an address written without its host (`/v1?api_key=***`). Where the text is an error's, the bound values and the statement a database quotes (`[parameters: ...]`, `LINE 1: ...`) are left out too, in the forms PostgreSQL and SQLAlchemy usually write them. A database can still quote a value in another form.
 
 The text of an error, and the reason of a skipped record or a dropped job, are masked before they are stored, so the database does not hold the password of a URL they quoted. Rows stored by 1.3.1 and earlier keep the text they have; responses mask it. The rest of a stored row is unchanged: `job_payload` and `runtime_params` are hidden only in the responses. That is why `secret()` matters: redaction keeps a literal password out of API responses, but not out of the database or Kafka.
 

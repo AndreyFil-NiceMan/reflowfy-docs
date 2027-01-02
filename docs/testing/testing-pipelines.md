@@ -325,6 +325,7 @@ Notes:
 - Requests are matched by method, URL and a hash of the body, not by order, so concurrent per-record steps replay correctly. Request headers are never stored; response headers are, without `Set-Cookie`.
 - A step that reads a source itself gets back the types it got when recording (a `Decimal`, a `date`, a `UUID`, `bytes`). A value of another type cannot be stored: recording fails and names it, so freeze that step.
 - `--redact` masks the fields you name, in JSON answers (whatever their content type, one JSON value a line included) and in headers. A text parameter named like a credential (`page_token`) is masked too. The command says which parameters it masked, and which answers name a field but are not JSON and so could not be masked. Review the file before committing it.
+- Credentials in a destination's config are always masked, also inside an object of it (a dataclass, a Pydantic model). Releases up to 1.4.1 saved those inside an object as they were. Such a fixture still matches: save it again with `--update-fixture`, and change the credential if the file was committed.
 - Keep `--limit` small for a pipeline that makes one lookup per record: the file stores one answer per record.
 
 Fixture directories other than `tests/fixtures` (a fixture saved by name always goes to `tests/fixtures`, so keep it in the list):
