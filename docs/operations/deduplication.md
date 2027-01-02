@@ -127,6 +127,10 @@ Rules:
 ## Traps
 
 - **Per-job params count.** Jobs tagged differently (`job(rows, slice="a")` vs `job(rows, slice="b")`) never deduplicate against each other. A `PushPipeline`'s `pushed_records`/`records` are left out of the hash.
+- **An `api_destination(per_record=True)` with a `body` that changes on every run.** What `body` sends
+  (a value, or what the function returns) is part of the hash, so a timestamp in it makes every
+  record look new, also with a `dedup_key`. Give it `dedup_identity=`, or use `body_field`. See
+  [Body per record](../destinations/api.md#body-per-record).
 - **An `api_destination` whose body carries the records.** In the default one-request-per-job mode the body is part of the destination's config, so every hash changes with the batch. Give it `dedup_identity=` (any JSON value naming the real target), or use `per_record=True`:
 
   ```python

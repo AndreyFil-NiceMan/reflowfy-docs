@@ -111,10 +111,8 @@ api_destination(
 - Up to 16 requests are in flight per job (`TRANSFORM_CONCURRENCY`, or the `concurrency` of a
   surrounding [`@destination(per_record=True)`](./per-record-destinations.md)), so requests may
   land out of order.
-- Per-record mode needs no `dedup_identity`: the records are not part of the destination's
-  config. Only a `body` function that returns something else on every run, such as a timestamp,
-  needs one, because what it returns counts for
-  [content deduplication](../operations/deduplication.md).
+- Per-record mode needs no `dedup_identity`, unless you pass a `body` that changes on every run.
+  See [Body per record](#body-per-record).
 
 ### Body per record
 
@@ -134,6 +132,12 @@ api_destination(
   `body_field="x"` sends such a record whole instead.
 - A `body` that is not a function is sent as it is with every record, for example
   `body={"status": "shipped"}` with the ID in the URL. `{field}` placeholders in it are not filled.
+- The function gets the whole record, `params_field` included. It may be called more than once for
+  a record, so it must not change it.
+- With [content deduplication](../operations/deduplication.md), what `body` sends counts too, also
+  when the pipeline has a `dedup_key`. If it holds something that changes on every run, such as a
+  timestamp, every record looks new and is sent again. Pass `dedup_identity`, for example
+  `dedup_identity="crm-users"`, to leave it out. `body_field` does not count this way.
 - Do not pass `body=records` here: every record's request would carry all of them.
 
 ### Query parameters per record
@@ -269,7 +273,8 @@ api_destination(
 ```
 
 Once `dedup_identity` is set it replaces the whole config in the hash, URL included, so name the
-target inside it. Per-record mode does not need it. See
+target inside it. Per-record mode needs it only for a
+`body` that [changes on every run](#body-per-record). See
 [Deduplication](../operations/deduplication.md).
 
 ## Shared clients
