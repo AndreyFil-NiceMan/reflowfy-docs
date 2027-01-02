@@ -82,6 +82,60 @@ uv run reflowfy init ../compare --no-lock --agent none
 diff docker-compose.yml ../compare/docker-compose.yml
 ```
 
+## `per_record` on `api_destination` (after 1.4.1) {#per_record-on-api_destination}
+
+After 1.4.1, `api_destination` has no `per_record` parameter: only `@destination(per_record=True)` says
+that each record gets its own request. A pipeline that still writes it sends nothing: its jobs fail with
+`api_destination: per_record= was removed` (error type `RemovedOption`), also in a decorated function with
+`on_error="skip"`. `reflowfy validate` does not call `define_destination`, so
+find the places yourself and run `reflowfy test` on those pipelines before you deploy:
+
+```bash
+grep -rnE -A12 "api_destination\(|ApiDestination\(" --include="*.py" . | grep "per_record"
+```
+
+Move the call into a decorated function and leave the parameter out:
+
+```python
+# Before
+def define_destination(self, records, runtime_params):
+    return api_destination(url="https://api.example.com/users/{id}", method="PUT", per_record=True)
+
+
+# After (destination comes from reflowfy, like api_destination)
+@destination(per_record=True)
+def to_users(record, runtime_params):
+    return api_destination(url="https://api.example.com/users/{id}", method="PUT")
+
+
+def define_destination(self, records, runtime_params):
+    return to_users
+```
+
+In a function that is decorated already, just leave the parameter out. The requests are the same (but
+for `GET`, below), and [content deduplication](../operations/deduplication.md) still knows the
+records that were already sent.
+
+With content deduplication, `define_destination` is not called a second time with only the new records, as
+for every decorated function. This matters only if it chooses by looking at `records`, or raises `SkipJob`.
+
+A [saved fixture](../cli/test.md) names the destination, which is now your decorated function: replaying
+an older one reports a change. Read it, then run `reflowfy test <pipeline> --fixture <name> --update-fixture`.
+
+With `method="GET"` or `"HEAD"`, a request no longer has a body. It used to carry the record as JSON.
+Send the values as [`params`](../destinations/api.md) instead; `body_field` with these methods is refused
+with a `ValueError`, which `on_error="skip"` counts as a skipped record.
+
+If you already have an `api_destination` **without** `per_record` in a decorated function, check two
+things:
+
+- **No `body`:** it sent an empty request and now sends the whole record. Write `body=None` to keep it
+  empty.
+- **Equal requests:** records with the same URL and the same body shared one request. Now each record
+  sends its own.
+
+`s3_destination(per_record=True)` is another parameter and stays.
+
 ## Upgrading to 1.4.1
 
 Nothing to change. `reflowfy test` now takes [a date and time on the pipeline's clock](../cli/test.md#a-date-and-time).

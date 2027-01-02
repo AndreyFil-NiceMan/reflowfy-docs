@@ -104,6 +104,11 @@ def by_region(record, runtime_params):
     )
 
 
+@destination("doc_recipe_audit", per_record=True)
+def audit(record, runtime_params):
+    return api_destination(url="https://audit.example.com/orders", body=record["data"])
+
+
 class OrdersToWarehouse(AbstractPipeline[OrdersParams]):
     name = "doc_recipe_orders_to_warehouse"
     enable_duplicate_records = False
@@ -124,12 +129,6 @@ class OrdersToWarehouse(AbstractPipeline[OrdersParams]):
         return [priced]
 
     def define_destination(self, records: Records, runtime_params: OrdersParams):
-        audit = api_destination(
-            url="https://audit.example.com/orders/{data.id}",
-            method="POST",
-            per_record=True,
-            body_field="data",
-        )
         return fan_out(by_region, audit, optional=[audit])
 
 
@@ -178,7 +177,7 @@ assert [s.config["page"] for s in OrdersPageSource("u", "t", "d").split({})] == 
   `response.raise_for_status()` raises `httpx.HTTPStatusError`, which the default `retry_on`
   does not include. See [Retries](./operations/retries.md).
 - **The audit copy is optional**: `fan_out(by_region, audit, optional=[audit])`, with the same
-  instance in both places. See
+  name in both places. See
   [Per-record destinations and fan-out](./destinations/per-record-destinations.md).
 - **Topic names live in one function** (`topic_for`), so routing can be asserted without Kafka.
 - **Cron is on the pipeline's clock**, Israel time unless `timezone` names another zone. See
@@ -208,9 +207,19 @@ from reflowfy import (
     PushPipeline,
     RuntimeParams,
     api_destination,
+    destination,
     job,
     run_pipeline,
 )
+
+
+@destination(per_record=True)
+def to_crm(record, runtime_params, *, key):
+    return api_destination(
+        url="https://crm.example.com/customers/{id}",
+        method="PUT",
+        headers={"X-Api-Key": key},
+    )  # a 4xx is never retried, a 5xx is
 
 
 class EnrichCustomers(PushPipeline[RuntimeParams]):
@@ -226,12 +235,7 @@ class EnrichCustomers(PushPipeline[RuntimeParams]):
         key = os.environ.get("CRM_API_KEY")
         if not key:
             raise RuntimeError("CRM_API_KEY is not set")
-        return api_destination(
-            url="https://crm.example.com/customers/{id}",
-            method="PUT",
-            per_record=True,
-            headers={"X-Api-Key": key},
-        )  # a 4xx is never retried, a 5xx is
+        return to_crm(key=key)
 
     def on_execution_complete(self, summary: ExecutionSummary, runtime_params):
         run_pipeline("customer_digest", {"sent": summary.records_out})

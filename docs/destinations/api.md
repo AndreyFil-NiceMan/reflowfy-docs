@@ -9,8 +9,9 @@ sidebar_position: 3
 
 - **Per job (default):** one request per job, with a `body=` you build yourself from the job's
   records in `define_destination`.
-- **Per record (`per_record=True`):** one request per record, the record as the body, with
-  `{field}` placeholders in the URL, query parameters and headers filled from each record.
+- **Per record:** return it from a [`@destination(per_record=True)`](./per-record-destinations.md)
+  function, and each record gets its own request. `body=record["x"]` picks the part that is sent,
+  and `{field}` placeholders in the URL, query parameters and headers are filled from the record.
 
 ## Import
 
@@ -22,20 +23,19 @@ from reflowfy import api_destination
 
 | Parameter | Type | Default | Description |
 |---|---|---|---|
-| `url` | `str` | required | Target URL. In per-record mode it may hold `{field}` placeholders |
+| `url` | `str` | required | Target URL. Per record it may hold `{field}` placeholders |
 | `method` | `str` | `"POST"` | HTTP method, e.g. `POST`, `PUT`, `PATCH` |
-| `headers` | `dict \| callable` | `None` | Request headers, text to text (`{"X-Retry": "5"}`; a number is refused when the destination is built). Per-record mode: values may hold `{field}` placeholders, or pass a function of the record |
+| `headers` | `dict \| callable` | `None` | Request headers, text to text (`{"X-Retry": "5"}`; a number is refused when the destination is built). Per record: values may hold `{field}` placeholders, or pass a function of the record |
 | `auth_type` | `str` | `None` | `"bearer"`, `"apikey"` or `"basic"` |
 | `auth_token` | `str` | `None` | The credential. For `"basic"` pass `"user:password"` |
 | `timeout` | `float` | `30.0` | Seconds each step of a request may take. See [Timeouts](#timeouts) |
-| `params` | `dict` | `None` | URL query parameters, added to any the URL already has. Per-record mode: values may hold `{field}` placeholders |
-| `body` | any | `None` | Per-job mode: the request body, sent verbatim |
+| `params` | `dict` | `None` | URL query parameters, added to any the URL already has. Per record: values may hold `{field}` placeholders |
+| `body` | any | not given | The request body, sent verbatim. Not given: no body, or per record the record itself |
 | `retry_config` | `RetryConfig` | 3 attempts | Retry policy. See [Errors and retries](#errors-and-retries) |
 | `health_check_enabled` | `bool` | `True` | Probe the host before sending |
 | `dedup_identity` | any JSON value | `None` | What identifies this destination for content deduplication |
-| `per_record` | `bool` | `False` | One request per record |
-| `body_field` | `str` | `None` | Per-record mode: send only `record[body_field]` as the body |
-| `params_field` | `str` | `None` | Per-record mode: merge the dict in `record[params_field]` into the query parameters |
+| `body_field` | `str` | `None` | Per record: send only `record[body_field]` as the body. Not together with `body` |
+| `params_field` | `str` | `None` | Per record: merge the dict in `record[params_field]` into the query parameters |
 
 Authentication headers: `bearer` sends `Authorization: Bearer <token>`, `apikey` sends
 `X-API-Key: <token>`, and `basic` sends `Authorization: Basic ...` built from `"user:password"`.
@@ -49,7 +49,8 @@ By default the destination sends **exactly one request per job**, with `body` ve
 - a `str` or `bytes` is sent as a raw body (set your own `Content-Type` in `headers`);
 - `None` sends a request with no body. For `POST`, `PUT` and `PATCH` the log says once that the
   job's records are not in the request (`api_request_without_body`). A `{field}` placeholder in
-  `url`, `params` or `headers` is refused here: only `per_record=True` fills one.
+  `url`, `params` or `headers` is refused here, and so are `body_field`, `params_field` and a `headers` function: they need a
+  single record.
 
 The records are not added to the body for you. Build it from `records` in `define_destination`:
 
@@ -92,27 +93,55 @@ class WebhookPipeline(AbstractPipeline[WebhookParams]):
 
 ## Per record: one request each
 
-With `per_record=True` the destination works like the Kafka destination: one request per record,
-with the record itself as the body. `{field}` placeholders in the URL are filled from each record
-and URL-encoded.
+Return the destination from a `@destination(per_record=True)` function. It is called with each
+record, and each record gets its own request:
 
 ```python
-api_destination(
-    url="https://api.example.com/users/{data.user_id}",
-    method="PUT",
-    per_record=True,
-    body_field="data",  # send record["data"], not the {"data": ...} wrapper
-)
+from reflowfy import api_destination, destination
+
+
+@destination(per_record=True)
+def to_users(record, runtime_params):
+    return api_destination(
+        url="https://api.example.com/users/{data.user_id}",  # filled from the record
+        method="PUT",
+        body=record["data"],  # only this part is sent
+    )
+
+
+# in the pipeline:
+def define_destination(self, records, runtime_params):
+    return to_users
 ```
 
-- `body` cannot be combined with `per_record=True`.
-- `body_field="x"` sends only `record["x"]`. Records without the field, or that are not dicts,
-  are sent whole.
-- Up to 16 requests are in flight per job (`TRANSFORM_CONCURRENCY`, or the `concurrency` of a
-  surrounding [`@destination(per_record=True)`](./per-record-destinations.md)), so requests may
-  land out of order.
-- Per-record mode needs no `dedup_identity`: the records are not part of the destination's
-  config.
+What is sent:
+
+| You write | The request's body |
+|---|---|
+| `body=record["x"]`, or anything you build from the record | That value: a `dict` or `list` as JSON, a `str` or `bytes` as it is |
+| no `body` | The whole record |
+| `body=None` (also when `record["x"]` is `None`) | None |
+| `body_field="x"` | `record["x"]`, or the whole record when it has no such field |
+
+- `GET` and `HEAD` never send a body.
+- Put an ID in the URL as a placeholder (`{id}`), not with an f-string: the placeholder is
+  URL-encoded, so an ID such as `a/b` does not become another path.
+- `record["x"]` on a record without `"x"` raises `KeyError`, which fails the job with nothing sent,
+  or skips that record with `@destination(per_record=True, on_error="skip")`.
+- Up to 16 requests are in flight per job (`TRANSFORM_CONCURRENCY`, or the decorator's
+  `concurrency`), so requests may land out of order.
+- With [content deduplication](../operations/deduplication.md), what `body` holds counts, also when
+  the pipeline has a `dedup_key`. If it holds something that changes on every run, such as a
+  timestamp, every record looks new and is sent again. Pass `dedup_identity`, for example
+  `dedup_identity="crm-users"`, to leave it out.
+
+:::note `per_record=True` on `api_destination` was removed
+Releases up to 1.4.1 took `api_destination(..., per_record=True)`. A job with it now fails with
+`api_destination: per_record= was removed`. See
+[how to change a pipeline](../deployment/upgrading.md#per_record-on-api_destination).
+:::
+
+The examples below are what the function returns.
 
 ### Query parameters per record
 
@@ -126,7 +155,6 @@ shared key, and a `None` value removes a parameter) and leaves that field out of
 ```python
 api_destination(
     url="https://api.example.com/users/{user_id}",
-    per_record=True,
     params={"tenant": "acme", "version": "{version}"},  # fixed, and from record["version"]
     params_field="query",  # record["query"] = {"dry_run": "true"} is merged in
 )
@@ -137,25 +165,21 @@ job.
 
 ### Headers per record
 
-In per-record mode, a `headers` value with a `{field}` placeholder is filled for each request,
+Per record, a `headers` value with a `{field}` placeholder is filled for each request,
 while the others are sent on every request. For anything computed, pass a function of the record
 that returns a `{name: value}` mapping of strings (or `None`):
 
 ```python
 api_destination(
     url="https://api.example.com/events",
-    per_record=True,
     headers={"X-Source": "reflowfy", "X-Tenant": "{tenant}"},
 )
 
 api_destination(
     url="https://api.example.com/events",
-    per_record=True,
     headers=lambda record: {"X-Request-Id": str(record["id"])},
 )
 ```
-
-A headers function is only allowed with `per_record=True`.
 
 ### Templates
 
@@ -188,8 +212,8 @@ followed. Templates in `url`, `params` and `headers` do follow dotted paths.
 
 Error messages carry the status, content type and size, for example
 `HTTP 404 Not Found (application/json, 812 bytes)`, but **never the response body**, which may echo
-record data. The first 200 characters of the body are logged at debug level only. In per-record
-mode the message also names the record's position (`record 2 of 3: HTTP 404 ...`).
+record data. The first 200 characters of the body are logged at debug level only. Per record
+the message also names the record's position (`record 2 of 3: HTTP 404 ...`).
 
 ```python
 from reflowfy import RetryConfig, api_destination
@@ -201,7 +225,7 @@ api_destination(
 )
 ```
 
-**In per-record mode each request has its own retries.** A request that fails is retried alone, and
+**Per record, each request has its own retries.** A request that fails is retried alone, and
 the ones already accepted are not sent again. When one request runs out of attempts, no new ones
 start, the ones in flight finish, and the job fails.
 
