@@ -16,12 +16,16 @@ Both can be combined.
 ## Several destinations: a list or `fan_out`
 
 ```python
-from reflowfy import api_destination, fan_out, kafka_destination
+from reflowfy import api_destination, destination, fan_out, kafka_destination
+
+
+@destination(per_record=True)
+def audit(record, runtime_params):  # one request per record
+    return api_destination(url="https://audit.example.com/events")
 
 
 def define_destination(self, records, runtime_params):
     archive = kafka_destination(bootstrap_servers="kafka:9092", topic="orders-archive")
-    audit = api_destination(url="https://audit.example.com/events", per_record=True)
 
     # Every record to both; the job fails if either fails:
     # return [archive, audit]
@@ -31,7 +35,7 @@ def define_destination(self, records, runtime_params):
 ```
 
 - A list is the same as `fan_out(*list)` with nothing optional.
-- `optional=[...]` takes the **same instances** you passed to `fan_out`.
+- `optional=[...]` takes the **same** destinations you passed to `fan_out`.
 - Each destination is sent to, and retried, on its own: one that fails does not re-send the records
   already written to the others.
 - A **required** destination that fails (after its own retries) or is unhealthy fails the job. An
@@ -136,10 +140,6 @@ share one producer whatever their topic, and API destinations share one client p
 settings. Groups are sent concurrently, each with its own retries, and health-checked once per
 cluster or host.
 
-An `api_destination` without `per_record=True` sends one request whatever records it is given, so it
-is never grouped: every one your function builds sends its own request, also when the URL and the
-body are the same. One that you build once and return for many records still sends one request.
-
 ### One request budget
 
 `concurrency` is one budget for the whole job: per-record `api_destination` requests across **all**
@@ -148,7 +148,8 @@ groups together, not per group. `concurrency=1` sends one request, or one group,
 Under a pipeline's [`record_rate_limit`](../operations/executions.md#records-per-minute) every
 group is paced from the same budget: a record routed to two destinations costs two tokens, and
 `concurrency` and the rate compose (at most `concurrency` requests in flight, at most the rate per
-minute). A batch `api_destination` group is refused under a record limit, as everywhere.
+minute). An `api_destination` that sends one
+request for the whole job, beside the router in a list, is refused under a record limit.
 
 ### Failures and skips
 
@@ -178,12 +179,9 @@ def per_user(record, runtime_params):
 
 
 # This: one destination, the URL filled (and URL-encoded) per record
-def define_destination(self, records, runtime_params):
-    return api_destination(
-        url="https://api.example.com/users/{data.id}",
-        method="PUT",
-        per_record=True,
-    )
+@destination(per_record=True)
+def per_user(record, runtime_params):
+    return api_destination(url="https://api.example.com/users/{data.id}", method="PUT")
 ```
 
 A template does not cover everything. A Kafka `topic`, a cluster or credentials are not templatable, so choosing **which topic** per record is exactly what a router is for. Records that choose the same topic share one destination, and one producer per cluster:
@@ -201,7 +199,8 @@ def by_region(record, runtime_params):
 ```
 
 When a job of 10 or more records builds one destination per record, the worker logs a
-`destination_per_record` warning (once per destination per process) pointing at templates.
+`destination_per_record` warning (once per destination per process) pointing at templates. An
+`api_destination` whose records differ only in `body=record["x"]` is fine, and logs nothing.
 
 ## A per-record destination inside a list or `fan_out`
 

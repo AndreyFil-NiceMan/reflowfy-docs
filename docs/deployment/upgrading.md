@@ -82,6 +82,48 @@ uv run reflowfy init ../compare --no-lock --agent none
 diff docker-compose.yml ../compare/docker-compose.yml
 ```
 
+## `per_record` on `api_destination` (after 1.4.1) {#per_record-on-api_destination}
+
+After 1.4.1, `api_destination` has no `per_record` parameter: only `@destination(per_record=True)` says
+that each record gets its own request. A pipeline that still writes it fails its jobs with
+`unexpected keyword argument 'per_record'`. `reflowfy validate` does not call `define_destination`, so
+find the places yourself and run `reflowfy test` on those pipelines before you deploy:
+
+```bash
+grep -rnE -A12 "api_destination\(|ApiDestination\(" --include="*.py" . | grep "per_record"
+```
+
+Move the call into a decorated function and leave the parameter out:
+
+```python
+# Before
+def define_destination(self, records, runtime_params):
+    return api_destination(url="https://api.example.com/users/{id}", method="PUT", per_record=True)
+
+
+# After
+@destination(per_record=True)
+def to_users(record, runtime_params):
+    return api_destination(url="https://api.example.com/users/{id}", method="PUT")
+
+
+def define_destination(self, records, runtime_params):
+    return to_users
+```
+
+The requests are the same, and [content deduplication](../operations/deduplication.md) still knows the
+records that were already sent.
+
+If you already have an `api_destination` **without** `per_record` in a decorated function, check two
+things:
+
+- **No `body`:** it sent an empty request and now sends the whole record. Write `body=None` to keep it
+  empty.
+- **Equal requests:** records with the same URL and the same body shared one request. Now each record
+  sends its own.
+
+`s3_destination(per_record=True)` is another parameter and stays.
+
 ## Upgrading to 1.4.1
 
 Nothing to change. `reflowfy test` now takes [a date and time on the pipeline's clock](../cli/test.md#a-date-and-time).
