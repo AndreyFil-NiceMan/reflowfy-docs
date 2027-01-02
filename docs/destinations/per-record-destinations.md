@@ -45,8 +45,8 @@ def define_destination(self, records, runtime_params):
 
 :::note
 Destinations in a list or `fan_out` are not rebuilt after [content deduplication](../operations/deduplication.md)
-drops records. An `api_destination` whose `body` carries the records should therefore use
-`per_record=True` there.
+drops records. An `api_destination` whose `body` carries the records should therefore come from a
+`@destination(per_record=True)` function there.
 :::
 
 ## A destination per record: `@destination(per_record=True)`
@@ -199,8 +199,8 @@ def by_region(record, runtime_params):
 ```
 
 When a job of 10 or more records builds one destination per record, the worker logs a
-`destination_per_record` warning (once per destination per process) pointing at templates. An
-`api_destination` whose records differ only in `body=record["x"]` is fine, and logs nothing.
+`destination_per_record` warning (once per destination per process) pointing at templates.
+`api_destination`s that differ only in `body=record["x"]` count as one destination.
 
 ## A per-record destination inside a list or `fan_out`
 

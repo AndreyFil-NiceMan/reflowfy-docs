@@ -85,8 +85,9 @@ diff docker-compose.yml ../compare/docker-compose.yml
 ## `per_record` on `api_destination` (after 1.4.1) {#per_record-on-api_destination}
 
 After 1.4.1, `api_destination` has no `per_record` parameter: only `@destination(per_record=True)` says
-that each record gets its own request. A pipeline that still writes it fails its jobs with
-`unexpected keyword argument 'per_record'`. `reflowfy validate` does not call `define_destination`, so
+that each record gets its own request. A pipeline that still writes it sends nothing: its jobs fail with
+`api_destination: per_record= was removed` (error type `RemovedOption`), also in a decorated function with
+`on_error="skip"`. `reflowfy validate` does not call `define_destination`, so
 find the places yourself and run `reflowfy test` on those pipelines before you deploy:
 
 ```bash
@@ -111,8 +112,15 @@ def define_destination(self, records, runtime_params):
     return to_users
 ```
 
-The requests are the same, and [content deduplication](../operations/deduplication.md) still knows the
+In a function that is decorated already, just leave the parameter out. The requests are the same (but
+for `GET`, below), and [content deduplication](../operations/deduplication.md) still knows the
 records that were already sent.
+
+A [saved fixture](../cli/test.md) names the destination, which is now your decorated function: replaying
+an older one reports a change. Read it, then run `reflowfy test <pipeline> --fixture <name> --update-fixture`.
+
+With `method="GET"` or `"HEAD"`, a request no longer has a body. It used to carry the record as JSON.
+Send the values as [`params`](../destinations/api.md) instead; `body_field` with these methods is refused.
 
 If you already have an `api_destination` **without** `per_record` in a decorated function, check two
 things:

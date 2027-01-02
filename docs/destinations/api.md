@@ -136,8 +136,8 @@ What is sent:
   `dedup_identity="crm-users"`, to leave it out.
 
 :::note `per_record=True` on `api_destination` was removed
-Releases up to 1.4.1 took `api_destination(..., per_record=True)`. It now fails with
-`unexpected keyword argument 'per_record'`. See
+Releases up to 1.4.1 took `api_destination(..., per_record=True)`. A job with it now fails with
+`api_destination: per_record= was removed`. See
 [how to change a pipeline](../deployment/upgrading.md#per_record-on-api_destination).
 :::
 
