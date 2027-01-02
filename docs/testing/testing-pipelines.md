@@ -380,4 +380,4 @@ plus collection of fixture files as tests, configured with the `reflowfy_fixture
 
 ## What a test run does not cover
 
-`run_pipeline` sends to a capture, so `result.sent` never shows a Kafka topic, a routed group or an optional destination failing; test routing by asking the router directly. Content deduplication, rate limits, job retries, schedules, lifecycle hooks and the real send need the manager, PostgreSQL and Kafka: run the stack with `reflowfy run --build` for those.
+`run_pipeline` sends to a capture, so `result.sent` never shows a Kafka topic, a routed group or an optional destination failing; test routing by asking the router directly. A `dedup_key` that a record lacks fails the run, as in production; dropping duplicates, rate limits, job retries, schedules, lifecycle hooks and the real send need the manager, PostgreSQL and Kafka: run the stack with `reflowfy run --build` for those.
