@@ -214,10 +214,11 @@ How many copies that is depends on the topic:
 - With `enable_idempotence=True` the same holds for a message the broker refused with
   `NotEnoughReplicasError` every time: it was surely not written. After any other retryable error, such as
   a lost answer or `NotEnoughReplicasAfterAppendError`, the broker may have the message. `aiokafka` then
-  sends it again with no time limit, because a retry with a new producer could write it twice. Such a job
-  can wait as long as the outage lasts. Only a partition that has no leader for `request_timeout_ms`
-  ends it. To limit the wait, set [`JOB_TIMEOUT_SECONDS`](../operations/executions.md#job-time-limit);
-  the records may then be written twice when the job runs again.
+  keeps sending it, because a retry with a new producer could write it twice, and the job can wait as
+  long as the outage lasts. But once a message has waited longer than `request_timeout_ms`, `aiokafka`
+  gives it up the first time its partition has no leader; the retry may then write it twice. To limit
+  the wait, set [`JOB_TIMEOUT_SECONDS`](../operations/executions.md#job-time-limit); the records may
+  then be written twice too, when the job runs again.
 
 `acks="all"` takes longer per batch on a topic with replicas. To wait for the leader alone:
 
