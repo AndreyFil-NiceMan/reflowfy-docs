@@ -341,12 +341,14 @@ the field they name. Use a login that reads only what they may see, or set
 ## Queue a run for later
 
 The [DLQ](./scheduling.md#the-dlq-run-this-later) holds runs to start at a later time. An entry has
-its own parameters, limits and reason. Besides filling in a new one, you can start from a run or an
-entry that exists, and change it before you queue it:
+its own parameters, limits and reason. To queue one, select **Queue a run** on the DLQ page. It opens
+**Pipelines**, where you [run the pipeline](#run-a-pipeline) and choose **Later** under **When and
+how**.
+
+You can also start from a run or an entry that exists, and change it before you queue it:
 
 - **More**, then **Send to DLQ…**, at the top of a run queues the same pipeline again.
-- **Copy from an execution** on the DLQ page fills the form from a run you choose.
-- **Queue again…** on an entry of the DLQ page queues it once more.
+- **Queue again…** on an entry of the DLQ page's **Archive** tab queues it once more.
 
 This queues a new run of the whole pipeline. To run only a run's failed jobs again, use its retry
 button.
