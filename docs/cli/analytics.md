@@ -28,7 +28,12 @@ the tables with their own tools.
 
 Checks the tables and exits 1 unless they are ready: every table there, each set to keep a
 batch that is sent twice only once, and each retention shown (`!` when it is not
-`ANALYTICS_RETENTION_DAYS`; `init` moves it).
+`ANALYTICS_RETENTION_DAYS`; `init` moves it). It also exits 1 when `CLICKHOUSE_URL` reaches servers that do
+not hold the same rows ([several servers](../operations/history.md#clickhouse-with-several-servers)), and so does `init`.
+
+`! could not check that CLICKHOUSE_URL reaches one shard (DatabaseError)` means that the check itself failed, with
+the error named. It does not change the exit code. Check by hand that the address reaches one server, or the
+replicas of one shard.
 
 ```bash
 reflowfy analytics status
@@ -44,5 +49,5 @@ reflowfy analytics status
 | Code | Meaning |
 |---|---|
 | `0` | done / ready |
-| `1` | ClickHouse unreachable (the error type is printed), or the tables are not ready |
+| `1` | ClickHouse unreachable (the error type is printed), the tables are not ready, or `CLICKHOUSE_URL` reaches servers with different rows |
 | `2` | settings that cannot work: no `CLICKHOUSE_URL`, or a variable that is not a number |

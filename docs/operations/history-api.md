@@ -20,7 +20,7 @@ curl -H "Authorization: Bearer $REFLOWFY_API_TOKEN" \
 | `GET /analytics/status` | how far the copy is: each table's position, lag and rows in flight, who copies, the last failure |
 | `GET /analytics/overview` | jobs by outcome and records out, per hour and in total; the pipelines that failed most |
 | `GET /analytics/errors` | failures of every pipeline by error type, most failures first: the numbers of the per-pipeline route below, the pipelines, and `over_time`, the failures in each of `parts` (24) equal parts of the range |
-| `GET /analytics/pipelines` | per pipeline: runs by state, success rate, jobs that ended failed (`failures`), records, job p50/p95 time, last run, jobs per day |
+| `GET /analytics/pipelines` | per pipeline: runs by state, success rate, jobs whose latest ending failed (`failures`), records, job p50/p95 time, last run, jobs per day |
 | `GET /analytics/pipelines/{name}/timeseries` | one number over time. `metric`: `jobs`, `records_out`, `failures`, `p95_duration`. `interval`: `5m`, `15m`, `1h`, `6h`, `1d` |
 | `GET /analytics/pipelines/{name}/errors` | failures by error type: how many, in how many runs, first and last seen, a sample message, and `over_time`, the failures in each of `parts` (24) equal parts of the range. `failed_jobs` counts the jobs that are still failed, each under the type of its last failure in the range. `sample_message`, `sample_job_id` and `sample_execution_id` are of the newest job that is still failed; when none is, the message is of the newest failure and the other two are null |
 | `GET /analytics/pipelines/{name}/steps` | each step: p50/p95/p99 time, records in/out, how many it skipped; slowest first |
@@ -77,12 +77,13 @@ that has not ended they answer `404` and say so; use `/executions/{id}/stats` fo
 ## Failures and failed jobs
 
 A job that failed, was retried with `/retry-failed` and failed again is in history twice, one
-row each time it ended. So the answers keep two numbers apart:
+row each time it ended. In the overview, `/analytics/pipelines` and its timeseries, such a job counts
+once, by its latest ending and at the time of that ending. While it runs again it still counts by the ending
+before. Job times (p50, p95) are of every ending. Elsewhere the answers keep two numbers apart:
 
 - **failures**: by error type and for one run, every failed attempt, also those that
-  [`job_retry`](./retries.md) ran again. By error type, a job counts with its last five failures at most.
-  In the overview, `/analytics/pipelines` and its timeseries: how often a job ended failed;
-- **failed jobs**: the jobs whose latest attempt failed.
+  [`job_retry`](./retries.md) ran again. By error type, a job counts with its last five failures at most;
+- **failed jobs**: the jobs whose latest ending is in the range and failed.
 
 ## What the answers mean when something is off
 

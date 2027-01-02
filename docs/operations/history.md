@@ -86,6 +86,13 @@ Reflowfy keeps the whole history in **one shard**: it does not spread it over th
 `CLICKHOUSE_URL` must reach the replicas of one shard only, never an address that picks any
 server.
 
+An address that picks any shard makes the numbers in the web console change at every read, because each
+shard has only a part of the history. When Reflowfy finds that the address does so, it copies nothing
+more (`HistorySplit`), and the manager's log, `reflowfy analytics status` and the console's **System** page
+say so. Correct the address within `ANALYTICS_MAX_HOLD_HOURS`, after which Postgres deletes runs that were not
+copied. Rows that are already spread over several shards are not merged.
+Until the address is corrected, `/retry-failed` can answer `409`: waiting does not help.
+
 If `init` fails with `Database reflowfy does not exist`, `CLICKHOUSE_CLUSTER` is not set and
 the address goes to several servers: one of them got the database and another the next statement.
 Set both as above and run `init` again.
@@ -120,13 +127,14 @@ Set both as above and run `init` again.
 | `analytics_sync_lease` | this manager took (or gave up) the copy |
 | `analytics_lease_freed` | a restarted manager took back the copy its previous process held |
 | `analytics_synced` | rows copied, per table |
-| `analytics_sync_failed` | an insert failed (logged once a minute while it lasts) |
+| `analytics_sync_failed` | nothing could be copied: an insert failed, tables are missing, or the address reaches several shards (logged once a minute while it lasts) |
+| `analytics_split_unchecked` | the check that `CLICKHOUSE_URL` reaches one shard could not finish; copying goes on. It is a warning when several shards were found before and no check could finish for 30 minutes since |
 | `analytics_values_changed` | values were fitted to their columns, by column and count |
 | `analytics_batch_resent` | a batch was sent again after a restart |
 | `retention_waiting_for_analytics` / `analytics_history_dropped` | the purge kept runs, or deleted runs not copied |
 | `analytics_retry_waiting_for_sync` / `analytics_history_skipped` | `/retry-failed` answered 409, or was forced |
 
-Metrics, each labelled `stream` (`executions`, `jobs` — their steps go with them — and `pipeline_starts`; an error before any table is read, such as missing tables, is `schema`):
+Metrics, each labelled `stream` (`executions`, `jobs` — their steps go with them — and `pipeline_starts`; an error before any table is read, such as missing tables, is `schema`, and an address that reaches several shards is `split`):
 `reflowfy_analytics_rows_synced_total`, `reflowfy_analytics_sync_errors_total`,
 `reflowfy_analytics_sync_lag_seconds` (how old the oldest row not yet copied is; 0 when nothing is waiting. It keeps growing while nothing can be copied, missing tables or ClickHouse refusing included, so alert on it. Only the manager that holds the copy reports it)
 and `reflowfy_analytics_rows_dropped_total` (history lost to the hold or a forced retry).
