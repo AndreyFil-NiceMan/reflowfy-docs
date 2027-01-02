@@ -116,6 +116,9 @@ In a function that is decorated already, just leave the parameter out. The reque
 for `GET`, below), and [content deduplication](../operations/deduplication.md) still knows the
 records that were already sent.
 
+With content deduplication, `define_destination` is not called a second time with only the new records, as
+for every decorated function. This matters only if it chooses by looking at `records`, or raises `SkipJob`.
+
 A [saved fixture](../cli/test.md) names the destination, which is now your decorated function: replaying
 an older one reports a change. Read it, then run `reflowfy test <pipeline> --fixture <name> --update-fixture`.
 
