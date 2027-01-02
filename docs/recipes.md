@@ -295,7 +295,7 @@ Go through it before calling a pipeline done, and write down every item you coul
   `SourceError` / `DestinationError` or listed in `retry_on` (`httpx.HTTPStatusError` is not a
   default).
 - The sink is idempotent (a retry re-sends the whole job), or `enable_duplicate_records = False`
-  with a `dedup_key` that reaches `record["data"][...]` and, for an API body, a `dedup_identity`
+  with a `dedup_key` that every record has and, for an API body, a `dedup_identity`
   naming the target.
 - A rate limit set on purpose, or deliberately none.
 - Optional destinations in `fan_out(..., optional=[...])`; an `on_execution_failed` hook that

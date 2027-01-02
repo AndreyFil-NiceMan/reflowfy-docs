@@ -247,7 +247,7 @@ Behavior:
 
 - **Off by default.** It needs both settings. `lag_health_check_enabled=True` without
   `consumer_group_id` is refused with a `ValueError`; a `consumer_group_id` without it is not used,
-  and a warning in the log says so.
+  and the log says so once (`kafka_lag_not_checked`).
 - The check runs on the worker, right before a job sends its records.
 - **Fails open.** An error while measuring (a timeout, the cluster unreachable for the check) is
   treated as healthy, so a broken check never blocks the pipeline. A group with no committed
