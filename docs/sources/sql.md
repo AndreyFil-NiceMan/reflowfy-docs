@@ -4,7 +4,7 @@ sidebar_position: 2
 
 # SQL Source
 
-`sql_source` runs a SQL query against any database SQLAlchemy supports (PostgreSQL, MySQL, SQLite...). With `id_column` the run is cut into id ranges that workers read in parallel; without it the run is one job.
+`sql_source` runs a SQL query against any database SQLAlchemy supports (PostgreSQL, MySQL, SQL Server, Oracle, SQLite...). With `id_column` the run is cut into id ranges that workers read in parallel; without it the run is one job.
 
 ## Import
 
