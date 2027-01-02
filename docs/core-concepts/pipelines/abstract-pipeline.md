@@ -242,8 +242,9 @@ the worker instead. Declare the keys you attach with `job(...)` in the params ty
 | `validate_steps` | `False` | Check each step's output against its return annotation. |
 
 Python accepts any name on a class, so a misspelled attribute has no effect. `reflowfy test` and
-[`reflowfy validate`](../../cli/validate.md) stop on one that looks like a name in this table, and
-the services log it when they start. Start an attribute of your own with `_` if it is reported.
+[`reflowfy validate`](../../cli/validate.md) stop on one that looks like a name in this table, or
+that is the beginning of one (`enable_duplicates` for `enable_duplicate_records`), and the services
+log it when they start. Start an attribute of your own with `_` if it is reported.
 
 ## Auto-registration
 
