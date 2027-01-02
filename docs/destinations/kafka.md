@@ -211,6 +211,9 @@ How many copies that is depends on the topic:
 - With fewer replicas in sync than `min.insync.replicas`, the broker refuses the message and the send
   fails with `NotEnoughReplicasError`. `aiokafka` itself asks again for 40 seconds in each attempt
   (`request_timeout_ms`), so with the default 3 attempts a job takes about 2 minutes to fail.
+- `enable_idempotence=True` changes nothing about that. It keeps `aiokafka` from writing a message twice
+  within one attempt; a retry starts a new producer, which can write a message again that the broker
+  had taken without saying so.
 
 `acks="all"` takes longer per batch on a topic with replicas. To wait for the leader alone:
 
