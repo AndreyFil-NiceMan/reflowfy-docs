@@ -74,8 +74,10 @@ Select a pipeline to open it at the side. The list stays as you left it.
 
 The address in the browser names the open pipeline or run, so you can send it to someone.
 
-A pipeline that says **No run route** cannot be started from the console: one of its parameters has a
-[reserved name](../core-concepts/pipelines/pipeline-parameters.md). Rename the parameter.
+A pipeline that says **No run route** cannot be started from the console. The Pipelines page lists
+the problem: one of its parameters has a [reserved name](../core-concepts/pipelines/pipeline-parameters.md)
+and needs another, or its parameters could not be read when the API started. Then solve that and restart
+the API.
 
 ## Find a run
 
