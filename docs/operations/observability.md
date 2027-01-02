@@ -138,7 +138,7 @@ space in the address if you use one: `https://kibana.internal/s/ops`.
 | `rate_limit_changed` | manager | A rate was [changed mid-run](./executions.md#changing-a-rate-mid-run). |
 | `worker_registered`, `worker_stopped` | worker | A worker wrote its [presence row](#platform-health) when it connected; marked it stopped after draining. |
 | `worker_heartbeat_failed`, `worker_heartbeat_restored`, `worker_stop_not_recorded` | worker | The presence row could not be written (logged once per outage; jobs go on), was written again, or could not be marked stopped. |
-| `system_health_probe_failed` | manager | A part of `GET /system/health` (Postgres, Kafka, the worker rows) could not be checked; that part reads `down`. |
+| `system_health_probe_failed` | manager | A part of `GET /system/health` (Postgres, Kafka, the worker rows) could not be checked; that part reads `down`. For Kafka the line and the part's `detail` name the topic and the consumer group asked about, so a refused login shows which permission is missing. |
 | `live_feed_started`, `live_feed_stopped` | manager | The first console opened the [live updates](./executions.md#live-updates); the last one left. |
 | `live_feed_failed` | manager | The executions could not be read, so every open stream was ended; consoles poll until they can open one again. |
 | `live_stream_unavailable`, `live_stream_lost` | API | The manager gave no stream (a 502 to the caller); an open one broke off. |
