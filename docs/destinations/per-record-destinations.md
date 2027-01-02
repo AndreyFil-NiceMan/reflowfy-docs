@@ -136,6 +136,10 @@ share one producer whatever their topic, and API destinations share one client p
 settings. Groups are sent concurrently, each with its own retries, and health-checked once per
 cluster or host.
 
+An `api_destination` without `per_record=True` sends one request whatever records it is given, so it
+is never grouped: every one your function builds sends its own request, also when the URL and the
+body are the same. One that you build once and return for many records still sends one request.
+
 ### One request budget
 
 `concurrency` is one budget for the whole job: per-record `api_destination` requests across **all**

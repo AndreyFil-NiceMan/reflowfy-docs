@@ -29,12 +29,12 @@ from reflowfy import api_destination
 | `auth_token` | `str` | `None` | The credential. For `"basic"` pass `"user:password"` |
 | `timeout` | `float` | `30.0` | Seconds each step of a request may take. See [Timeouts](#timeouts) |
 | `params` | `dict` | `None` | URL query parameters, added to any the URL already has. Per-record mode: values may hold `{field}` placeholders |
-| `body` | any | `None` | Per-job mode: the request body, sent verbatim |
+| `body` | any | `None` | Per-job mode: the request body, sent verbatim. Per-record mode: a function of the record that returns its body, or one value sent with every record |
 | `retry_config` | `RetryConfig` | 3 attempts | Retry policy. See [Errors and retries](#errors-and-retries) |
 | `health_check_enabled` | `bool` | `True` | Probe the host before sending |
 | `dedup_identity` | any JSON value | `None` | What identifies this destination for content deduplication |
 | `per_record` | `bool` | `False` | One request per record |
-| `body_field` | `str` | `None` | Per-record mode: send only `record[body_field]` as the body |
+| `body_field` | `str` | `None` | Per-record mode: send only `record[body_field]` as the body. Not together with `body` |
 | `params_field` | `str` | `None` | Per-record mode: merge the dict in `record[params_field]` into the query parameters |
 
 Authentication headers: `bearer` sends `Authorization: Bearer <token>`, `apikey` sends
@@ -105,14 +105,36 @@ api_destination(
 )
 ```
 
-- `body` cannot be combined with `per_record=True`.
+- `body` chooses what is sent instead of the whole record. See [Body per record](#body-per-record).
 - `body_field="x"` sends only `record["x"]`. Records without the field, or that are not dicts,
   are sent whole.
 - Up to 16 requests are in flight per job (`TRANSFORM_CONCURRENCY`, or the `concurrency` of a
   surrounding [`@destination(per_record=True)`](./per-record-destinations.md)), so requests may
   land out of order.
 - Per-record mode needs no `dedup_identity`: the records are not part of the destination's
-  config.
+  config. Only a `body` function that returns something else on every run, such as a timestamp,
+  needs one, because what it returns counts for
+  [content deduplication](../operations/deduplication.md).
+
+### Body per record
+
+Pass `body` a function of the record to send a part of it, or anything built from it:
+
+```python
+api_destination(
+    url="https://api.example.com/users/{id}",
+    per_record=True,
+    body=lambda record: record["x"],  # only this part is sent
+)
+```
+
+- What it returns is sent as `body` is in per-job mode: a `dict` or `list` as JSON, a `str` or
+  `bytes` as it is, and `None` as a request with no body.
+- A function that raises, for example on a record without `"x"`, fails the job with nothing sent.
+  `body_field="x"` sends such a record whole instead.
+- A `body` that is not a function is sent as it is with every record, for example
+  `body={"status": "shipped"}` with the ID in the URL. `{field}` placeholders in it are not filled.
+- Do not pass `body=records` here: every record's request would carry all of them.
 
 ### Query parameters per record
 
@@ -161,8 +183,8 @@ A headers function is only allowed with `per_record=True`.
 
 `{field}` is `record["field"]` and `{data.region}` walks nested dicts. Nothing is evaluated (it is
 not `str.format`). **Every request is built before the first one is sent**, so a record missing a
-placeholder field (`TemplateError`), a non-dict `params_field`, a record that is not JSON, or a
-headers function that raises fails the job with nothing sent. These errors are not retried, and they name the record's position,
+placeholder field (`TemplateError`), a non-dict `params_field`, a body that is not JSON, or a
+`headers` or `body` function that raises fails the job with nothing sent. These errors are not retried, and they name the record's position,
 never its values.
 
 In a query parameter, a header or a longer string, `True` and `False` are written `true` and
