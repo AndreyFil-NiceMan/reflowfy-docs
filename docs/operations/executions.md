@@ -258,7 +258,7 @@ curl -N -H "Authorization: Bearer $REFLOWFY_API_TOKEN" \
 Notes:
 
 - **Cancel** cannot interrupt a job that is already `running`; it finishes, so a little more data may be delivered after the call returns. Messages already in Kafka for cancelled jobs are skipped by the workers. The response includes `cancelled_jobs`.
-- **Retry failed** re-runs each job from the start, so a job that failed after a partial write sends those records again, unless the run uses [`enable_duplicate_records = False`](./deduplication.md): then the records the destination had acknowledged are left out.
+- **Retry failed** re-runs each job from the start, so a job that failed after a partial write sends those records again, unless the run uses [`enable_duplicate_records = False`](./deduplication.md): then the records the destination had acknowledged are left out, but for records whose `dedup_key` is null.
 - **A run that ends `failed`** by itself or by force leaves no job waiting: the jobs no worker had started are settled with it.
 - **Force state** refuses every other state with `422`: `completed` is set by the system, `paused`/`running` by `/pause` and `/resume`, a retry by `/retry-failed`.
 - **Pause during planning** cannot stop the planner halfway (its position in the source lives in memory): planning finishes, and nothing is dispatched until `/resume`.

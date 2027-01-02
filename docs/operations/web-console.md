@@ -217,6 +217,7 @@ retried runs in the range, sorting **Executions** by **Took** can misplace runs 
 The numbers are the server's own count. In a range that reaches back a day or more, the bars of finished
 jobs are an hour wide or more. If ClickHouse does not answer, the Overview shows what PostgreSQL still
 holds of a range of up to the last 24 hours, and says so. Longer ranges cannot be read until it answers.
+Where `EXECUTION_RETENTION_HOURS` is less than 24, read that number of hours for the day and the 24 hours here.
 
 The timeline goes back 24 hours. With the [run history](./history.md) turned on, it goes as far back
 as the history is kept, up to 30 days unless you changed it.
