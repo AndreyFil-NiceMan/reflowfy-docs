@@ -149,7 +149,7 @@ Every entry the routes return, archived ones too, has its `rate_limit`, `record_
 | Route (manager) | Purpose |
 |-----------------|---------|
 | `POST /dlq/schedule` | Add an entry. |
-| `GET /dlq/jobs?pipeline_name=&status_filter=&limit=&offset=` | List entries. `compact=true` gives pushed records as their number. |
+| `GET /dlq/jobs?pipeline_name=&status_filter=&limit=&offset=` | List entries, the last queued first; `sort=settled` puts the last to run or be cancelled first. `compact=true` gives pushed records as their number. |
 | `GET /dlq/jobs/{id}` | One entry. |
 | `DELETE /dlq/jobs/{id}` | Cancel a `pending` entry (`400` if it already ran). |
 | `POST /dlq/jobs/{id}/dispatch` | Run one entry now. |
