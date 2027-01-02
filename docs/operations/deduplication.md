@@ -120,7 +120,7 @@ class OrdersPerTenant(AbstractPipeline[TenantParams]):
 Rules:
 
 - `dedup_key = "order_id"` reads the record's own `order_id`. When it has none, the field is read under `data`, where a built-in source puts what it fetched (`{"data": {...}}`). A dotted path works too: `dedup_key = "customer.id"`.
-- A null (`None`) identifies nothing, wherever it is: in the record's own field, under `data`, at a dotted path, or returned by your function. Such records are **all sent, without duplicate protection**: another job or run sends them again. Only a retry of the same job leaves out those its destination had acknowledged, as long as they come out of the transformations unchanged. To protect them, fill the field in a transformation or return something else from a key function; a tuple that holds a null is a value.
+- A null (`None`) identifies nothing, wherever it is: in the record's own field, under `data`, at a dotted path, or returned by your function. Such records are **all sent, without duplicate protection**: another job or run sends them again, and so does a retry of a partly failed job. Records of the same job that have a key keep their protection. To protect them, fill the field in a transformation or return something else from a key function; a tuple that holds a null is a value.
 - An empty text is a value like any other: all records with one are taken as the same record, and only the first is sent.
 - A record missing the key field **fails the job** (`KeyError`) rather than being sent unchecked. [`reflowfy test`](../cli/test.md) and [`run_pipeline`](../testing/testing-pipelines.md) fail on it too, so you see it before you deploy.
 - A key that leaves a field out means a change to that field is **not** re-sent until the claim expires.
