@@ -244,7 +244,8 @@ the worker instead. Declare the keys you attach with `job(...)` in the params ty
 Python accepts any name on a class, so a misspelled attribute has no effect. `reflowfy test` and
 [`reflowfy validate`](../../cli/validate.md) stop on one that looks like a name in this table, or
 that is the first two words or more of one (`enable_duplicates` for `enable_duplicate_records`),
-and the services log it when they start. A single word, such as `rate`, is taken as your own. Start an attribute of your own with `_` if it is reported.
+and the services log it when they start. A name cut down to one word, such as `rate` for
+`rate_limit`, is not reported. Start an attribute of your own with `_` if it is reported.
 
 ## Auto-registration
 

@@ -107,7 +107,7 @@ def by_region(record, runtime_params):
 class OrdersToWarehouse(AbstractPipeline[OrdersParams]):
     name = "doc_recipe_orders_to_warehouse"
     enable_duplicate_records = False
-    dedup_key = staticmethod(lambda record, params: record["data"]["id"])  # records are wrapped
+    dedup_key = "id"  # read under `data`, where the source puts what it fetched
     job_retry = JobRetryConfig(max_retries=3, backoff_seconds=30)
     schedules = [ScheduledRun(name="daily", cron="0 2 * * *", params={})]  # 02:00 in Israel
 
@@ -165,8 +165,8 @@ assert [s.config["page"] for s in OrdersPageSource("u", "t", "d").split({})] == 
   serialized as a reference and each worker reads its own environment. `reflowfy test` fails
   with a clear `SecretError` when the variable is unset. See
   [Secrets and API auth](./core-concepts/secrets-and-auth.md).
-- **`dedup_key` as a string reads a top-level key**: `dedup_key = "id"` would look up
-  `record["id"]`, which a wrapped record does not have. The lambda reaches `record["data"]["id"]`.
+- **`dedup_key = "id"` is enough for a wrapped record**: a field the record does not have itself is
+  read under `data`. A function is for a key made of several fields, or of the parameters.
   See [Deduplication](./operations/deduplication.md#dedup_key-what-identifies-a-record).
 - **A dynamic default (today) is not a `Param` default**, which is a fixed value. The key is
   optional with no default, and the hook computes it. See

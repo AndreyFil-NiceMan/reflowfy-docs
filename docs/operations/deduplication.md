@@ -119,8 +119,8 @@ class OrdersPerTenant(AbstractPipeline[TenantParams]):
 
 Rules:
 
-- `dedup_key = "order_id"` reads `record["order_id"]` at the top level. Records from a built-in source look like `{"data": {...}}`, so use the callable form for a nested field: `staticmethod(lambda record, params: record["data"]["order_id"])`.
-- A record missing the key field **fails the job** (`KeyError`) rather than being sent unchecked.
+- `dedup_key = "order_id"` reads the record's own `order_id`. When it has none, the field is read under `data`, where a built-in source puts what it fetched (`{"data": {...}}`). A dotted path works too: `dedup_key = "customer.id"`.
+- A record missing the key field **fails the job** (`KeyError`) rather than being sent unchecked. [`reflowfy test`](../cli/test.md) and [`run_pipeline`](../testing/testing-pipelines.md) fail on it too, so you see it before you deploy.
 - A key that leaves a field out means a change to that field is **not** re-sent until the claim expires.
 - `dedup_key` with `enable_duplicate_records = True` raises when the pipeline is constructed.
 
