@@ -33,7 +33,7 @@ it is a name of your own, start it with _)
 | A pipeline that cannot be built, such as one missing a hook | Implement the hook it names. For no steps, `define_transformations` returns `[]`. |
 | Two pipelines with one name | Rename one. |
 | A pipeline class with no `name` | Give it a `name`: a class without one is not registered. A class that other pipelines extend is a shared base and is not reported; start the name of an unused base with `_`. |
-| A misspelled setting or hook, such as `ratelimit` | Use the name it suggests. Python accepts any name on a class, so the setting would have no effect. |
+| A misspelled setting or hook, such as `ratelimit`, or a setting cut short after two words or more, such as `enable_duplicates` | Use the name it suggests. Python accepts any name on a class, so the setting would have no effect. |
 | A parameter or schedule no run can satisfy | Fix the declaration it names. |
 | A `define_parameters` that raises, or a `validate_parameters` that raises on the parameters of a schedule | Fix the line it names. The other pipelines are still checked. |
 
