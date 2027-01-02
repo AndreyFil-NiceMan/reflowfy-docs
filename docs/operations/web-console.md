@@ -211,7 +211,7 @@ of how the run stood when that part ended; the counts above the timeline are of 
 A run you retried before you upgraded to a version that keeps this is one long bar. So is a run copied
 to the [run history](./history.md) before version 3 of its tables, once PostgreSQL has deleted it
 ([24 hours after its end, or 168 with a failed job](./executions.md#listing-runs)). With more than 200
-such runs in the range, sorting **Executions** by **Took** can misplace the rest
+retried runs in the range, sorting **Executions** by **Took** can misplace runs copied before version 3
 ([Runs that are not copied yet](./history-api.md#runs-that-are-not-copied-yet)).
 
 A run's jobs are drawn evenly over the time the run took, so in a range that cuts through a run the
