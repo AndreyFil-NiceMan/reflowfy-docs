@@ -76,8 +76,11 @@ The address in the browser names the open pipeline or run, so you can send it to
 
 A pipeline that says **No run route** cannot be started from the console. The Pipelines page lists
 the problem: one of its parameters has a [reserved name](../core-concepts/pipelines/pipeline-parameters.md)
-and needs another, or its parameters could not be read when the API started. Then solve that and restart
-the API.
+or a name that Python does not allow for an argument, such as `from`, or its parameters could not be read
+when the API started. Solve that, then restart the API.
+
+While a pipeline's `define_parameters` raises, for example because it reads its choices from a database
+that is down, its run form keeps what you typed but cannot start a run.
 
 ## Find a run
 

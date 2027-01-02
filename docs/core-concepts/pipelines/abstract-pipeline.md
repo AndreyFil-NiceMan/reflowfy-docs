@@ -300,7 +300,8 @@ A pipeline's run route follows its folder under `pipelines/`:
 The folder is only for URLs and grouping: pipeline names must still be unique across the whole
 project. `GET /pipelines` lists each pipeline with its `folder` and `run_path`. `run_path` is `null` for
 a pipeline that has no run route, because a parameter has a
-[reserved name](./pipeline-parameters.md) or its parameters could not be read when the API started.
+[reserved name](./pipeline-parameters.md) or a name such as `from`, which Python does not allow for an argument, or because its parameters could not
+be read when the API started. While they cannot be read, `parameters` is empty and `parameters_unread` is `true`.
 
 ## Rate limiting
 
