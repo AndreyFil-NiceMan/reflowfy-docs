@@ -120,7 +120,7 @@ class OrdersPerTenant(AbstractPipeline[TenantParams]):
 Rules:
 
 - `dedup_key = "order_id"` reads the record's own `order_id`. When it has none, the field is read under `data`, where a built-in source puts what it fetched (`{"data": {...}}`). A dotted path works too: `dedup_key = "customer.id"`.
-- A null (`None`) found under `data` or at a dotted path identifies nothing and fails the job like a missing field. A null in the record's **own** field counts as a value: all records with one are taken as the same record, and only the first is sent. Drop or fill them in a transformation.
+- A null (`None`) found under `data` or at a dotted path identifies nothing and fails the job like a missing field. A null in the record's **own** field counts as a value: all records with one are taken as the same record, and only the first is sent. An empty text is a value too, wherever it is found. Drop or fill such records in a transformation.
 - A record missing the key field **fails the job** (`KeyError`) rather than being sent unchecked. [`reflowfy test`](../cli/test.md) and [`run_pipeline`](../testing/testing-pipelines.md) fail on it too, so you see it before you deploy.
 - A key that leaves a field out means a change to that field is **not** re-sent until the claim expires.
 - `dedup_key` with `enable_duplicate_records = True` raises when the pipeline is constructed.
