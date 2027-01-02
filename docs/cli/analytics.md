@@ -31,6 +31,10 @@ batch that is sent twice only once, and each retention shown (`!` when it is not
 `ANALYTICS_RETENTION_DAYS`; `init` moves it). It also exits 1 when `CLICKHOUSE_URL` reaches servers that do
 not hold the same rows ([several servers](../operations/history.md#clickhouse-with-several-servers)), and so does `init`.
 
+`! could not check that CLICKHOUSE_URL reaches one shard (DatabaseError)` means that the check itself failed, with
+the error named. It does not change the exit code. Check by hand that the address reaches one server, or the
+replicas of one shard.
+
 ```bash
 reflowfy analytics status
 # ClickHouse 25.8.2.29, database reflowfy

@@ -78,7 +78,8 @@ that has not ended they answer `404` and say so; use `/executions/{id}/stats` fo
 
 A job that failed, was retried with `/retry-failed` and failed again is in history twice, one
 row each time it ended. In the overview, `/analytics/pipelines` and its timeseries, such a job counts
-once, by its latest ending and at the time of that ending. Elsewhere the answers keep two numbers apart:
+once, by its latest ending and at the time of that ending. While it runs again it still counts by the ending
+before. Job times (p50, p95) are of every ending. Elsewhere the answers keep two numbers apart:
 
 - **failures**: by error type and for one run, every failed attempt, also those that
   [`job_retry`](./retries.md) ran again. By error type, a job counts with its last five failures at most;
