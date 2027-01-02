@@ -40,7 +40,7 @@ a token before you expose the API.
 | **Overview** | A [timeline](#move-through-time) of every run, past and scheduled, with the jobs they finished, what failed, and each pipeline's success |
 | **Executions** | Every run, newest first. [Filter and sort](#find-a-run) by the columns. [Select one](#look-at-a-run) to see everything about it at the side, and to pause, resume, cancel or retry it |
 | **Pipelines** | Every pipeline by folder, with its last run and next run. [Select one](#look-at-a-pipeline) to see its runs, steps, schedules and parameters at the side. **Run** opens a [form made from its parameters](#run-a-pipeline) |
-| **Errors** | Failed jobs of all pipelines, grouped by the kind of error. Select its number of runs to list all runs of those pipelines with failed jobs |
+| **Errors** | Failed jobs of all pipelines, grouped by the kind of error. Select **All runs with failed jobs** to list the runs of those pipelines with failed jobs, whatever the error or time |
 | **Schedules** | Cron schedules, the next to run first. Select one for its next times, parameters and recent runs, and to [pause or resume](./scheduling.md#pausing-and-resuming) it, or [tick several](#pause-several-schedules) |
 | **DLQ** | [Runs queued for a later time](#queue-a-run-for-later), and the archive of those that could not start |
 | **System** | Health of each service, workers, PostgreSQL connections, Kafka lag |
@@ -209,8 +209,8 @@ to a version that keeps this is one long bar too. With the run history on and mo
 in the range, sorting **Executions** by **Took** can misplace the rest
 ([Runs that are not copied yet](./history-api.md#runs-that-are-not-copied-yet)).
 
-A run's jobs are drawn evenly over the time the run took, so in a range that cuts through a run the
-number of jobs is an estimate.
+The numbers are the server's own count. In a range that reaches back a day or more, the bars of finished
+jobs are an hour wide or more.
 
 The timeline goes back 24 hours. With the [run history](./history.md) turned on, it goes as far back
 as the history is kept, up to 30 days unless you changed it.

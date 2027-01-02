@@ -86,6 +86,12 @@ Reflowfy keeps the whole history in **one shard**: it does not spread it over th
 `CLICKHOUSE_URL` must reach the replicas of one shard only, never an address that picks any
 server.
 
+An address that picks any shard makes the numbers in the web console change at every read, because each
+shard has only a part of the history. When Reflowfy finds that the address does so, it copies nothing
+more (`HistorySplit`), and the manager's log, `reflowfy analytics status` and the console's **System** page
+say so. Correct the address within `ANALYTICS_MAX_HOLD_HOURS`, after which Postgres deletes runs that were not
+copied. Rows that are already spread over several shards are not merged.
+
 If `init` fails with `Database reflowfy does not exist`, `CLICKHOUSE_CLUSTER` is not set and
 the address goes to several servers: one of them got the database and another the next statement.
 Set both as above and run `init` again.
