@@ -17,7 +17,7 @@ curl -H "Authorization: Bearer $REFLOWFY_API_TOKEN" \
 
 | Route | Answers |
 |---|---|
-| `GET /analytics/status` | how far the copy is: each table's position, lag and rows in flight, who copies, the last failure. `live_hours` says for how many hours after its end Postgres keeps a run (`EXECUTION_RETENTION_HOURS`), and is `null` when it keeps runs for ever |
+| `GET /analytics/status` | how far the copy is: each table's position, lag and rows in flight, who copies, the last failure. `live_hours` says for how many hours after its end Postgres keeps a run (`EXECUTION_RETENTION_HOURS`), or longer with a failed job, and is `null` when it keeps runs for ever |
 | `GET /analytics/overview` | jobs by outcome and records out, per hour and in total; the pipelines that failed most |
 | `GET /analytics/errors` | failures of every pipeline by error type, most failures first: the numbers of the per-pipeline route below, the pipelines, and `over_time`, the failures in each of `parts` (24) equal parts of the range |
 | `GET /analytics/pipelines` | per pipeline: runs by state, success rate, jobs that ended failed (`failures`), records, job p50/p95 time, last run, jobs per day |
@@ -50,8 +50,9 @@ themselves. Either way only the jobs of the asked range count, to the millisecon
 Jobs cancelled before they ran are in `jobs_by_outcome` alone: they are left out of totals,
 success rates and durations. Records a job wrote before it was cancelled count in `records_out`.
 
-A rate is rounded down, so a success rate of `1.0` means that every job succeeded. An error stored
-without a type has the `error_type` `unknown`.
+A rate is rounded down, so a success rate of `1.0` means that every job (in `/analytics/pipelines`,
+every run) succeeded. In the answers by error type, an error stored without a type is `unknown`; a job's
+own `error_type` is then `null`.
 
 ## Pages
 
