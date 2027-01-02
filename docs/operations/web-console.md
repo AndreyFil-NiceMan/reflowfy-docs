@@ -181,7 +181,8 @@ the timeline with each pipeline's failures and success, and the errors.
 With the timeline selected, the keys `+`, `-`, `←`, `→` and `0` (back to live) do the same.
 
 - Pipelines are listed under the folder their file is in. Select a folder to close it: one line then
-  shows when its pipelines ran, with their failed jobs and success. The button beside the filter
+  shows when its pipelines ran, with their failed jobs and **Job success**, the share of their jobs (not of their runs) that
+  succeeded. The button beside the filter
   closes or opens every folder. Your browser remembers the closed ones.
 - **Jobs finished** always counts every pipeline, whatever the timeline is filtered to.
 - Select a bar to see its run at the side, without leaving the page. A bar with a number is several
