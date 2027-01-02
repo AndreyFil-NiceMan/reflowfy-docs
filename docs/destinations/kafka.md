@@ -31,7 +31,7 @@ from reflowfy import kafka_destination
 | `key` | `str \| callable` | `None` | Message key per record: a `{field}` template or a function |
 | `headers` | `dict \| callable` | `None` | Message headers per record: a mapping (templates allowed) or a function |
 | `lag_health_check_enabled` | `bool` | `False` | Check a downstream consumer group's lag before sending |
-| `consumer_group_id` | `str` | `None` | Consumer group whose lag is measured |
+| `consumer_group_id` | `str` | `None` | Consumer group whose lag is measured. Required with `lag_health_check_enabled=True` |
 | `lag_threshold` | `int` | `10000` | Highest lag (records) still considered healthy |
 | `lag_check_timeout` | `float` | `10.0` | Seconds allowed for the lag measurement |
 | `acks` | `"all" \| 1 \| 0` | `"all"` | What must have a message before it counts as sent: every in-sync replica (`"all"`), the partition's leader (`1`) or nothing (`0`). See [Replicas](#replicas) |
@@ -245,7 +245,9 @@ kafka_destination(
 
 Behavior:
 
-- **Off by default.** Without `consumer_group_id` no lag is measured.
+- **Off by default.** It needs both settings. `lag_health_check_enabled=True` without
+  `consumer_group_id` is refused with a `ValueError`; a `consumer_group_id` without it is not used,
+  and the log says so once (`kafka_lag_not_checked`).
 - The check runs on the worker, right before a job sends its records.
 - **Fails open.** An error while measuring (a timeout, the cluster unreachable for the check) is
   treated as healthy, so a broken check never blocks the pipeline. A group with no committed

@@ -112,7 +112,7 @@ def audit(record, runtime_params):
 class OrdersToWarehouse(AbstractPipeline[OrdersParams]):
     name = "doc_recipe_orders_to_warehouse"
     enable_duplicate_records = False
-    dedup_key = staticmethod(lambda record, params: record["data"]["id"])  # records are wrapped
+    dedup_key = "id"  # read under `data`, where the source puts what it fetched
     job_retry = JobRetryConfig(max_retries=3, backoff_seconds=30)
     schedules = [ScheduledRun(name="daily", cron="0 2 * * *", params={})]  # 02:00 in Israel
 
@@ -164,8 +164,8 @@ assert [s.config["page"] for s in OrdersPageSource("u", "t", "d").split({})] == 
   serialized as a reference and each worker reads its own environment. `reflowfy test` fails
   with a clear `SecretError` when the variable is unset. See
   [Secrets and API auth](./core-concepts/secrets-and-auth.md).
-- **`dedup_key` as a string reads a top-level key**: `dedup_key = "id"` would look up
-  `record["id"]`, which a wrapped record does not have. The lambda reaches `record["data"]["id"]`.
+- **`dedup_key = "id"` is enough for a wrapped record**: a field the record does not have itself is
+  read under `data`. A function is for a key made of several fields, or of the parameters.
   See [Deduplication](./operations/deduplication.md#dedup_key-what-identifies-a-record).
 - **A dynamic default (today) is not a `Param` default**, which is a fixed value. The key is
   optional with no default, and the hook computes it. See
@@ -299,7 +299,7 @@ Go through it before calling a pipeline done, and write down every item you coul
   `SourceError` / `DestinationError` or listed in `retry_on` (`httpx.HTTPStatusError` is not a
   default).
 - The sink is idempotent (a retry re-sends the whole job), or `enable_duplicate_records = False`
-  with a `dedup_key` that reaches `record["data"][...]` and, for an API body, a `dedup_identity`
+  with a `dedup_key` that every record has and, for an API body, a `dedup_identity`
   naming the target.
 - A rate limit set on purpose, or deliberately none.
 - Optional destinations in `fan_out(..., optional=[...])`; an `on_execution_failed` hook that
