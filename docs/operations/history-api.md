@@ -17,7 +17,7 @@ curl -H "Authorization: Bearer $REFLOWFY_API_TOKEN" \
 
 | Route | Answers |
 |---|---|
-| `GET /analytics/status` | how far the copy is: each table's position, lag and rows in flight, who copies, the last failure |
+| `GET /analytics/status` | how far the copy is: each table's position, lag and rows in flight, who copies, the last failure. `live_hours` says for how many hours after its end Postgres keeps a run (`EXECUTION_RETENTION_HOURS`), and is `null` when it keeps runs for ever |
 | `GET /analytics/overview` | jobs by outcome and records out, per hour and in total; the pipelines that failed most |
 | `GET /analytics/errors` | failures of every pipeline by error type, most failures first: the numbers of the per-pipeline route below, the pipelines, and `over_time`, the failures in each of `parts` (24) equal parts of the range |
 | `GET /analytics/pipelines` | per pipeline: runs by state, success rate, jobs that ended failed (`failures`), records, job p50/p95 time, last run, jobs per day |
@@ -50,6 +50,9 @@ themselves. Either way only the jobs of the asked range count, to the millisecon
 Jobs cancelled before they ran are in `jobs_by_outcome` alone: they are left out of totals,
 success rates and durations. Records a job wrote before it was cancelled count in `records_out`.
 
+A rate is rounded down, so a success rate of `1.0` means that every job succeeded. An error stored
+without a type has the `error_type` `unknown`.
+
 ## Pages
 
 `/analytics/executions` and `/analytics/executions/{id}/jobs` return `limit` rows (50 by
@@ -63,13 +66,17 @@ A run is copied when it ends. So that the list is never missing the newest runs,
 list with `"source": "live"`; a copied one has `"source": "history"`. A run is never listed
 twice.
 
-A run's `records_failed` and `reason` are there only while Postgres has the run.
+A run's `reason` is there only while Postgres has the run.
 
 A run that was retried after it ended has `idle_periods`: when it ended and when the retry opened
-it again. They are read from Postgres, so a run already deleted there has none, and seems to have
-taken all the time from its creation to its last end. `sort=duration` leaves out the time a copied
-run lay ended too, but only for the 200 retried runs of the range that lay ended for longest: any other
-is sorted as if it had run all that time.
+it again. `sort=duration` leaves that time out. The history keeps them, and the run's `records_failed`,
+from version 3 of its tables, which [`reflowfy analytics init`](../deployment/upgrading.md#6-check-it-and-go-on)
+adds after an upgrade. For a run copied before that:
+
+- both are there only while Postgres has the run. After that, the run seems to have taken all the time
+  from its creation to its last end;
+- `sort=duration` leaves the time out only for the 200 retried runs of the range that lay ended for
+  longest. Any other is sorted as if it had run all that time.
 
 The routes for one run (`/analytics/executions/{id}` and below) read history only. For a run
 that has not ended they answer `404` and say so; use `/executions/{id}/stats` for it.

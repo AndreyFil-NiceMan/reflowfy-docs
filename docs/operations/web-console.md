@@ -205,11 +205,10 @@ completed and how many failed again. The run's **Overview** lists the first run 
 **Retries**. What you retry while a retry still runs counts as part of that one. Each bar has the color
 of how the run stood when that part ended; the counts above the timeline are of the runs as they are now.
 
-PostgreSQL alone knows when a run was retried: once it has deleted
-the run ([24 hours after its end, or 168 with a failed job](./executions.md#listing-runs)), the
-[run history](./history.md) shows it as one long bar. A run you retried before you upgraded
-to a version that keeps this is one long bar too. With the run history on and more than 200 retried runs
-in the range, sorting **Executions** by **Took** can misplace the rest
+A run you retried before you upgraded to a version that keeps this is one long bar. So is a run copied
+to the [run history](./history.md) before version 3 of its tables, once PostgreSQL has deleted it
+([24 hours after its end, or 168 with a failed job](./executions.md#listing-runs)). With more than 200
+such runs in the range, sorting **Executions** by **Took** can misplace the rest
 ([Runs that are not copied yet](./history-api.md#runs-that-are-not-copied-yet)).
 
 A run's jobs are drawn evenly over the time the run took, so in a range that cuts through a run the
